@@ -60,7 +60,9 @@
                                 >
                                     <title>{{ trend.key }} trend</title>
                                     <polyline
-                                        :points="trend.points"
+                                        v-for="(points, index) in trend.segments"
+                                        :key="index"
+                                        :points="points"
                                         fill="none"
                                         stroke="var(--color-primary)"
                                         stroke-width="1"
@@ -102,7 +104,8 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue';
+import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
 import {sparklinePoints} from '@/helpers/edgeSparkline';
 import {formatTimeOfDay} from '@/helpers/format';
 import {
@@ -110,8 +113,10 @@ import {
     shouldRedactMonitoringKey
 } from '@/helpers/monitoringRedaction';
 import {useLogStore} from '@/stores/console';
+import {createStaleGuard} from '@/stores/staleGuard';
 import {useTopologyStore} from '@/stores/topology';
 import {sendRPC} from '@/tools/websocket';
+
 import type {TopologyNode} from '@/types/topology';
 
 interface ModuleHistorySample {
@@ -128,6 +133,7 @@ const HISTORY_WINDOW_SEC = 300;
 const topology = useTopologyStore();
 const logStore = useLogStore();
 
+const historyGuard = createStaleGuard();
 const history = ref<ModuleHistorySample[]>([]);
 const errorMessage = ref<string | null>(null);
 
@@ -152,7 +158,7 @@ const currentStatEntries = computed(() => {
 
 interface NumericTrend {
     key: string;
-    points: string;
+    segments: string[];
     latest: string;
 }
 
@@ -161,8 +167,9 @@ const numericTrends = computed<NumericTrend[]>(() => {
     const seriesByKey = collectNumericSeries(history.value);
     return Array.from(seriesByKey.entries()).map(([key, samples]) => ({
         key,
-        points: sparklinePoints(samples, SPARK_BOX),
-        latest: formatStat(samples[samples.length - 1])
+        segments: numericSegments(samples),
+        latest: Number.isFinite(samples[samples.length - 1])
+            ? formatStat(samples[samples.length - 1]) : 'Unavailable'
     }));
 });
 
@@ -170,7 +177,7 @@ const historyWindowLabel = computed(() => `${HISTORY_WINDOW_SEC / 60} min`);
 
 const relevantLogs = computed(() => {
     const id = props.nodeId;
-    if (!id) return [];
+    if (!id || !logStore.canView) return [];
     return logStore.logs
         .filter((l) => l.category === id)
         .slice(-50)
@@ -185,16 +192,31 @@ function collectNumericSeries(
     samples: readonly ModuleHistorySample[]
 ): Map<string, number[]> {
     const out = new Map<string, number[]>();
-    for (const sample of samples) {
+    for (const [index, sample] of samples.entries()) {
         for (const [key, value] of Object.entries(sample.stats)) {
             if (shouldRedactMonitoringKey(key)) continue;
-            if (typeof value !== 'number') continue;
-            const series = out.get(key) ?? [];
-            series.push(value);
+            if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+            const series = out.get(key) ?? Array<number>(samples.length).fill(Number.NaN);
+            series[index] = value;
             out.set(key, series);
         }
     }
     return out;
+}
+
+function numericSegments(samples: number[]): string[] {
+    const points = sparklinePoints(samples, SPARK_BOX).split(' ');
+    const segments: string[] = [];
+    let segment: string[] = [];
+    for (const [index, value] of samples.entries()) {
+        if (Number.isFinite(value)) segment.push(points[index]);
+        else if (segment.length) {
+            segments.push(segment.join(' '));
+            segment = [];
+        }
+    }
+    if (segment.length) segments.push(segment.join(' '));
+    return segments;
 }
 
 type StatFormatter = (value: unknown) => string;
@@ -231,10 +253,14 @@ function describeError(err: unknown): string {
 }
 
 async function loadHistory(id: string): Promise<void> {
+    const token = historyGuard.current();
     try {
-        history.value = await requestModuleHistory(id);
+        const samples = await requestModuleHistory(id);
+        if (historyGuard.isStale(token)) return;
+        history.value = samples;
         errorMessage.value = null;
     } catch (err) {
+        if (historyGuard.isStale(token)) return;
         errorMessage.value = describeError(err);
         history.value = [];
     }
@@ -243,6 +269,9 @@ async function loadHistory(id: string): Promise<void> {
 watch(
     () => props.nodeId,
     (id) => {
+        historyGuard.bump();
+        history.value = [];
+        errorMessage.value = null;
         if (!id) {
             history.value = [];
             return;
@@ -252,6 +281,7 @@ watch(
     {immediate: true}
 );
 
+onBeforeUnmount(() => historyGuard.bump());
 </script>
 
 <style scoped>

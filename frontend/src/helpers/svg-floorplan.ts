@@ -4,7 +4,7 @@
 
 const INKSCAPE_NAMESPACE = 'http://www.inkscape.org/namespaces/inkscape';
 
-// Upload sanitizing (backend/src/modules/svgSanitize.ts) drops namespaced
+// Upload sanitizing (backend/src/platform/shared/svgSanitize.ts) drops namespaced
 // attributes, so it mirrors inkscape:label onto this one.
 const MIRRORED_LABEL_ATTRIBUTE = 'data-layer';
 

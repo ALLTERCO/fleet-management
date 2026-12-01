@@ -121,6 +121,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref} from 'vue';
+
 import {firstString} from '@/helpers/firstString';
 
 const TICK_INTERVAL_MS = 30_000;

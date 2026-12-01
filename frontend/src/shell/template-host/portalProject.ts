@@ -1,4 +1,7 @@
 import {type ComputedRef, computed} from 'vue';
+
+import {useCustomizationField} from './customization';
+
 import type {
     CustomNavItem,
     DashboardBlock,
@@ -6,7 +9,6 @@ import type {
     SectionOverride,
     Vocabulary
 } from '@/shell/customizationSchema';
-import {useCustomizationField} from './customization';
 
 export function usePortalNavLabels(): ComputedRef<Record<string, string>> {
     const labels = useCustomizationField('navLabels');

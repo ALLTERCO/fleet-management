@@ -8,9 +8,10 @@ import {
     type BaselineTempBand
 } from './_baselineTags';
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import {ENERGY_TABLE_TAGS_LIST, ENV_TABLE_TAGS_LIST} from './_energyTags';
-import type {JsonSchema, JsonSchemaType} from './_schema';
+import {ENERGY_TABLE_TAGS_LIST} from './_energyTags';
 import {DASHBOARD_SCOPE_SCHEMA, type DashboardScope} from './fleet';
+
+import type {JsonSchema, JsonSchemaType} from './_schema';
 
 // --- Shared enums --------------------------------------------------------
 
@@ -37,16 +38,10 @@ export const ENERGY_BUCKETS = [
 export type EnergyBucket = (typeof ENERGY_BUCKETS)[number];
 
 /**
- * Tags accepted by Energy.Query. Derived from the config routing lists (the
- * single source of truth): device_em tags, then device_sensor tags — so this
- * API enum and the classifier can never drift. Energy tags route to
- * `device_em.stats`, environmental tags to the device_sensor rollup
- * (EnergyRepository handles routing).
+ * Tags accepted by Energy.Query: the device_em tags, so this API enum and the
+ * classifier can never drift. Sensor history is Sensor.Query's.
  */
-export const ENERGY_QUERY_TAGS = [
-    ...ENERGY_TABLE_TAGS_LIST,
-    ...ENV_TABLE_TAGS_LIST
-] as const;
+export const ENERGY_QUERY_TAGS = [...ENERGY_TABLE_TAGS_LIST] as const;
 
 export type EnergyQueryTag = (typeof ENERGY_QUERY_TAGS)[number];
 
@@ -149,12 +144,13 @@ export const ENERGY_LIMITS = {
     maxDevicesPerQuery: 500,
     maxRowsPerPage: 50_000,
     maxRangeMsEnergy: 365 * 24 * 60 * 60 * 1000,
-    maxRangeMsEnvironmental: 30 * 24 * 60 * 60 * 1000,
     maxRangeMsSummary: 30 * 24 * 60 * 60 * 1000,
     // Bound a single save payload — a meter aggregates channels, not fleets.
     maxPointsPerMeter: 512,
     maxFormulaTerms: 256,
-    maxTariffId: 2_147_483_647
+    maxTariffId: 2_147_483_647,
+    // Same as the default MCP read row cap, so an agent read never cuts the list further.
+    maxIncompleteRanges: 200
 } as const;
 
 // --- Query ---------------------------------------------------------------
@@ -225,6 +221,8 @@ export interface EnergyQueryPricingParams {
     tariffId?: number;
     /** Optional feed-in/export tariff. Never inferred from the import tariff. */
     exportTariffId?: number;
+    /** Only the pricing summary: no energy rows are read; incomplete ranges are as in the full answer. */
+    summaryOnly?: boolean;
 }
 
 export type EnergyQueryPricingStatus = 'priced' | 'partial' | 'unconfigured';
@@ -312,21 +310,22 @@ export interface EnergyQueryRow {
     tag: EnergyQueryTag;
     /** Electrical domain this row was read from (ac_mains / dc_battery / …). */
     domain: string;
-    /** Aggregated value in display units (kWh / V / A / W / °C / % / lux) */
+    /** Aggregated value in display units (kWh / V / A / W) */
     value: number;
-    /** Bucket minimum — present for environmental tags */
-    min?: number | null;
-    /** Bucket maximum — present for environmental tags */
-    max?: number | null;
     /** Phase letter when `perPhase=true` (energy tags only) */
     phase?: 'a' | 'b' | 'c';
-    /**
-     * Reading source — present for device_sensor tags. One of
-     * internal/builtin/addon/blu/weather; separates a device's own chip
-     * reading from a paired BLU/weather-station sensor.
-     */
-    source?: string;
+    /** Whether Fleet tracks this series' history gaps; set on every Energy.Query row. */
+    completeness?: EnergyHistoryCompleteness;
 }
+
+/**
+ * `tracked`: every source is a synced EM meter channel, so its open gaps are in
+ * incompleteRanges. `untracked`: some source (PM, plug, sensor, live-only
+ * energy) has no gap tracking, so a missing stretch cannot be told from zero.
+ */
+export const ENERGY_HISTORY_COMPLETENESS = ['tracked', 'untracked'] as const;
+export type EnergyHistoryCompleteness =
+    (typeof ENERGY_HISTORY_COMPLETENESS)[number];
 
 export interface EnergyQueryMeta {
     from: string;
@@ -337,6 +336,49 @@ export interface EnergyQueryMeta {
     /** True when the response was served from a continuous aggregate */
     fromMaterializedView?: boolean;
 }
+
+/**
+ * A stretch of meter history Fleet knows is incomplete: minutes with no record
+ * and no device gap, or a lifetime counter change the stored energy does not
+ * match. Reports and bills that overlap it say so instead of showing zero.
+ */
+export interface EnergyIncompleteRange {
+    device: string;
+    channel: number;
+    kind: 'missing_records' | 'counter_mismatch';
+    tag: string;
+    from: string;
+    to: string;
+    /** Counter change in Wh for `counter_mismatch`, else null. */
+    expectedWh: number | null;
+    /** Stored energy in Wh for `counter_mismatch`, else null. */
+    storedWh: number | null;
+}
+
+export const ENERGY_INCOMPLETE_RANGE_SCHEMA: JsonSchema = {
+    type: 'object',
+    additionalProperties: false,
+    required: [
+        'device',
+        'channel',
+        'kind',
+        'tag',
+        'from',
+        'to',
+        'expectedWh',
+        'storedWh'
+    ],
+    properties: {
+        device: {type: 'string'},
+        channel: {type: 'integer'},
+        kind: {type: 'string', enum: ['missing_records', 'counter_mismatch']},
+        tag: {type: 'string'},
+        from: {type: 'string'},
+        to: {type: 'string'},
+        expectedWh: {type: ['number', 'null']},
+        storedWh: {type: ['number', 'null']}
+    }
+};
 
 export interface EnergyQueryResponse {
     items: EnergyQueryRow[];
@@ -350,6 +392,10 @@ export interface EnergyQueryResponse {
     meta: EnergyQueryMeta;
     /** Present only when the request includes `pricing`. */
     pricing?: EnergyQueryPricingSummary;
+    /** Open incomplete history ranges overlapping the scope and window, capped. */
+    incompleteRanges: EnergyIncompleteRange[];
+    /** All open ranges found, including any beyond the cap. */
+    incompleteRangeCount: number;
 }
 
 // --- Group-by (live "by appliance" chart) --------------------------------
@@ -378,6 +424,8 @@ export interface EnergyGroupRow {
     unit: string;
     /** Aggregated value in display units. */
     value: number;
+    /** Whether Fleet tracks the history gaps of every meter in this group. */
+    completeness?: EnergyHistoryCompleteness;
 }
 
 export const ENERGY_QUERY_PARAMS_SCHEMA: JsonSchema = {
@@ -448,6 +496,11 @@ export const ENERGY_QUERY_PARAMS_SCHEMA: JsonSchema = {
                     type: 'integer',
                     minimum: 1,
                     maximum: ENERGY_LIMITS.maxTariffId
+                },
+                summaryOnly: {
+                    type: 'boolean',
+                    description:
+                        'Return only the pricing summary: items stay empty and the energy rows are not read. Incomplete ranges are read as in the full answer.'
                 }
             },
             description:
@@ -458,8 +511,30 @@ export const ENERGY_QUERY_PARAMS_SCHEMA: JsonSchema = {
 
 export const ENERGY_QUERY_RESPONSE_SCHEMA: JsonSchema = {
     type: 'object',
-    required: ['items', 'total', 'limit', 'offset', 'has_more', 'meta'],
+    required: [
+        'items',
+        'total',
+        'limit',
+        'offset',
+        'has_more',
+        'meta',
+        'incompleteRanges',
+        'incompleteRangeCount'
+    ],
     properties: {
+        incompleteRanges: {
+            type: 'array',
+            description:
+                'Open incomplete meter history ranges that overlap the queried devices and window. Their energy is missing, not zero.',
+            maxItems: ENERGY_LIMITS.maxIncompleteRanges,
+            items: ENERGY_INCOMPLETE_RANGE_SCHEMA
+        },
+        incompleteRangeCount: {
+            type: 'integer',
+            minimum: 0,
+            description:
+                'All open incomplete ranges found; more than incompleteRanges holds when the list was capped.'
+        },
         items: {
             type: 'array',
             items: {
@@ -486,10 +561,11 @@ export const ENERGY_QUERY_RESPONSE_SCHEMA: JsonSchema = {
                     tag: {type: 'string'},
                     domain: {type: 'string'},
                     value: {type: 'number'},
-                    min: {type: ['number', 'null'] as JsonSchemaType[]},
-                    max: {type: ['number', 'null'] as JsonSchemaType[]},
                     phase: {type: 'string', enum: ['a', 'b', 'c']},
-                    source: {type: 'string'}
+                    completeness: {
+                        type: 'string',
+                        enum: [...ENERGY_HISTORY_COMPLETENESS]
+                    }
                 }
             }
         },
@@ -516,7 +592,11 @@ export const ENERGY_QUERY_RESPONSE_SCHEMA: JsonSchema = {
                     key: {type: 'string'},
                     label: {type: 'string'},
                     unit: {type: 'string'},
-                    value: {type: 'number'}
+                    value: {type: 'number'},
+                    completeness: {
+                        type: 'string',
+                        enum: [...ENERGY_HISTORY_COMPLETENESS]
+                    }
                 }
             }
         },
@@ -778,6 +858,10 @@ export interface EnergyProjectionResponse {
     observedDays: number;
     /** kWh observed so far in the period. */
     observedKWh: number;
+    /** Open incomplete history ranges in the observed days, capped. */
+    incompleteRanges: EnergyIncompleteRange[];
+    /** All open ranges found, including any beyond the cap. */
+    incompleteRangeCount: number;
 }
 
 export const ENERGY_PROJECTION_PARAMS_SCHEMA: JsonSchema = {
@@ -818,9 +902,24 @@ export const ENERGY_PROJECTION_RESPONSE_SCHEMA: JsonSchema = {
         'range',
         'extrapolated',
         'observedDays',
-        'observedKWh'
+        'observedKWh',
+        'incompleteRanges',
+        'incompleteRangeCount'
     ],
     properties: {
+        incompleteRanges: {
+            type: 'array',
+            description:
+                'Open incomplete meter history ranges in the observed days. Their energy is missing from the pace, not zero.',
+            maxItems: ENERGY_LIMITS.maxIncompleteRanges,
+            items: ENERGY_INCOMPLETE_RANGE_SCHEMA
+        },
+        incompleteRangeCount: {
+            type: 'integer',
+            minimum: 0,
+            description:
+                'All open incomplete ranges found; more than incompleteRanges holds when the list was capped.'
+        },
         projectedKWh: {type: 'number'},
         projectedCost: {type: 'number'},
         confidenceBand: {type: ['number', 'null'] as JsonSchemaType[]},
@@ -849,49 +948,6 @@ export interface EnergySyncDeviceStatus {
     /** Buckets waiting for their period to close; their energy is provisional. */
     rollupScheduledBuckets: number;
 }
-
-/**
- * A stretch of meter history Fleet knows is incomplete: minutes with no record
- * and no device gap, or a lifetime counter change the stored energy does not
- * match. Reports and bills that overlap it say so instead of showing zero.
- */
-export interface EnergyIncompleteRange {
-    device: string;
-    channel: number;
-    kind: 'missing_records' | 'counter_mismatch';
-    tag: string;
-    from: string;
-    to: string;
-    /** Counter change in Wh for `counter_mismatch`, else null. */
-    expectedWh: number | null;
-    /** Stored energy in Wh for `counter_mismatch`, else null. */
-    storedWh: number | null;
-}
-
-export const ENERGY_INCOMPLETE_RANGE_SCHEMA: JsonSchema = {
-    type: 'object',
-    additionalProperties: false,
-    required: [
-        'device',
-        'channel',
-        'kind',
-        'tag',
-        'from',
-        'to',
-        'expectedWh',
-        'storedWh'
-    ],
-    properties: {
-        device: {type: 'string'},
-        channel: {type: 'integer'},
-        kind: {type: 'string', enum: ['missing_records', 'counter_mismatch']},
-        tag: {type: 'string'},
-        from: {type: 'string'},
-        to: {type: 'string'},
-        expectedWh: {type: ['number', 'null']},
-        storedWh: {type: ['number', 'null']}
-    }
-};
 
 export interface EnergySyncStatusResponse {
     asOf: string;
@@ -2989,9 +3045,9 @@ export const ENERGY_DESCRIBE: DescribeOutput = new DescribeBuilder('energy', {
             note: 'Scope-dependent: groupId→groups:read, devices→devices:read per device, fleet→dashboards:read. pricing additionally requires reports:read.'
         },
         description:
-            'Unified time-series read for energy (device_em.stats) and sensor (device_sensor) tags. ' +
-            'Group / devices / fleet scope selected by params. Mixed tag sets fan out in parallel. ' +
-            'Values are scaled to display units (kWh / kvarh / V / A / W / VA / °C / % / lux). ' +
+            'Time-series read for energy (device_em.stats) tags. Sensor history is read with Sensor.Query. ' +
+            'Group / devices / fleet scope selected by params. ' +
+            'Values are scaled to display units (kWh / kvarh / V / A / W / VA). ' +
             'Optional pricing uses stored tariffs and device/channel assignments over the same commodity/electricalSource slice; ' +
             'it is limited to 30 days and reports partial/unconfigured coverage explicitly. ' +
             'Omit limit to return the full set (up to the server OOM ceiling); set limit to paginate. ' +

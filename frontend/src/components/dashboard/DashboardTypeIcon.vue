@@ -6,6 +6,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {appearanceForDashboardType} from '@/types/dashboard';
 
 const props = defineProps<{

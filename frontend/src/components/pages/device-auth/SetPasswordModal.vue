@@ -119,6 +119,7 @@
 
 <script setup lang="ts">
 import {computed, reactive, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DeviceSelector from '@/components/core/DeviceSelector.vue';
 import FormField from '@/components/core/FormField.vue';
@@ -163,11 +164,14 @@ const effectiveMode = computed<'shared' | 'unique'>(() =>
 const GEN_LENGTH = 24;
 const GEN_CHARSET =
     'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*';
+// The first character is a letter or digit: a leading = + - @ is read as a
+// formula when the password is opened in a spreadsheet.
+const GEN_FIRST_CHARSET = GEN_CHARSET.slice(0, -'!@#$%^&*'.length);
 function generatePassword(length: number): string {
     const bytes = new Uint32Array(length);
     crypto.getRandomValues(bytes);
-    let out = '';
-    for (let i = 0; i < length; i++) {
+    let out = GEN_FIRST_CHARSET[bytes[0] % GEN_FIRST_CHARSET.length];
+    for (let i = 1; i < length; i++) {
         out += GEN_CHARSET[bytes[i] % GEN_CHARSET.length];
     }
     return out;

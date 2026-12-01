@@ -23,6 +23,7 @@
 
 <script setup lang="ts">
 import {computed, useId, watch} from 'vue';
+
 import Input from '@/components/core/Input.vue';
 import IntegrationTemplateEditor, {
     type TemplateField

@@ -5,9 +5,11 @@
 // moving the moment a live event arrived.
 
 import {computed} from 'vue';
+
 import {createResource} from '../../core/resource';
-import type {HostResource} from '../../types';
 import {useFleetResource} from './useFleetResource';
+
+import type {HostResource} from '../../types';
 
 export function useHostResource<T>(
     fetch: () => Promise<void>,

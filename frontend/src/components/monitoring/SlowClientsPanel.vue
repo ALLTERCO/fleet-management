@@ -9,8 +9,9 @@
 
 <script setup lang="ts">
 import SlowOpsPanel from '@/components/monitoring/SlowOpsPanel.vue';
-import type {SlowOpsColumn, SlowOpsRow} from '@/components/monitoring/slowOps';
 import {formatAge} from '@/helpers/format';
+
+import type {SlowOpsColumn, SlowOpsRow} from '@/components/monitoring/slowOps';
 
 function actionLabel(entry: SlowOpsRow): string {
     return entry.action === 'dropped' ? 'Dropped events' : 'Paused (lagging)';

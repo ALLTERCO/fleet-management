@@ -1,14 +1,8 @@
 # shellcheck shell=bash
-
-# Resolve the public zitadel-db container, then delegate the event-store probe
-# to the shared helper (deploy/scripts/common/zitadel-state.sh) so the marker
-# tables live in one place.
-zitadel_db_initialized() {
-    local c
-    c="$(container_name zitadel-db)"
-    container_exists "$c" || return 1
-    zitadel_event_store_initialized "$c"
-}
+# shellcheck source=deploy/scripts/common/trace.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../common" && pwd)/trace.sh"
+# shellcheck source=deploy/scripts/common/recovery.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../common" && pwd)/recovery.sh"
 
 dev_server_stop_infrastructure() {
     compose_cmd down
@@ -39,7 +33,7 @@ _public_up_dev() {
     phase "Phase 2/3 — Configuration"
     load_state_env
     migrate_legacy_secret_encryption_key || return 1
-    generate_passwords
+    with_trace_off generate_passwords
     if ! validate_no_demo_literals; then
         error "Demo / weak secret detected. Rotate before continuing."
         return 1
@@ -72,6 +66,21 @@ cmd_up() {
     if [ "$FM_DEV_MODE" = "true" ]; then
         _public_up_dev
         return
+    fi
+
+    if [ "${PUBLIC_RECOVERY_BYPASS:-false}" != true ] && [ -f "$STATE_DIR/.env" ]; then
+        local recovery_ref
+        recovery_ref="$(recovery_active fleet_manager)" || return 1
+        if [ -n "$recovery_ref" ]; then
+            upd_acquire_lock || return 1
+            load_state_env
+            public_kdf_salt_preflight || return 1
+            recovery_restore fleet_manager "$recovery_ref" || return 1
+            recovery_compose fleet_manager "$recovery_ref" up -d --no-deps fleet-manager || return 1
+            public_kdf_salt_confirm_container || return 1
+            hc_wait_or_dump fleet-manager "$(fm_startup_timeout)"
+            return $?
+        fi
     fi
 
     # First run (interactive): ask local-vs-domain instead of requiring flags.
@@ -195,7 +204,7 @@ cmd_up() {
             "${COMPOSE_PROJECT_NAME:-fleet-public}_fleet-edge" || return 1
     fi
     migrate_legacy_secret_encryption_key
-    generate_passwords
+    with_trace_off generate_passwords
     if ! validate_no_demo_literals; then
         error "Demo / weak secret detected. Rotate before continuing."
         return 1
@@ -205,12 +214,14 @@ cmd_up() {
         return 1
     fi
     save_env
+    write_test_metrics_token_file || return 1
     generate_init_sql
     generate_system_api_keypair
     # docker-compose.zitadel.yml mounts state/redis-users.acl read-only into
     # the Redis container; without this render Redis loads with no ACL and FM
     # auth as fm-default fails with WRONGPASS.
-    STATE_DIR="$STATE_DIR" \
+    # Env, not arguments, carries the passwords; trace off keeps them out of --debug output.
+    with_trace_off env STATE_DIR="$STATE_DIR" \
         REDIS_ADMIN_PASSWORD="$REDIS_ADMIN_PASSWORD" \
         REDIS_FM_PASSWORD="$REDIS_FM_PASSWORD" \
         REDIS_ZITADEL_PASSWORD="$REDIS_ZITADEL_PASSWORD" \
@@ -406,7 +417,8 @@ cmd_up() {
     fi
 
     spinner_start "Fleet Manager starting..."
-    local fm_timeout="${FM_STARTUP_TIMEOUT:-180}"
+    local fm_timeout
+    fm_timeout="$(fm_startup_timeout)"
     if hc_wait_or_dump fleet-manager "$fm_timeout"; then
         kill_log_tail
         spinner_stop ok "Fleet Manager ready"
@@ -444,18 +456,23 @@ cmd_up() {
             public_kdf_salt_preflight || return 1
             run_quiet "Restarting Fleet Manager with signing key" \
                 compose_cmd up -d fleet-manager || return 1
-            if ! hc_wait_or_dump fleet-manager "${FM_STARTUP_TIMEOUT:-180}"; then
+            if ! hc_wait_or_dump fleet-manager "$(fm_startup_timeout)"; then
                 error "Fleet Manager did not become healthy after the signing key restart"
                 return 1
             fi
         fi
+        ensure_install_admin_assignment "$STATE_DIR/zitadel.env" \
+            "$(hc_container_name fleet-manager)" || {
+            error "Could not record the first admin's role in Fleet Manager"
+            return 1
+        }
     fi
     wait_for_fleet_route || return 1
 
     phase "Phase 4/4 — Finalization"
     apply_retention_policies || return 1
     _public_capture_build_identity
-    manifest_record_install
+    manifest_record_install || return 1
 
     # Print summary
     print_summary "$hostname"

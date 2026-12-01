@@ -332,6 +332,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
 import FormField from '@/components/core/FormField.vue';
@@ -343,10 +344,12 @@ import ModalTabRail, {type TabRailItem} from '@/components/core/ModalTabRail.vue
 import ViewToggle, {type ViewToggleOption} from '@/components/core/ViewToggle.vue';
 import Modal from '@/components/modals/Modal.vue';
 import * as ws from '@/tools/websocket';
-import type {DashboardSettings} from '@/types/dashboard';
+
 import EnergyDevicePicker from './EnergyDevicePicker.vue';
 import EnergyTariffEditor from './EnergyTariffEditor.vue';
 import {type EnergySettingsForm, toSettingsPayload} from './energySettings.payload';
+
+import type {DashboardSettings} from '@/types/dashboard';
 
 const props = defineProps<{
     settings: DashboardSettings;

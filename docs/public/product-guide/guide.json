@@ -1,0 +1,291 @@
+{
+    "title": "Fleet Manager Product Guide",
+    "owner": "documentation",
+    "states": {
+        "sourceReview": "Article checked against the listed sources at the named revision.",
+        "workflowTest": "The described workflow was run end to end; names the environment.",
+        "release": "Release in which the described behavior is available.",
+        "editorialReview": "A person reviewed accuracy and readability."
+    },
+    "pages": [
+        {
+            "file": "README.md",
+            "nav": "Product Guide",
+            "sources": []
+        },
+        {
+            "file": "understand-fleet-manager.md",
+            "nav": "Understand Fleet Manager",
+            "owner": "documentation",
+            "sources": [
+                "deploy/public/deployment.md",
+                "docs/api/guides/13-device-admission.md",
+                "backend/src/modules/device-connection/application/services/WaitingRoom/index.ts",
+                "backend/src/modules/identity-access/application/services/authz/db.ts",
+                "frontend/src/stores/nav.ts",
+                "frontend/src/config/device-config-registry.ts"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "connect-and-monitor-devices.md",
+            "nav": "Connect and monitor devices",
+            "owner": "documentation",
+            "sources": [
+                "backend/src/modules/device-connection/application/services/deviceIngress/handshake.ts",
+                "backend/src/modules/device-connection/application/services/WaitingRoom/index.ts",
+                "backend/src/modules/device-connection/application/services/web/ws/handlers/ShellyWebsocketHandler.ts",
+                "backend/src/modules/devices/application/services/component/DeviceComponent.ts",
+                "backend/src/platform/config/tuning.ts",
+                "deploy/env/public.env",
+                "frontend/src/pages/devices/index.vue",
+                "frontend/src/components/pages/WaitingRoomList.vue",
+                "frontend/src/helpers/deviceKindMeta.ts",
+                "frontend/src/helpers/deviceLiveness.ts"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "organize-equipment.md",
+            "nav": "Organize equipment",
+            "owner": "documentation",
+            "sources": [
+                "backend/src/modules/places-dashboards/application/services/location/kindDescriptors.ts",
+                "backend/src/modules/places-dashboards/api/rpc/placesDashboardsLocation.rpc.ts",
+                "backend/src/types/api/location.ts",
+                "backend/src/types/api/group.ts",
+                "backend/src/types/api/tag.ts",
+                "backend/db/migration/postgresql/device/7372_fn_resolve_scope_location_descendants_ssot.sql",
+                "backend/db/migration/postgresql/device/7360_device_memberships_location_ancestors.sql",
+                "backend/src/modules/identity-access/application/services/authz/db.ts",
+                "frontend/src/pages/devices/index.vue",
+                "frontend/src/composables/useSubjectAssociations.ts",
+                "frontend/src/components/locations/LocationDetailPanel.vue",
+                "frontend/src/components/core/GlobalSearch.vue"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "device-settings-and-integrations.md",
+            "nav": "Device settings and other systems",
+            "owner": "documentation",
+            "sources": [
+                "backend/src/modules/device-components/application/services/component/KnxComponent.ts",
+                "backend/src/modules/device-components/application/services/component/MatterComponent.ts",
+                "backend/src/modules/device-components/application/services/component/ZigbeeComponent.ts",
+                "backend/src/modules/device-components/application/services/component/ModbusComponent.ts",
+                "backend/src/modules/device-components/application/services/component/SerialComponent.ts",
+                "backend/src/modules/device-components/application/services/component/MqttComponent.ts",
+                "backend/src/modules/device-components/application/services/component/DaliComponent.ts",
+                "backend/src/modules/devices/application/services/deviceAdminRpc.ts",
+                "frontend/src/config/device-config-registry.ts",
+                "frontend/src/components/core/KnxConfigPanel.vue",
+                "frontend/src/components/entity-templates/EntityTemplate_DaliLight.vue",
+                "frontend/src/pages/settings/configurations.vue",
+                "frontend/src/components/modals/ConfigDeployModal.vue",
+                "frontend/src/pages/settings/security/credentials.vue"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "firmware-updates.md",
+            "nav": "Firmware updates",
+            "owner": "documentation",
+            "sources": [
+                "backend/src/modules/firmware/api/rpc/firmware.rpc.ts",
+                "backend/src/modules/firmware/application/workers/firmwareJob.worker.ts",
+                "backend/src/modules/firmware/application/workers/firmware.scheduler.ts",
+                "backend/src/modules/organization/application/utils/jobRepository.utils.ts",
+                "backend/src/modules/organization/api/rpc/organizationJob.rpc.ts",
+                "backend/src/platform/config/tuning.ts",
+                "frontend/src/pages/operations/firmware.vue",
+                "frontend/src/pages/operations/jobs.vue",
+                "frontend/src/stores/firmware.ts"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "device-backups.md",
+            "nav": "Device backups",
+            "owner": "documentation",
+            "sources": [
+                "backend/src/modules/organization-lifecycle/application/services/component/backupComponent.ts",
+                "backend/src/modules/organization-lifecycle/application/services/backup/backupArchive.ts",
+                "backend/src/modules/organization-lifecycle/application/workers/backup/jobWorker.ts",
+                "backend/src/platform/rpc/services/Registry.ts",
+                "backend/src/platform/config/tuning.ts",
+                "frontend/src/pages/operations/backups.vue",
+                "frontend/src/stores/backups.ts",
+                "deploy/compose/docker-compose.fleet-image.yml",
+                "deploy/scripts/public/commands/backup-db.sh",
+                "deploy/scripts/public/commands/backup-state.sh"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "dashboards-energy-and-reports.md",
+            "nav": "Dashboards, energy and reports",
+            "owner": "documentation",
+            "sources": [
+                "backend/src/types/api/dashboard.ts",
+                "backend/src/types/api/report.ts",
+                "backend/src/platform/config/energy.ts",
+                "backend/src/modules/reports/application/services/report/reportSafety.ts",
+                "backend/src/platform/config/tuning.ts",
+                "frontend/src/components/dashboard/DashboardPaletteCreate.vue",
+                "frontend/src/components/dashboard/energy/EnergySettingsPanel.vue",
+                "frontend/src/components/dashboard/energy/EnergyVoltaine.vue"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "alerts-and-notifications.md",
+            "nav": "Alerts and notifications",
+            "owner": "documentation",
+            "sources": [
+                "backend/src/types/api/alertTaxonomy.ts",
+                "backend/src/types/api/alert.ts",
+                "backend/src/types/api/channel.ts",
+                "backend/src/modules/alerts-notifications/application/services/AlertEngine.ts",
+                "backend/src/modules/alerts-notifications/application/services/alert/reachability.ts",
+                "backend/src/modules/alerts-notifications/application/workers/delivery/OutboxWorker.ts",
+                "backend/src/platform/config/tuning.ts",
+                "frontend/src/helpers/channelTypes.ts",
+                "frontend/src/helpers/settingsNavigation.ts"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "automations-and-integrations.md",
+            "nav": "Automations and integrations",
+            "owner": "documentation",
+            "sources": [
+                "frontend/src/pages/automations.vue",
+                "frontend/src/pages/automations/actions.vue",
+                "frontend/src/helpers/commands.ts",
+                "backend/src/modules/identity-access/application/utils/authn/nodeRedServicePermissions.ts",
+                "backend/src/modules/automation/application/services/web/routes/automationHooks.ts",
+                "backend/src/modules/ai-assistant/application/services/ai/mcpGovernance.ts",
+                "backend/src/types/api/plugin.ts",
+                "deploy/public/export-manifest.yaml"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "users-and-permissions.md",
+            "nav": "Users and permissions",
+            "owner": "documentation",
+            "sources": [
+                "backend/src/types/api/authzCatalog.ts",
+                "backend/db/migration/postgresql/organization/7382_persona_human_descriptions.sql",
+                "backend/src/types/api/user.ts",
+                "backend/src/modules/identity-access/application/services/authz/db.ts",
+                "backend/src/platform/shared/saasMode.ts",
+                "backend/src/modules/device-connection/application/services/discovery/deviceHostGuard.ts",
+                "frontend/src/pages/settings/users.vue",
+                "frontend/src/auth/pageAccess.ts"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "run-the-server.md",
+            "nav": "Run the Fleet Manager server",
+            "owner": "documentation",
+            "sources": [
+                "deploy/scripts/public/commands/upgrade.sh",
+                "deploy/scripts/common/update.sh",
+                "deploy/scripts/public/commands/rollback.sh",
+                "deploy/scripts/public/commands/backup-db.sh",
+                "deploy/scripts/public/commands/backup-state.sh",
+                "deploy/scripts/public/commands/up.sh",
+                "deploy/scripts/common/kdf-salt.sh",
+                "deploy/compose/docker-compose.fleet-image.yml",
+                "backend/src/platform/web/index.ts"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        },
+        {
+            "file": "evaluate-fleet-manager.md",
+            "nav": "Evaluate Fleet Manager",
+            "owner": "documentation",
+            "sources": [
+                "LICENSE",
+                "SECURITY.md",
+                "docs/public/reference/deploy-public-reference.md"
+            ],
+            "sourceReview": {
+                "date": "2026-10-06",
+                "revision": "c4b4ed143611ce73c9ac1fede92220e50f90d5ac"
+            },
+            "workflowTest": null,
+            "release": null,
+            "editorialReview": null
+        }
+    ]
+}

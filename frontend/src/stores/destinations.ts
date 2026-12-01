@@ -1,17 +1,20 @@
+import {defineStore} from 'pinia';
+import {ref} from 'vue';
+
+import {toastRpcError} from '@/helpers/domainErrors';
+import {type PagedEnvelope, paginate} from '@/helpers/pagination';
+import {runOptimisticMutation} from '@/stores/optimisticMutation';
+import {createStaleGuard} from '@/stores/staleGuard';
+
+import * as ws from '../tools/websocket';
+import {useToastStore} from './toast';
+
 import type {
     DestinationGroup,
     DestinationMemberRef,
     DestinationMemberType,
     DestinationModel
 } from '@api/notification';
-import {defineStore} from 'pinia';
-import {ref} from 'vue';
-import {toastRpcError} from '@/helpers/domainErrors';
-import {type PagedEnvelope, paginate} from '@/helpers/pagination';
-import {runOptimisticMutation} from '@/stores/optimisticMutation';
-import {createStaleGuard} from '@/stores/staleGuard';
-import * as ws from '../tools/websocket';
-import {useToastStore} from './toast';
 
 export type {
     DestinationGroup,

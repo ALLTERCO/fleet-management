@@ -33,6 +33,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Spinner from '@/components/core/Spinner.vue';
 import {
     getEntityActions,
@@ -41,6 +42,7 @@ import {
 } from '@/config/entity-registry';
 import {useEntityStore} from '@/stores/entities';
 import {useToastStore} from '@/stores/toast';
+
 import type {entity_t} from '@/types';
 
 const props = defineProps<{

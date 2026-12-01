@@ -3,26 +3,10 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+import {dtoSchema} from './_dtoClass';
+import {MailSendParamsDto} from './mail.dto';
+
 import type {JsonSchema} from './_schema';
-
-const ADDRESS: JsonSchema = {
-    oneOf: [{type: 'string'}, {type: 'array', items: {type: 'string'}}]
-};
-
-export const MAIL_SEND_PARAMS_SCHEMA: JsonSchema = {
-    type: 'object',
-    required: ['to'],
-    properties: {
-        from: {type: 'string'},
-        to: ADDRESS,
-        cc: ADDRESS,
-        bcc: ADDRESS,
-        subject: {type: 'string'},
-        text: {type: 'string'},
-        html: {type: 'string'}
-    },
-    additionalProperties: true
-};
 
 export const MAIL_SEND_RESPONSE_SCHEMA: JsonSchema = {
     type: 'object',
@@ -37,7 +21,7 @@ export const MAIL_DESCRIBE: DescribeOutput = new DescribeBuilder('mail', {
 })
     .registerMethod('Send', {
         safety: {operation: 'execute'},
-        params: MAIL_SEND_PARAMS_SCHEMA,
+        params: dtoSchema(MailSendParamsDto),
         response: MAIL_SEND_RESPONSE_SCHEMA,
         permission: {
             note: 'provider-support-only — uses instance-wide SMTP identity'

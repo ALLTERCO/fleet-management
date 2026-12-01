@@ -133,9 +133,12 @@ ensure_backend_api_app() {
                 needs_regen=true
             else
                 echo "  Verifying saved client secret..."
-                verify_status=$(curl -so /dev/null -w '%{http_code}' \
+                # Basic auth header on stdin: curl -u would show the secret in argv.
+                verify_status=$(printf 'Authorization: Basic %s\n' \
+                    "$(printf '%s:%s' "$BACKEND_CLIENT_ID" "$BACKEND_CLIENT_SECRET" | openssl base64 -A)" \
+                    | curl -so /dev/null -w '%{http_code}' \
                     -X POST "${ZITADEL_URL}/oauth/v2/introspect" \
-                    -u "${BACKEND_CLIENT_ID}:${BACKEND_CLIENT_SECRET}" \
+                    -H @- \
                     -d "token=verify-probe" 2>/dev/null || echo "000")
                 if [ "$verify_status" = "200" ]; then
                     echo "  Client secret verified OK"

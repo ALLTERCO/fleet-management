@@ -25,6 +25,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import DashNotEnoughData from '@/components/dashboard/DashNotEnoughData.vue';
 
 const props = withDefaults(

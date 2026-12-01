@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import BottomSheet, {type SheetSnap} from '@/components/core/BottomSheet.vue';
 import {formatRelativeTime} from '@/helpers/relativeTime';
 

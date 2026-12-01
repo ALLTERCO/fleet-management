@@ -29,13 +29,14 @@
 </template>
 
 <script setup lang="ts">
+import {computed, onMounted} from 'vue';
+
 import {
     useCurrentUser,
     useCustomization,
     useDevices,
     useGroups
 } from '@host/index';
-import {computed, onMounted} from 'vue';
 
 const customization = useCustomization();
 const user = useCurrentUser();

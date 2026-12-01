@@ -31,6 +31,7 @@
 
 <script setup lang="ts">
 import {ref, watch} from 'vue';
+
 import {reseedOpenIds} from '@/helpers/collapsibleRowState';
 
 export interface RowItem {

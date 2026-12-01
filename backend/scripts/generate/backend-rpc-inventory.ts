@@ -15,7 +15,9 @@
  */
 
 import * as path from 'node:path';
+
 import ts from 'typescript';
+
 import {
     BACKEND_SRC,
     decoratorsOf,
@@ -208,7 +210,8 @@ function extractConstructorInfo(cls: ts.ClassDeclaration): {
 function extractExplicitMethods(
     cls: ts.ClassDeclaration,
     namespace: string,
-    source: ts.SourceFile
+    source: ts.SourceFile,
+    checker: ts.TypeChecker
 ): RpcMethod[] {
     const out: RpcMethod[] = [];
     for (const member of cls.members) {
@@ -223,7 +226,7 @@ function extractExplicitMethods(
         for (const dec of decorators) {
             if (dec.namespace !== 'Component') continue;
             if (dec.name === 'Expose') {
-                methodName = readStringArg(dec.args[0]);
+                methodName = resolveString(dec.args[0], checker);
             } else if (dec.name === 'CheckParams') {
                 hasCheckParams = true;
             } else if (PERMISSION_DECORATOR_NAMES.has(dec.name)) {
@@ -242,7 +245,7 @@ function extractExplicitMethods(
             permDecorator &&
             (permDecorator.name === 'CrudPermission' ||
                 permDecorator.name === 'CheckPermissions')
-                ? summarizeArgs(permDecorator.args, source)
+                ? summarizeArgs(permDecorator.args, source, checker)
                 : undefined;
         out.push({
             namespace,
@@ -260,18 +263,30 @@ function extractExplicitMethods(
     return out;
 }
 
+// A constant that stands for a string literal is shown as that literal, so a
+// name moved into a table reads the same as before.
 function summarizeArgs(
     args: readonly ts.Expression[],
-    source: ts.SourceFile
+    source: ts.SourceFile,
+    checker?: ts.TypeChecker
 ): string {
     return args
-        .map((a) => nodeText(a, source).replace(/\s+/g, ' '))
+        .map((a) => {
+            const constant =
+                checker && readStringArg(a) === undefined
+                    ? resolveString(a, checker)
+                    : undefined;
+            return constant === undefined
+                ? nodeText(a, source).replace(/\s+/g, ' ')
+                : `'${constant}'`;
+        })
         .join(', ')
         .slice(0, 140);
 }
 
 function scanComponentSource(
-    source: ts.SourceFile
+    source: ts.SourceFile,
+    checker: ts.TypeChecker
 ): ScannedComponent | undefined {
     let found: ScannedComponent | undefined;
     ts.forEachChild(source, (node) => {
@@ -290,13 +305,197 @@ function scanComponentSource(
             sourceLine: lineOf(node, source),
             setConfigMethods,
             deletesSetConfig,
-            methods: extractExplicitMethods(node, namespace, source)
+            methods: extractExplicitMethods(node, namespace, source, checker)
         };
     });
     return found;
 }
 
-function buildInheritedMethods(scanned: ScannedComponent): RpcMethod[] {
+// --- @RpcController classes ------------------------------------------------
+
+/** `@Name(args)` as {name, args}, for the bare decorators of an RpcController. */
+function bareDecorators(
+    node: ts.Node
+): {name: string; args: readonly ts.Expression[]}[] {
+    if (!ts.canHaveDecorators(node)) return [];
+    const out: {name: string; args: readonly ts.Expression[]}[] = [];
+    for (const decorator of ts.getDecorators(node) ?? []) {
+        const expr = decorator.expression;
+        if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression)) {
+            out.push({name: expr.expression.text, args: expr.arguments});
+        }
+    }
+    return out;
+}
+
+/** A string literal, or a constant whose type is one (`OTA_RPC.method.Start`). */
+function resolveString(
+    expr: ts.Expression | undefined,
+    checker: ts.TypeChecker
+): string | undefined {
+    if (!expr) return undefined;
+    const literal = readStringArg(expr);
+    if (literal !== undefined) return literal;
+    const type = checker.getTypeAtLocation(expr);
+    return type.isStringLiteral() ? type.value : undefined;
+}
+
+/** The `rpcPermission.<kind>(...)` call a permission reference stands for. */
+function resolvePermissionCall(
+    expr: ts.Expression,
+    checker: ts.TypeChecker
+): ts.CallExpression | undefined {
+    if (ts.isCallExpression(expr)) return expr;
+    const symbol = checker.getSymbolAtLocation(
+        ts.isPropertyAccessExpression(expr) ? expr.name : expr
+    );
+    const declaration = symbol?.valueDeclaration;
+    if (
+        declaration &&
+        (ts.isPropertyAssignment(declaration) ||
+            ts.isVariableDeclaration(declaration)) &&
+        declaration.initializer
+    ) {
+        return resolvePermissionCall(declaration.initializer, checker);
+    }
+    return undefined;
+}
+
+/** Maps an RpcPermissionRef builder onto the Component permission kinds the reports use. */
+function permissionOfRef(
+    expr: ts.Expression,
+    checker: ts.TypeChecker,
+    source: ts.SourceFile
+): {permission: PermissionKind; permissionArgs?: string} {
+    const call = resolvePermissionCall(expr, checker);
+    if (!call || !ts.isPropertyAccessExpression(call.expression)) {
+        throw new Error(
+            `${relPath(source.fileName)}: cannot resolve permission reference ${nodeText(expr, source)}`
+        );
+    }
+    const builder = call.expression.name.text;
+    const callSource = call.getSourceFile();
+    switch (builder) {
+        case 'open':
+            return {permission: 'NoPermissions'};
+        case 'write':
+            return {permission: 'WriteOperation'};
+        case 'crud':
+            return {
+                permission: 'CrudPermission',
+                permissionArgs: summarizeArgs(call.arguments, callSource)
+            };
+        case 'crudComponent':
+            // The same rule the Component form `CrudPermission(c, a, () => undefined)` states.
+            return {
+                permission: 'CrudPermission',
+                permissionArgs: `${summarizeArgs(call.arguments, callSource)}, () => undefined`
+            };
+        case 'check': {
+            const [owner, check] = call.arguments;
+            return {
+                permission: 'CheckPermissions',
+                permissionArgs: `${nodeText(owner, callSource)}.${resolveString(check, checker) ?? nodeText(check, callSource)}`
+            };
+        }
+        case 'named':
+            return {
+                permission: 'CheckPermissions',
+                permissionArgs: summarizeArgs(call.arguments, callSource)
+            };
+        default:
+            throw new Error(
+                `${relPath(source.fileName)}: cannot resolve permission reference ${nodeText(expr, source)}`
+            );
+    }
+}
+
+/** A class marked `@RpcController({name})`: discovery registers it under a host Component. */
+function scanRpcControllerSource(
+    source: ts.SourceFile,
+    checker: ts.TypeChecker
+): ScannedComponent | undefined {
+    for (const node of source.statements) {
+        if (!ts.isClassDeclaration(node) || !node.name) continue;
+        const marker = bareDecorators(node).find(
+            (d) => d.name === 'RpcController'
+        );
+        const options = marker?.args[0];
+        if (!options || !ts.isObjectLiteralExpression(options)) continue;
+        const nameProp = options.properties.find(
+            (p): p is ts.PropertyAssignment =>
+                ts.isPropertyAssignment(p) &&
+                ts.isIdentifier(p.name) &&
+                p.name.text === 'name'
+        );
+        const namespace = resolveString(nameProp?.initializer, checker);
+        if (!namespace) {
+            throw new Error(
+                `${relPath(source.fileName)}: @RpcController name is not a string constant`
+            );
+        }
+        const methods: RpcMethod[] = [];
+        for (const member of node.members) {
+            if (!ts.isMethodDeclaration(member)) continue;
+            const decorators = bareDecorators(member);
+            const rpc = decorators.find((d) => d.name === 'RpcMethod');
+            if (!rpc) continue;
+            const method = resolveString(rpc.args[0], checker);
+            if (!method) {
+                throw new Error(
+                    `${relPath(source.fileName)}:${lineOf(member, source)}: @RpcMethod name is not a string constant`
+                );
+            }
+            const required = decorators.filter(
+                (d) => d.name === 'RequirePermission'
+            );
+            if (required.length > 1) {
+                throw new Error(
+                    `${namespace}.${method}: stacked permission decorators are not supported — extend the permission model before adding a second one`
+                );
+            }
+            const {permission, permissionArgs} = required[0]
+                ? permissionOfRef(required[0].args[0], checker, source)
+                : {permission: 'inherited-fallback' as const};
+            methods.push({
+                namespace,
+                method,
+                kind: 'explicit',
+                env: 'production',
+                permission,
+                permissionArgs,
+                // The flag counts @Component.CheckParams predicates; a params DTO is not one, as on Expose.
+                hasCheckParams: false,
+                sourceFile: relPath(source.fileName),
+                sourceLine: lineOf(member, source),
+                frontendCallers: 0
+            });
+        }
+        // The host Component gets the standard getconfig, getstatus and setconfig only when the class declares a config.
+        const declaresConfig = options.properties.some(
+            (p) =>
+                (ts.isPropertyAssignment(p) ||
+                    ts.isShorthandPropertyAssignment(p)) &&
+                ts.isIdentifier(p.name) &&
+                p.name.text === 'config'
+        );
+        return {
+            namespace,
+            className: node.name.text,
+            sourceFile: relPath(source.fileName),
+            sourceLine: lineOf(node, source),
+            setConfigMethods: declaresConfig,
+            deletesSetConfig: false,
+            methods
+        };
+    }
+    return undefined;
+}
+
+function buildInheritedMethods(
+    scanned: ScannedComponent,
+    baseSourceFile: string
+): RpcMethod[] {
     const out: RpcMethod[] = [];
     const push = (
         method: string,
@@ -310,7 +509,7 @@ function buildInheritedMethods(scanned: ScannedComponent): RpcMethod[] {
             env,
             permission: 'inherited-fallback',
             hasCheckParams: false,
-            sourceFile: 'backend/src/model/component/Component.ts',
+            sourceFile: baseSourceFile,
             sourceLine: 104,
             frontendCallers: 0
         });
@@ -340,8 +539,11 @@ function buildInheritedMethods(scanned: ScannedComponent): RpcMethod[] {
 function findRegistrationSites(program: ts.Program): Map<string, string> {
     const map = new Map<string, string>();
     const targets = [
-        path.join(BACKEND_SRC, 'app.ts'),
-        path.join(BACKEND_SRC, 'modules/user/index.ts')
+        path.join(BACKEND_SRC, 'app', 'boot', 'rpcRegistration.ts'),
+        path.join(
+            BACKEND_SRC,
+            'modules/identity-access/application/services/user/index.ts'
+        )
     ];
     for (const target of targets) {
         const source = program.getSourceFile(target);
@@ -384,6 +586,69 @@ function findRegistrationSites(program: ts.Program): Map<string, string> {
             }
         }
     }
+
+    // The Nest AppModule and the wiring files build the refactored modules;
+    // rpcRegistration.ts registers every one's controllers, so a module class built or
+    // registered there (`new FooModule()`, `FooModule.register()`) counts as
+    // registered in rpcRegistration.ts.
+    const appSite = relPath(
+        path.join(BACKEND_SRC, 'app', 'boot', 'rpcRegistration.ts')
+    );
+    const appModule = path.join(BACKEND_SRC, 'app', 'app.module.ts');
+    for (const source of program.getSourceFiles()) {
+        const isWiring =
+            source.fileName.startsWith(
+                path.join(BACKEND_SRC, 'app', 'wiring')
+            ) && source.fileName.endsWith('.wiring.ts');
+        if (!isWiring && source.fileName !== appModule) continue;
+        const visit = (node: ts.Node): void => {
+            const built =
+                ts.isNewExpression(node) && ts.isIdentifier(node.expression)
+                    ? node.expression.text
+                    : ts.isCallExpression(node) &&
+                        ts.isPropertyAccessExpression(node.expression) &&
+                        node.expression.name.text === 'register' &&
+                        ts.isIdentifier(node.expression.expression)
+                      ? node.expression.expression.text
+                      : undefined;
+            if (built && !map.has(built)) {
+                map.set(built, appSite);
+            }
+            ts.forEachChild(node, visit);
+        };
+        ts.forEachChild(source, visit);
+    }
+
+    // Module entry files build their components, or list them as Nest
+    // providers; they count as registered where the module class is built.
+    for (const source of program.getSourceFiles()) {
+        if (
+            !source.fileName.startsWith(path.join(BACKEND_SRC, 'modules')) ||
+            !source.fileName.endsWith('.module.ts')
+        )
+            continue;
+        const built = new Set<string>();
+        const visit = (node: ts.Node): void => {
+            if (ts.isNewExpression(node) && ts.isIdentifier(node.expression)) {
+                built.add(node.expression.text);
+            }
+            if (ts.isArrayLiteralExpression(node)) {
+                for (const element of node.elements) {
+                    if (ts.isIdentifier(element)) built.add(element.text);
+                }
+            }
+            ts.forEachChild(node, visit);
+        };
+        ts.forEachChild(source, visit);
+        for (const statement of source.statements) {
+            if (!ts.isClassDeclaration(statement) || !statement.name) continue;
+            const site = map.get(statement.name.text);
+            if (!site) continue;
+            for (const cls of built) {
+                if (!map.has(cls)) map.set(cls, site);
+            }
+        }
+    }
     return map;
 }
 
@@ -422,16 +687,24 @@ function buildFrontendCallerIndex(): Map<string, number> {
 export function generate(): RpcInventory {
     const program = getBackendProgram();
     const allSources = getBackendSourceFiles(program);
+    const checker = program.getTypeChecker();
 
-    // Scan model/component/ plus any modules/<x>/*Component.ts (user, mobile,
-    // identity, ...) so components living outside model/component are not
-    // silently dropped from the inventory.
+    // Components are found by file name, not folder, so a file keeps its
+    // place in the inventory wherever it lives under src/.
     const componentSources = allSources.filter(
         (sf) =>
-            sf.fileName.includes(path.join('model', 'component')) ||
-            (sf.fileName.includes(`${path.sep}modules${path.sep}`) &&
-                sf.fileName.endsWith('Component.ts'))
+            sf.fileName.endsWith('Component.ts') ||
+            sf.fileName.endsWith('.component.ts') ||
+            sf.fileName.endsWith('.controller.ts') ||
+            sf.fileName.endsWith('.rpc.ts')
     );
+    const baseSource = allSources.find(
+        (sf) =>
+            path.basename(sf.fileName) === 'Component.ts' &&
+            path.basename(path.dirname(sf.fileName)) === 'component'
+    );
+    if (!baseSource) throw new Error('component/Component.ts not found');
+    const baseSourceFile = relPath(baseSource.fileName);
 
     const registrations = findRegistrationSites(program);
     const frontendCallers = buildFrontendCallerIndex();
@@ -440,7 +713,9 @@ export function generate(): RpcInventory {
     const methods: RpcMethod[] = [];
 
     for (const source of componentSources) {
-        const scanned = scanComponentSource(source);
+        const scanned =
+            scanComponentSource(source, checker) ??
+            scanRpcControllerSource(source, checker);
         if (!scanned) continue;
 
         const registeredIn =
@@ -465,7 +740,9 @@ export function generate(): RpcInventory {
         });
 
         methods.push(...scanned.methods.map(attach));
-        methods.push(...buildInheritedMethods(scanned).map(attach));
+        methods.push(
+            ...buildInheritedMethods(scanned, baseSourceFile).map(attach)
+        );
     }
 
     components.sort((a, b) => a.namespace.localeCompare(b.namespace));
@@ -499,10 +776,18 @@ export function generate(): RpcInventory {
 }
 
 export function renderMarkdown(inv: RpcInventory): string {
+    // Component folders outside the business modules, then the named extras.
+    const looseFolders = [
+        ...new Set(
+            inv.components
+                .map((c) => path.posix.dirname(c.sourceFile))
+                .filter((d) => !d.startsWith('backend/src/modules/'))
+        )
+    ].sort();
     const header = provenanceHeader('Backend RPC Inventory', [
-        'backend/src/model/component/*.ts',
-        'backend/src/modules/user/UserComponent.ts',
-        'backend/src/app.ts'
+        ...looseFolders.map((d) => `${d}/*.ts`),
+        'backend/src/modules/identity-access/application/services/user/UserComponent.ts',
+        'backend/src/app/boot/rpcRegistration.ts'
     ]);
 
     const t = inv.totals;

@@ -1,4 +1,5 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const HOST_STRING: JsonSchema = {type: 'string', minLength: 1, maxLength: 255};

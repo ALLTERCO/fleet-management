@@ -145,14 +145,16 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertRule} from '@api/alert';
 import {computed} from 'vue';
+
 import AlertSeverityBadge from '@/components/core/AlertSeverityBadge.vue';
 import Button from '@/components/core/Button.vue';
 import RuleConditionView from '@/components/core/RuleConditionView.vue';
 import {useAlertRuleDetail} from '@/composables/useAlertRuleDetail';
 import {formatRelative} from '@/helpers/format';
 import {useAlertsStore} from '@/stores/alerts';
+
+import type {AlertRule} from '@api/alert';
 
 const props = defineProps<{rule: AlertRule}>();
 const emit = defineEmits<{'open-firing': [alertId: number]}>();

@@ -30,11 +30,12 @@
  */
 
 import './bench-events-env';
-import CommandSender from '../src/model/CommandSender';
-import ShellyDevice from '../src/model/ShellyDevice';
-import RpcTransport from '../src/model/transport/RpcTransport';
-import * as EventDistributor from '../src/modules/EventDistributor';
-import * as Observability from '../src/modules/Observability';
+
+import {RpcTransport} from '../src/modules/device-connection/application/services/transport/RpcTransport';
+import * as EventDistributor from '../src/modules/devices/application/services/EventDistributor';
+import ShellyDevice from '../src/modules/devices/application/services/ShellyDevice';
+import CommandSender from '../src/modules/identity-access/application/services/authz/CommandSender';
+import * as Observability from '../src/platform/observability/Observability';
 
 const argv = process.argv.slice(2);
 function arg(name: string, def: number): number {

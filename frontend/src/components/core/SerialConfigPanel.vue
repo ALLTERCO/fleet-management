@@ -122,10 +122,11 @@
 
 <script setup lang="ts">
 import {useDeviceConfigPanel} from '@/composables/useDeviceConfigPanel';
+
+import CardToggle from '../cards/CardToggle.vue';
 import Button from './Button.vue';
 import ConfigPanelFooter from './ConfigPanelFooter.vue';
 import Dropdown from './Dropdown.vue';
-import CardToggle from '../cards/CardToggle.vue';
 
 type SerialMode = 'disabled' | 'jsuart' | 'mb_server' | 'mb_client';
 

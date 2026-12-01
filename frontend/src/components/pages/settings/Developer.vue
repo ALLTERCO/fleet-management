@@ -34,6 +34,7 @@
 
 <script setup lang="ts">
 import {reactive} from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';

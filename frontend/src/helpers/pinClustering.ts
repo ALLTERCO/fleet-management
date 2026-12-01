@@ -1,4 +1,5 @@
 import Supercluster from 'supercluster';
+
 import type {MapPin} from '@/types/map';
 
 export interface ClusterPoint {

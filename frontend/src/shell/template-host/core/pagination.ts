@@ -2,8 +2,18 @@
 // never stops paging fails instead of hanging the tab.
 
 import {createFleetSdkError, FLEET_PAGINATION_NO_PROGRESS} from './errors';
+
 import type {RpcCaller} from './rpc-client';
-import type {HostPagedEnvelope} from './types';
+
+export type HostPagedEnvelope<T> = {
+    items: T[];
+    total?: number;
+    limit?: number;
+    offset?: number;
+    has_more?: boolean;
+    /** Present (even null) on keyset pages; then paging uses it, not offset. */
+    next_cursor?: string | null;
+};
 
 export const DEFAULT_PAGE_SIZE = 1000;
 

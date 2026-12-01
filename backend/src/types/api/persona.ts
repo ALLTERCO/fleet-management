@@ -3,9 +3,10 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {listResponseSchema, SUCCESS_RESPONSE_SCHEMA} from './_shared';
 import {AUTHZ_SCOPE_TYPES, type AuthzScopeType} from './authzCatalog';
+
+import type {JsonSchema} from './_schema';
 
 const CONDITION_SCHEMA: JsonSchema = {
     type: 'object',
@@ -167,6 +168,8 @@ export interface PersonaResponse {
     statements: PersonaStatement[];
     // Derived from the authz catalog, not stored.
     scope_types: readonly AuthzScopeType[];
+    // Derived: a tenant-wide grant of this persona needs a reason.
+    tenant_wide_grant_needs_reason: boolean;
     version: number;
     created_at: string;
     updated_at: string;
@@ -186,6 +189,7 @@ const PERSONA_ROW_SCHEMA: JsonSchema = {
         'is_system_managed',
         'statements',
         'scope_types',
+        'tenant_wide_grant_needs_reason',
         'version',
         'created_at',
         'updated_at'
@@ -200,6 +204,7 @@ const PERSONA_ROW_SCHEMA: JsonSchema = {
         is_system_managed: {type: 'boolean'},
         statements: STATEMENTS_SCHEMA,
         scope_types: SCOPE_TYPES_SCHEMA,
+        tenant_wide_grant_needs_reason: {type: 'boolean'},
         version: {type: 'integer'},
         created_at: {type: 'string', format: 'date-time'},
         updated_at: {type: 'string', format: 'date-time'}

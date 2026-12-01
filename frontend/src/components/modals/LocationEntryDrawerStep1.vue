@@ -55,9 +55,10 @@
 </template>
 
 <script setup lang="ts">
-import type {LocationKind} from '@api/location';
 import Input from '@/components/core/Input.vue';
 import LocationParentPicker from '@/components/core/LocationParentPicker.vue';
+
+import type {LocationKind} from '@api/location';
 
 export interface KindOption {
     value: LocationKind;

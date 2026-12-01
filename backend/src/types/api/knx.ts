@@ -2,8 +2,9 @@
 // global SetConfig + per-component bindings (KNXSwitch/Light/Cover/Input).
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {RESTART_REQUIRED_RESPONSE_SCHEMA, SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 // ── Local atoms ──────────────────────────────────────────────────────────
 

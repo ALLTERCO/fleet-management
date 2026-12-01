@@ -10,9 +10,11 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertRuleKind} from '@api/alert';
 import {computed} from 'vue';
+
 import {describeRuleConfig} from '@/helpers/ruleSentence';
+
+import type {AlertRuleKind} from '@api/alert';
 
 const props = defineProps<{
     kind: AlertRuleKind;

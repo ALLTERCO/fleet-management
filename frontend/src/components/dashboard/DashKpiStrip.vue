@@ -54,6 +54,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import DashSparkline from '@/components/dashboard/DashSparkline.vue';
 import {formatRelative, isStale} from '@/helpers/dashboardTime';
 import {
@@ -62,6 +63,7 @@ import {
     kpiSeverity,
     sparkStrokeFor
 } from '@/helpers/kpiFormat';
+
 import type {DashKpiMetric} from '@/types/dashboard-components';
 
 const props = withDefaults(

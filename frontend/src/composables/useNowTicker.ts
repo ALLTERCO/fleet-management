@@ -1,4 +1,5 @@
-import {ref, type Ref} from 'vue';
+import {type Ref, ref} from 'vue';
+
 import {UI_CONFIG} from '@/config/ui';
 
 // One shared interval per rate; consumers subscribe via refcount. The

@@ -1,8 +1,10 @@
 // Per-channel quiet hours form state. Channels are the single source of truth.
 
-import type {Channel} from '@api/channel';
 import {ref} from 'vue';
+
 import {useChannelsStore} from '@/stores/channels';
+
+import type {Channel} from '@api/channel';
 
 export interface QuietHoursPatch {
     startHour: number;

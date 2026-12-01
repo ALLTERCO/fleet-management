@@ -1,7 +1,6 @@
 // The metric family for React. The poller lives in core/live-metric, so this
 // file only binds one source to a mount and reads its snapshot.
 
-import type {EnergyCurrentResponse, EnergyQueryResponse} from '@api/energy';
 import {
     createLiveMetric,
     createMetricHistory,
@@ -10,10 +9,12 @@ import {
     type MetricSnapshot,
     type MetricSource
 } from '../../core/live-metric';
-import type {HostLoadState} from '../../core/types';
 import {useFleetRuntime} from '../FleetProvider';
 import {useFleetStore} from './useFleetStore';
 import {useRetained} from './useRetained';
+
+import type {EnergyCurrentResponse, EnergyQueryResponse} from '@api/energy';
+import type {HostLoadState} from '../../core/types';
 
 export type UseLiveMetricResult = {
     state: HostLoadState;

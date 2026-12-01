@@ -169,6 +169,61 @@ Located at `backend/src/modules/Observability.ts`. Central metrics collection wi
 | `outbox_unflushed_groups_reflushed` | delivery/OutboxWorker.ts: groups re-flushed because an alert job committed but its flush was lost | 2 |
 | `outbox_unflushed_sweep_errors` | delivery/OutboxWorker.ts: the unflushed-group sweep failed | 2 |
 | `audit_write_dropped` | AuditLogger.ts: audit rows lost after their retries because the Redis overflow stream also refused them | 2 |
+| `ingress_audit_postgres_fallback` | deviceIngress/ingressAuditBuffer.ts: device admission audit rows written to PostgreSQL directly because the Redis stream refused them or did not answer within `FM_STATUS_REDIS_APPEND_TIMEOUT_MS` | 2 |
+| `ingress_audit_dropped` | deviceIngress/ingressAuditBuffer.ts: device admission audit rows lost because the Redis stream refused them (at its cap or past the append timeout) and the direct PostgreSQL write also failed; a warning is logged | 2 |
+| `status_queue_spilled` | ShellyMessageHandler.ts: status messages or rows sent to the status Redis stream instead of the in-memory queue, because the queue held `FM_STATUS_QUEUE_MAX` messages or rows (for example while Redis and PostgreSQL are both down) | 2 |
+| `status_stream_append_errors` | status/StatusStream.ts: status Redis stream appends that failed; a failed spill loses its rows (`fm_status_stream_append_errors_total`) | 2 |
+| `device_takeover_refused_total` | deviceIngress/sessionProof.ts: a socket without a credential was refused because a live session already holds the device id (close 1008 `session_in_use`) | 2 |
+| `device_write_fenced_total` | deviceConnectionFence.ts: rows of a device write rejected by the connection epoch fence (counted in shadow, dropped in enforce); `path` label: `status`, `snapshot`, `lifetime`, `presence`, `em_sync`, `em_counter_reading`, `device_event`, `journal` | 2 |
+| `device_takeover_total` | deviceIdentityRuntime.ts: a connection epoch claim replaced another process's owner; `proven` label | 2 |
+| `device_epoch_claim_refused_total` | deviceIdentityRuntime.ts: a connection epoch claim did not win; `reason` label: `busy`, `identity_hold`, `unavailable`, `release_failed`, `restore_failed` | 2 |
+| `device_takeover_kicked_total` | deviceIdentityRuntime.ts: a peer's takeover signal closed this process's older socket (enforce) | 2 |
+| `device_isolation_closed_total` | deviceIdentityRuntime.ts: sockets closed because this node reached neither PostgreSQL nor Redis for `FM_DEVICE_ISOLATION_CLOSE_MS` (enforce) | 2 |
+| `device_ws_unverified_total` | discovery/admitDevice.ts, deviceIngress/rotationWorker.ts: a device was set up with, or found with, `ssl_ca` `*` (no certificate check) | 2 |
+| `device_new_device_rate_limited_total` | shellyIngressGate.ts: an org-wide credential hit its hourly cap for unseen device ids | 2 |
+| `firmware_url_origin_unconfigured_total` | firmwareUrlGuard.ts: a firmware URL was accepted because no trusted origin is configured | 2 |
+| `ws_session_expired_closes` | ConnectionContext.ts: a browser socket was closed because its token expired (code 4402) | 2 |
+| `ws_idle_recheck_total` | ConnectionContext.ts: an idle or stale browser socket was re-checked; also counted when a token expiry is unknown | 2 |
+| `ws_idle_recheck_errors` | ConnectionContext.ts: an idle re-check failed (a socket closes only after 3 failures in a row) | 2 |
+| `auth_username_email_claim_absent` | TokenAuthenticator.ts: the email was used as the username and the token had no `email_verified` claim | 2 |
+| `node_red_relay_refused_total` | MessageHandler.ts: a Node-RED service user relay call was refused (method not allowed); firmware refusals are not counted here | 2 |
+| `delivery_private_legacy_switch_total` | delivery/egressPolicy.ts: a private target was allowed only because of the deprecated `FM_DELIVERY_ALLOW_PRIVATE_HOSTS` | 2 |
+| `delivery_response_truncated_total` | delivery/adapters/_http.ts: a webhook reply was cut at `FM_DELIVERY_RESPONSE_MAX_BYTES` | 2 |
+| `ws_token_expiry_unknown_total` | ConnectionContext.ts: a browser socket opened or rotated its token with no known expiry, so only the idle re-check covers it | 2 |
+| `device_gui_ws_origin_refused_total` | web/deviceGuiOrigin.ts: a device GUI socket upgrade was refused because its Origin is foreign (403) | 2 |
+| `alert_flush_cross_org_skipped` | AlertEngine.ts: alerts of another organization were skipped while flushing a delivery group | 2 |
+| `auth_failures` | authn/TokenAuthenticator.ts, authn/ExternalTokenUserResolver.ts: a failed authentication, exported as `fm_auth_failures_total{reason}`; `reason` is `token_missing`; `token_expired`, `token_revoked` or `token_unknown` (a Fleet API key with a valid signature that has expired, or whose stored row is revoked or absent, including rows the retention sweep deleted; such keys never reach Zitadel); `token_inactive` (Zitadel introspection answered not active; RFC 7662 gives no reason); `login_server_error` (introspection timed out or failed, so a rise means the login server, not the tokens); or, after a token passed introspection, `org_missing`, `org_mismatch`, `project_mismatch` or `client_refused`. The client gets the same answer for every reason. No user, subject or organization labels | 2 |
+| `device_event_stream_append_errors` | DeviceEventLogger.ts, deviceEvents/DeviceEventStream.ts: device-event batches not stored in the Redis Stream (they go to the database queue), exported as `fm_device_event_stream_append_errors_total{reason}`; `reason` is `refused` (stream cap, rate limit or Redis write limit) or `error` | 2 |
+| `device_ownership_errors_total` | redis/ports.redis.ts: a device ownership command failed in Redis; `op` label: `claim`, `renew`, `release`, `lookup` | 2 |
+| `redis_cmd_errors_total` | redis/RedisStream.ts, redis/RedisPubSub.ts: a Redis command failed; a refusal at the Redis write limit is not counted here (see `fm_redis_write_backpressure_rejected_total`); `command` label is the method name (`append`, `appendIfBelowCap`, `appendEachIfBelowCap`, `appendIfBelowCapAndAdvanceHighWater`, `appendGroupsWithinByteBudget`, `appendAndCountTrim`, `refreshTtl`, `ensureGroup`, `setGroupId`, `rangeAfter`, `rangeFromStart`, `deleteEntries`, `readPending`, `readGroup`, `ack`, `ackAndDelete`, `pendingSummary`, `pendingDeliveryCounts`, `autoclaim`, `publish`) | 2 |
+| `em_syncs_skipped_no_data` | ShellyEmHandler.ts: an EM channel pass stopped without data; `reason` label: `prefetch_no_cursor`, `no_last_sync_row`, `invalid_rpc_response` | 2 |
+
+### Gauges added for the security review
+
+| Gauge | Meaning |
+|---|---|
+| `device_takeover_challenge_ms` | Time the last ping to a live incumbent session took, when a new socket asked for the same device id |
+| `user_erasure_queue_age_seconds` | Age of the oldest waiting user erasure job (zitadelActions/inboxWorker.ts) |
+| `alert_sweep_orgs_not_reached` | Organizations the last alert rule sweep tick did not start (alert/RuleSweep.ts); the next tick resumes after the last org it started |
+
+### Labeled counters added for the security review
+
+| Counter | Labels | Meaning |
+|---|---|---|
+| `backup_capture_refused_total` | `reason`: `too_large`, `device_fs_size`, `deadline`, `iterations`, `no_progress`, `chunk_oversize` | BackupComponent.ts: a backup capture from a device was stopped by a limit |
+| `upload_quota_refused_total` | `reason`: `user_sessions`, `org_bytes`, `declared_size`, `disk_low` | uploads/uploadQuota.ts: an upload session was refused (RateLimitExceeded, HTTP 429) |
+| `mcp_token_self_approval_total` | `method_class` | ai/agentOperate.ts: a write that needs a person ran on an agent token because `FM_MCP_TOKEN_SELF_APPROVAL=legacy` is set |
+| `metrics_denied_total` | `reason`: `not_platform_admin` | web/utils/authMiddleware.ts: `/metrics` answered 403 `metrics_forbidden` to a signed-in user who may not read server health (`canReadServerHealth`) |
+
+### Application events that are not Prometheus families
+
+These five names go through `incrementApplicationEvent` (`observability/counters.ts`). They are counted as application events only and are not registered metric families:
+
+- `device_frame_sanitized`: a device frame held a NUL or lone surrogate and was escaped.
+- `device_frame_bad_src`: a device frame was refused because its `src` held an unsafe character.
+- `device_ingress_bad_id`: a handshake was refused because the device id is not a safe id.
+- `device_id_contested`: a socket asked for a device id that belongs to another organization (one audit row per organization and id per hour).
+- `device_org_token_would_redirect_total`: outside SaaS mode, an org-wide credential with an unseen id connected in `record_only` mode and would have gone to the waiting room (shellyIngressGate.ts).
 
 ### MCP metrics
 
@@ -200,13 +255,20 @@ values are recorded (`backend/src/modules/observability/tracing.ts`).
 
 A saved device row that fails to build at boot is skipped, so the fleet keeps
 running, but the device is then absent from every list until it is registered.
-Each load pass measures membership per row and exports three gauges through
+Each load pass measures membership per row and exports five gauges through
 `fm_internal_values{metric="..."}`:
 
 - `device_load_rows`: rows read from `device.list` in the last pass.
 - `device_load_registered`: rows registered by the last pass.
 - `device_load_gap`: rows the pass was responsible for that are not in memory.
   `0` when healthy. Alert when it is above `0`.
+- `device_load_failed`: gap rows whose build threw or was rejected. The rest
+  of the gap is rows not loaded yet. The `device load gap` error line states
+  both counts.
+- `device_load_waiting`: rows accepted while the device was asleep or offline
+  that have no device snapshot yet. They are not in the gap; each registers
+  on the device's next report. A value that never falls means a device never
+  woke.
 
 Every failed row is logged at `error` with its stack and kept in the
 `deviceLoad` module (`failed`, `failedIds`) so the reason can be read from
@@ -215,7 +277,8 @@ Every failed row is logged at `error` with its stack and kept in the
 `external_id`, `id` and `updated` for every physical row
 (`device.fn_list_row_versions`, served by a partial covering index), fetches
 the full snapshot only for rows missing from memory, and skips a failed row
-until its `updated` column changes. A healthy tick reads no snapshot column.
+until its `updated` column changes. A waiting row is skipped the same way.
+A healthy tick reads no snapshot column.
 Rows registered by the timer are counted in
 `device_load_reconcile_recovered` and logged at `error` with their ids.
 
@@ -256,6 +319,7 @@ The `metrics` block scales with the current observability level:
     },
     "counters": { "devices_connected": 512, "rpc_success": 890 },
     "rpcTimings": { "Device.List": { "count": 42, "avgMs": 12, "maxMs": 45 } },
+    "rpcRequestAvgMs": 12.4,
     "dbTimings": { "fn_fetch_devices": { "count": 100, "avgMs": 3, "maxMs": 15 } },
     "rpcErrors": [
       { "method": "Device.GetConfig", "error": "timeout after 10000ms", "ts": 1700000000000 }
@@ -271,7 +335,25 @@ Tier gating:
 
 - **Level 0**: `metrics` is `null`
 - **Level 1**: `level`, `uptimeS`, `eventLoopLagMs`, `memory` (with `heapTrend`), `wsClients`, `modules`
-- **Level 2+**: Level 1 + `counters`, `rpcTimings`, `dbTimings`, `rpcErrors`, `initFailures`
+- **Level 2+**: Level 1 + `counters`, `rpcTimings`, `rpcRequestAvgMs`, `dbTimings`, `rpcErrors`, `initFailures`
+
+`rpcRequestAvgMs` is the RPC latency the Monitoring page shows. It is the total
+duration of RPC requests dispatched by Commander divided by their count, for
+this process only, since process start or the last reset (disabling
+observability resets it). It is counted at every observability level but
+reported only at level 2+.
+
+- Counted: successful requests, and requests that fail after dispatch starts
+  (unknown method, permission denied by the component, Node-RED denylist,
+  validation and handler errors).
+- Counted once: an RPC a handler calls inside a request is part of that
+  request, not a second one.
+- Not counted: rejections before dispatch (authentication, rate limits,
+  shutdown), WebSocket lifetimes, event and Waiting Room phase timings. Those
+  stay in `rpcTimings` as diagnostics.
+- `null` when no request was counted; the page shows it as unknown.
+
+`wsClientHealth` (every tier, this process only): `currentStrugglingClients` is the open browser sockets with more than `FM_WS_SENDER_PAUSE_BYTES` queued now; `retainedIncidents` (null below level 2, where nothing is recorded), `retainedOldestTs` and `retainedNewestTs` (epoch ms, null when empty) describe the last 100 backpressure entries kept, which have no age limit.
 
 `degraded: true` is added at the top level, at every tier, when
 `device_load_gap` is above `0`. The response stays `200`: the service is up,
@@ -289,6 +371,45 @@ Located at `frontend/src/tools/observability.ts`. Mirrors the backend tier syste
 - **Pending RPC Count** (Tier 3): Tracks how many RPCs are awaiting responses.
 - **Backend Metrics Cache**: Polls `/health` and caches the response for UI display.
 - **Debug Report Export**: Fetches `/health/debug-report` from the backend and combines it with frontend state for a comprehensive JSON dump.
+
+### Browser resource collection
+
+`frontend/src/tools/browserResources.ts` collects local tab measurements at
+Medium or Full. Lower tiers disconnect observers and clear the collected data.
+No extra polling timer or external analytics service is added. Successful route
+changes use fixed feature groups; unknown sections are `other`. Raw URLs, query
+strings, DOM targets and device/customer IDs are not retained by this collector.
+Visible and hidden windows remain separate, with time observed per group.
+Entries that began before the current group/visibility window are excluded.
+
+- Resource entries count completed browser resources and browser-reported transfer
+  bytes. Zero transfer bytes can mean cache or restricted timing information;
+  the zero-byte entry count is separate. This excludes WebSocket traffic and is
+  not a measurement of all network traffic. Identity-file fetches are excluded.
+- Long-task count and total duration describe main-thread stalls, not CPU percent.
+- Slow-event count and maximum duration use Event Timing with a 16 ms threshold.
+  This is not INP. Existing Web Vitals collection remains separate.
+- Optional memory sampling uses `measureUserAgentSpecificMemory` on demand only
+  when supported in a secure, cross-origin-isolated context. It reports the
+  browser's page estimate, not server RAM or exact component memory. Unsupported,
+  pending and failed readings remain explicit. No headers are changed to enable it.
+
+Settings > Monitoring > Host shows these readings in a separate Current browser
+panel. It identifies the built UI and displays unsupported memory as unavailable.
+Local readings refresh even when backend polling fails.
+
+A separate Connected browsers panel on the same screen lists the latest reports
+from this organization's live tabs on this backend process. Each row names the
+UI, a short connection ID for the tab, the feature group and tab state, plus
+the report age. Whole-tab memory appears once per tab, never summed across
+feature rows. The panel reads `System.GetBrowserResources` with the existing
+monitoring poll only while it is open, and clears the list when it closes.
+Tabs report with the existing 30-second telemetry batch; a tier change in one
+tab follows in the browser's other tabs and clears their reports. Loading,
+read errors, disabled server collection and truncated lists are stated, not
+shown as zero. Compare equivalent workloads and browser versions, including an
+idle baseline. A high value alone does not establish a bug or a memory leak.
+Server CPU/RAM remain separate backend measurements.
 
 ### Log Page (Settings > Log)
 
@@ -384,6 +505,8 @@ message payloads.
 | `fm_ws_wire_bytes_total{traffic,direction,negotiated}` | TCP wire bytes on connections with or without negotiated compression |
 | `fm_ws_closes_total{traffic,negotiated,code}` | Bounded close codes for connections with or without negotiated compression |
 | `fm_ws_active_connections{traffic}` | Current client and device WebSocket count |
+| `fm_ws_log_lines_dropped_total{kind}` | Server log lines dropped from the live console buffer; `kind` is `safe`, `detail` or `platform`. Each tenant that lost lines also gets a safe `log_lines_dropped` line with the count |
+| `fm_console_log_fanout_dropped_total{stage}` | Server log lines not shared with peer processes over Redis; `stage` is `publish` (publish failed) or `receive` (malformed or over the bound) |
 
 Connection-close debug lines include the traffic class, compression state,
 close code, lifetime, and TCP bytes sent and received. Payload inspection is
@@ -443,7 +566,77 @@ At Tier 2+, counters are grouped by their prefix (the part before the first unde
 
 ### Rate-of-Change Display
 
-Each counter in the grouped counter panel shows a rate-of-change indicator in the format `(+N/min)` or `(-N/min)`. The rate is computed on the frontend by comparing counter values between consecutive `/health` poll responses and normalizing to a per-minute rate. A positive rate indicates the counter is actively incrementing; zero-rate counters show no indicator.
+Each counter in the grouped counter panel shows a rate-of-change indicator in the format `(+N/min)`. The frontend compares consecutive health snapshots and normalizes the change to a per-minute rate. If a cumulative counter decreases, it treats that as a reset and uses the current count as the observed activity since the reset. A first observation has no rate yet; zero-rate counters show no indicator. The same calculation is used for live readings and retained history. Activity between the last sample and an unseen reset cannot be recovered.
+
+### Reading freshness and chart times
+
+Monitoring keeps the last server readings when a live update fails. A shared
+notice shows when they were last received, and their health status becomes
+unknown. Before the first live reading, stored history does not count as current
+health. A successful live update clears the notice. While polling is active,
+existing poll ticks also mark readings stale after two polling intervals without
+a successful update; browser timer throttling can delay that check.
+
+Scheduled live requests do not overlap. Replies from older requests or a stopped
+polling session cannot replace newer readings. Historical samples retain their
+server timestamps and merge with live points received during the history request.
+Expanded charts use these actual timestamps, rather than assuming equal spacing.
+Their minimum and average include real zeros and negative measurements; nonfinite
+values are excluded from summaries. Charts with missing measurements keep every
+point so a gap remains visible; complete series keep peak-preserving sampling.
+The monitoring store retains at most 720 points per chart. Switching monitoring
+off pauses live polling; switching it back on resumes polling while the monitoring
+page remains open. Leaving the page stops polling even if a level-change reply
+arrives later.
+
+When a module cannot collect a reading, its affected cards show `Unavailable`.
+Missing inputs needed to judge health give an unknown status, unless another
+measured value proves a problem.
+An unavailable failure percentage stays unavailable; other measured inputs can
+still determine the existing RPC or device-ingest category status.
+A measured zero remains zero. Both small and expanded charts leave a gap for
+missing measurements. The Host CPU chart uses user plus system CPU, matching
+its headline. Node history, connection details and slow-operation windows
+ignore replies belonging to a previous selection or a closed screen.
+
+EM sync capacity shows active work against the scheduler's current `slotLimit`.
+The configured `maxConcurrent` is shown separately as the maximum. Utilization
+and capacity warnings use the current limit. If that limit is missing or zero,
+the percentage is unavailable; a measured queue problem can still raise a warning.
+
+### System-health alert retries
+
+A failed system-health alert write is retried on later sweeps. An alert is
+remembered as sent only after the alert engine accepts it. Resolving an alert
+and saving its inbox and delivery records use one database transaction, so a
+failure cannot leave the alert resolved without its notification records.
+Only one scheduled sweep runs at a time, including while the database is slow.
+
+With Redis enabled, the retry queue is saved before publication in
+`FM_REDIS_KEY_PREFIX:v1:system-health:publication`, without expiry. It holds at
+most three transitions per organization and check: the oldest failed transition
+and the latest cycle. Repeated unwritten oscillations during a long outage are
+combined. Accepted retries survive a backend restart while that Redis state
+survives. Each transition carries a sequence; the alert transaction rejects older
+or already accepted sequences per rule and check, including a late old publisher.
+Removing an organization from the eligible rule list
+clears its pending state. A failed Redis or database reading is unknown, not
+recovery. Counter resets use the activity observed after the reset; activity
+erased by a reset cannot be reconstructed.
+
+Before Redis accepts a sample, its retry buffer is process-local. Redis-disabled
+mode also has only process-local retries and logs that limit at startup. Neither
+case guarantees recovery after a backend crash. Redis persistence and backups
+still determine survival of a Redis failure. If retry state is missing while
+database publication cursors exist, publication stops with an error instead of
+reusing old sequence numbers. Restore a consistent Redis/database backup pair;
+do not delete the cursors to make the error disappear. See the
+[recovery design](../internal/decisions/system-health-retry-persistence.md).
+
+The six loss and slow-authorization counters used by these checks keep recording
+in Light and Off modes. Detailed optional metrics still follow their collection
+level. RPC and initialization failure thresholds use failed outcomes divided by
+all completed outcomes; charts labelled `/min` retain their rate units.
 
 ### RPC Error Ring Buffer
 
@@ -622,7 +815,9 @@ peaks kept inside Fleet, so a scrape at any interval loses nothing.
   method held at once in the last complete 10 s window (wall-clock aligned).
   Needs `FM_DB_TIMING_DETAIL`.
 
-Each kind's cap is its guaranteed share. Em-sync may also borrow: past its
+Each kind's cap is its guaranteed share. Em-history never passes its cap, so
+N processes hold at most N x `FM_DB_EMHISTORY_MAX_CONNECTIONS` for history.
+Em-sync may also borrow: past its
 cap it takes a connection only when no user request and no other work within
 its own share is waiting, never from the foreground reserve, and at most every
 background connection but one (pool size minus reserve minus 1; 4 on a
@@ -668,6 +863,56 @@ How to read it:
   The fire that fails alone still counts in `alert_fire_failed{stage}`.
 - The batch transaction is timed as `tx:AlertEngine.writeFireBatch` in the
   database call phases above.
+
+### Access rebuild and planner statistics
+
+Access checks rebuild an organization's group, place and tag index from four
+reads: `fn_device_memberships`, `fn_group_device_memberships`, the place tree
+and the group place assignments. After a bulk load the tables have no row
+counts, so PostgreSQL plans a nested loop and one read takes about 0.5 s until
+autoanalyze runs. Fleet runs `ANALYZE` on those tables itself (see
+[Statistics after a bulk load](#statistics-after-a-bulk-load)). These series
+show whether it worked.
+
+| Metric | Type | Meaning |
+|---|---|---|
+| `fm_authz_rebuild_query_seconds{query}` | histogram | Wall time of one rebuild read; `query` is `device_memberships`, `group_device_memberships`, `location_parents` or `group_location_assignments` |
+| `fm_authz_rebuild_slow_total` | counter | Rebuild reads slower than `FM_AUTHZ_REBUILD_SLOW_MS` (default 100) |
+
+- Slow share: `rate(fm_authz_rebuild_slow_total[5m])` against
+  `rate(fm_authz_rebuild_query_seconds_count[5m])`.
+- p95 per read: `histogram_quantile(0.95, sum by (le, query) (rate(fm_authz_rebuild_query_seconds_bucket[5m])))`.
+- A rebuild that is slow only once after an import or restore is normal. A
+  steady slow rate means the statistics are old: check
+  `last_analyze` and `last_autoanalyze` in `pg_stat_user_tables` for
+  `device.list`, `organization.group_members`, `organization.location_assignments`,
+  `organization.locations`, `organization.tag_assignments` and `organization.tags`.
+- In-product alert: the `system_health` rule kind opens "Access checks are
+  rebuilding slowly" when `FM_SYSTEM_HEALTH_REBUILD_SLOW_MIN` (default 10) or
+  more slow reads happen in one health tick. The fix is to run
+  `SELECT organization.fn_analyze_access_tables();` and check database load.
+
+#### Statistics after a bulk load
+
+PostgreSQL asks for `ANALYZE` after a bulk load or a restore. Fleet does it at
+these points, all through `organization.fn_analyze_access_tables`:
+
+- Device admission from the waiting room (inline accept, bulk accept job and
+  accept by id), `Group.AddMembers`, `Tag.Assign` and `Location.SetAssignments`,
+  when one call touches at least `FM_DB_ANALYZE_AFTER_BULK_ROWS` rows
+  (default 1000; 0 turns it off). Smaller changes are left to autoanalyze.
+  Concurrent large calls in one process share one run. A failed `ANALYZE` is
+  logged and never fails the call.
+- Start-up, after migrations: any of the six tables that holds rows but has no
+  statistics is analyzed. This covers a database restored from a dump and
+  tables filled by a data migration.
+- Migration `20197_access_tables_autoanalyze` lowers the autoanalyze
+  trigger on the six tables to 2 percent of rows (5 percent on `device.list`,
+  which takes snapshot updates all day) plus 50. This is the safety net for
+  any write path not listed above, such as direct SQL.
+
+Not covered on purpose: the demo and test seed scripts under
+`deploy/scripts/common/seed*`. They run before any user traffic.
 
 ### Event loop window
 
@@ -846,6 +1091,8 @@ work split by state:
 | Metric | Meaning |
 | --- | --- |
 | `fm_em_rollup_ready_buckets` | Due keys the worker can compute now. Table estimate less the exact held, abandoned and scheduled counts, so it stays cheap during catch-up |
+| `fm_em_close_oldest_cursor_age_seconds` | Seconds since the oldest EM channel close cursor. The write call closes blocks as its watermark moves; the rollup worker sweeps silent channels |
+| `fm_em_close_channels_behind` | EM channels whose close cursor is behind the close grace. Their past blocks are not built yet; readers add them from raw |
 | `fm_em_rollup_ready_oldest_age_seconds` | Seconds the oldest due key has waited since it became due. For a live key that is since it was first marked; for an EM record key, since its bucket closed or its late debounce ended. This is the worker lag |
 | `fm_em_rollup_scheduled_buckets` | Keys not due yet: open EM buckets waiting for their close, and late keys inside their debounce |
 | `fm_em_rollup_held_buckets{reason}` | Held keys inside the correction window, by `missing_input`, `conflicting_input` or `incomplete_history` |
@@ -864,8 +1111,11 @@ The counter has no device-type label: the rollup queue key holds only device,
 channel, tag, domain and phase, so the component kind and the model are not in
 the claim result.
 
-Alert on `fm_em_rollup_ready_oldest_age_seconds` well below the raw retention
-interval, and on `fm_em_rollup_held_buckets` above zero for longer than a day.
+Alert on `fm_em_close_oldest_cursor_age_seconds` well below the raw retention
+interval (raw is kept until the cursor passes it, so a stuck sweep holds
+retention for the whole database), on `fm_em_close_channels_behind` above zero
+for longer than an hour, on `fm_em_rollup_ready_oldest_age_seconds` well below
+the raw retention interval, and on `fm_em_rollup_held_buckets` above zero for longer than a day.
 A rising `fm_em_rollup_abandoned_buckets` means buckets went past
 `FM_EM_HELD_CORRECTION_DAYS` without a fix.
 
@@ -892,6 +1142,67 @@ caps, `FM_DB_EMSYNC_MAX_CONNECTIONS` and `FM_DB_ROLLUP_MAX_CONNECTIONS`
 (default 1 each), like live energy saves. Em-sync may borrow idle connections
 above its cap (see Pool gate occupancy). See the tuning reference.
 
+### Shared Energy.Query answers
+
+`fm_internal_labeled_events_total{event="singleflight_dedup_hits"}` with
+`"label":"energy-query"` counts calls that joined an identical call already
+running in the same process.
+`fm_energy_query_cache_total{outcome}` counts finished windows by outcome:
+`hit` (served from Redis), `stored`, `unsettled` (queued, open or with a gap,
+so computed), `not_kept` (the answer carried an open gap),
+`too_large` (over 300 rows), `timeout` (a Redis call took over 250 ms or the
+settle read over 2 s, so computed) and `error` (Redis or the settle read
+failed, so computed). A `timeout` or `error` logs at most one warning per
+outcome a minute, with the count since the last one.
+`skipped` counts a call that never looks for a kept answer, with `reason`:
+`projected_samples` (a custom device role in scope is materialized or derived,
+so it reads projected samples no revision follows; the call is still shared
+in the process), `injected_readers`, `no_org`, `cross_org`, `priced`,
+`no_energy_tag`, `raw_bucket`, `ttl_off`, `untracked` (revision
+tracking not started, for example Redis disabled) or `open_window`.
+
+The kept-answer lookup reads Redis only: the organization's revision, the
+database revision and the kept entry. The caller's scope is resolved and its
+rights checked before it (the `authorize` step), and that can read the
+database: `device.fn_resolve_scope` for a scope, the group members for a
+group, and the device id lookup, which each process caches. In one measured install (one tenant,
+3,502 devices) those two database functions took about 2 ms and 6 ms on the
+server. A call with a custom device also reads that device's
+bindings first, because the key holds the bindings and source rights the
+caller may read; a changed binding is a new key. Only a miss runs the settle
+read (`device_em.fn_energy_window_settled`), before the answer is read, over
+the scope and every source device a custom device reads. A meter that has
+not uploaded past the window does not hold it: its later upload replaces the
+organization's revision. The close sweep's cursor still holds it, since the
+sweep builds 15-minute blocks without a revision change; the sweep moves the
+cursor of an offline channel too (one measured install: 0 of 3,218 channels
+more than 1 hour behind, 3,029 of them with no record in the last hour).
+
+Late EM records and commodity repairs replace the organization's revision in
+Redis. Every other write to `device_em.stats` or `device_em.energy_15min`,
+and a restore through the backup scripts, send `NOTIFY fm_energy_revision`
+with an empty payload, which replaces the database revision for every
+tenant. Any writer that opens, reopens or moves a gap in
+`device_em.em_incomplete_range` sends the gap's organization as the payload,
+which replaces that organization's revision only; history imports open gaps
+many times a minute (one measured install: about 23 such transactions a
+minute).
+Each Fleet process listens on its authz listener connection, acts on every
+message, and replaces the database revision on every connect, since messages
+sent while no process listened are lost.
+
+Accepted limit: every replacement is best effort and never fails the write.
+When it does not land, kept answers can lag the write by up to
+`FM_ENERGY_QUERY_CACHE_TTL_SEC`. That happens when the device organization
+lookup takes over 1 s, a Redis write takes over 250 ms or fails, or no Fleet
+process listens to the database when the write commits (also when a
+`LISTEN` fails on a live connection: it is logged and retried on the next
+connect). A failed Redis write
+or lookup counts in
+`fm_internal_labeled_events_total{event="best_effort_failed_total"}` with
+`"label":"energy-revision"` and logs at most one warning per failure kind a
+minute.
+
 ### EM History Sync Diagnostics
 
 These metrics separate exact cursor lag from the configured tolerance used to
@@ -915,22 +1226,87 @@ pulled history pages go to PostgreSQL directly:
 | `fm_em_sync_catchup_high_water_percent` | Percent of the byte budget at which history pulls pause |
 | `fm_em_sync_pull_pause_age_seconds` | Oldest-entry age at which history pulls pause (`FM_EMSYNC_PULL_PAUSE_AGE_MS`) |
 | `fm_em_sync_buffer_capacity_rejected_total` | Pushes the buffer refused (byte budget or entry cap). The next pull of that meter fills the minutes |
-| `fm_em_sync_pull_paused{reason}` | 1 while catch-up pulls are held by the push buffer. `reason` is `bytes` (at the high-water mark) or `age` (oldest entry too old) |
-| `fm_em_sync_pull_pauses_total{reason}` | Pull passes that stopped before their next page: `pool` (database pool busy), `bytes` or `age` (push buffer) |
+| `fm_em_sync_pull_paused{reason}` | 1 while catch-up pulls are held. `reason` is `bytes` (push buffer at the high-water mark), `age` (oldest push entry too old) or `disk_full` (a history write failed with SQLSTATE 53100; held for `FM_EMDATA_FAIL_BACKOFF_MAX_S`, keep-pace floor passes included) |
+| `fm_em_sync_push_refused_total{reason}` | Live EM record pushes not stored: `component`, `not_queued` (meter not in the sync queue), `other_device_id`, `method`, `channel`, `data` (not record blocks), `buffer` (push buffer refused); the next pull fills them |
+| `fm_em_sync_pull_pauses_total{reason}` | Pull passes that stopped before their next page: `pool` (database pool busy), `latency` (live writes slower than their target), `bytes` or `age` (push buffer), `disk_full` (database disk full) |
+| `fm_em_sync_live_write_p95_seconds{source}` | p95 of the last 30 s of live database writes the catch-up brake reads: `status` (status writes) or `em` (live and pushed meter record writes). Not set while the window holds fewer than 40 writes |
+| `fm_em_sync_catchup_limit` | Most catch-up passes the latency brake allows now. Equals `FM_MAX_CONCURRENT_EM_SYNCS` while live writes are calm. Near 0 for good while the p95 is above target with no real slowdown means the target is below this database's calm write time |
+| `fm_em_sync_slot_limit` | Sync slots this process may fill now. Starts at `FM_MIN_CONCURRENT_EM_SYNCS`, grows one per tick while devices are held with `slots_full` and both live write p95 values are measured and under 80% of target, halves what runs (at most once per 30 s, never below the floor) when a p95 is above target or the pool has waiters, and never passes `FM_MAX_CONCURRENT_EM_SYNCS`. The channel cap and the catch-up reserve scale with it |
+| `fm_em_sync_slot_limit_changes_total{direction}` | Changes of `fm_em_sync_slot_limit`, `up` or `down`. `down` rising every 30 s while `up` rises between means the limit saws at the edge of the database |
+| `fm_stream_drain_step_seconds{stream,step}` | Time of each step of a Redis stream drain cycle: `read` (includes the block wait while the stream is empty), `coalesce` (decode and group entries), `write` (one per batch, so several per cycle), `ack` (acknowledge and delete). A drainer that falls behind with a short `write` sum spends its cycle in the other steps |
+| `fm_em_sync_pull_history_seconds_total` | Seconds of meter history the fetched pages cover. Divided by the seconds passed and by the channels pulling, it is the sync speed against real time: above 1 a channel gains on its meter, below 1 it falls toward deletion |
+| `fm_em_sync_live_writes_total{source}` | Live database writes timed for `fm_em_sync_live_write_p95_seconds`: `status` or `em` (live and pushed meter record writes, not pulled history). A p95 needs 40 of them in 30 s; `rate(...[5m]) * 30` below 40 means that p95 stays unset and the slot limit cannot grow |
+| `fm_em_sync_slot_limit_holds_total{reason}` | Scheduler ticks that added no slot: `pool_waiting` or `latency_high` (a cut, or the 30 s after one), `latency_unknown` (a live write p95 has fewer than 40 writes in its window), `no_demand` (no device held for a slot), `admission_waiting` (pages or writes wait for pull admission), `at_max`. A limit stuck at the floor with `latency_unknown` rising means a p95 never fills |
+| `fm_em_sync_floor_overrides_total{reason}` | Catch-up passes run past a brake to keep pace with meter deletion (meters within a day of it): `buffer`, `pool`, `latency`, `slots` (past the slot limit or the reserve, with the latency brake not limiting) or `cluster`. Rising for long means the brakes hold history back and only the floor keeps it |
+| `fm_em_sync_floor_demand_passes` | Catch-up passes needed to keep pace with deletion: 2 x the sum, over meters within a day of deletion (running ones too), of seconds per page / (60 x records per page), each meter from the moving average of its measured pages (2.1 s and 13.8 records until its first page) |
+| `fm_em_sync_floor_capacity_passes` | Passes the floor may use: the catch-up reserve plus the room up to `FM_MAX_CONCURRENT_EM_SYNCS` (live keeps the slot limit minus the reserve), and at most the page places of `FM_EMSYNC_PULL_MAX_HELD_BYTES` (5 MiB each) less `FM_EMDATA_CATCHUP_SHARE_PCT` of them for live. Demand above it means history is being lost at the meter edge |
+| `fm_em_sync_floor_shortfall_passes_total` | Floor passes missing beyond the floor capacity, added once per sync tick (no labels). Alert on any increase: raise `FM_MAX_CONCURRENT_EM_SYNCS` or `FM_EMSYNC_PULL_MAX_HELD_BYTES`, or add a process |
+| `fm_em_sync_catchup_cluster_full_total` | Catch-up passes queued again because `FM_EMSYNC_CATCHUP_CLUSTER_CAP` was full |
+| `fm_em_sync_held_total{lane,reason}` | Due devices the sync tick did not dispatch, added once per device per tick (about one a second each), by the gate the scheduler named. Reasons are listed below the table |
+| `fm_em_sync_held_devices{lane,reason}` | Due devices the last tick did not dispatch, by lane and reason |
 | `fm_em_sync_pull_rows_written_total` | Raw rows history pulls wrote to PostgreSQL directly. Pulls never enter the push buffer |
 | `fm_em_sync_pull_write_failures_total` | Pulled pages not stored. The pass stops and the page is pulled again later |
 | `fm_stream_length{stream="em-sync-buffer"}` | Same stream length, read by the stream health probe |
 | `fm_stream_pending_entries{stream="em-sync-buffer"}` | Entries the drainer has read but not yet acknowledged |
+
+Why a due EM sync device waits. The scheduler (`pickDueEmSyncDevices` in
+`backend/src/modules/device/emSyncScheduler.ts`) takes the head of each
+lane's queue and names one gate for every due device after it, in this order:
+
+- `tenant_cap` (catch-up): a later meter of another tenant took the slot
+  because this tenant already runs half the catch-up reserve.
+- `channels_full`: the device fit the slot count but not the free channels
+  (`FM_MAX_CONCURRENT_EM_SYNC_CHANNELS`).
+- `buffer_paused` (catch-up): the push buffer is at its byte or age mark, or
+  a history write found the database disk full.
+- `pool_waiting` (catch-up): live work waits for a database connection.
+- `brake_limit` (catch-up): the latency brake (`fm_em_sync_catchup_limit`)
+  is reached.
+- `slots_full`: every free sync slot (`fm_em_sync_slot_limit`) is taken.
+- `reserved_for_catchup` (live): the free slot is owed to the catch-up
+  reserve.
+- `pool_hot` (catch-up): live took the slot because a busy pool halved the
+  reserve.
+- `catchup_reserve_full` (catch-up): live took the slot because running
+  catch-up passes already fill the reserve.
+
+A device not due yet is not counted. Meters within a day of deletion go past
+the brakes on the keep-pace floor (`fm_em_sync_floor_overrides_total`).
 | `fm_stream_oldest_age_seconds{stream="em-sync-buffer"}` | Age of the oldest entry still in the stream |
+
+Data-loss warning. Each sync tick computes, for every channel in the sync
+queue (a channel mid-pass too), when its meter deletes the next record Fleet
+has not read: the bookmark plus the history the meter holds for that channel.
+The held history is now minus the oldest record the meter lists, which
+assumes the meter is full. A meter not yet full gets an early deletion time:
+safe for the fetch order, but the counts below can include such meters. A
+channel whose meter has not answered its record list uses the last held
+history read, or 60 days before the first answer.
+
+| Metric | Meaning |
+| --- | --- |
+| `fm_em_sync_oldest_time_left_seconds` | Least time left before a meter deletes a synced channel's next unread record. `0` once a record is past due. Not set while no channel has synced (JSON has no NaN for the debug report), so it reads `0` until the first synced channel, or keeps its last value |
+| `fm_em_sync_channels_deleting_within{within}` | Synced channels whose next unread record is deleted within the window. `within` is `1h`, `1d` or `7d`; cumulative, so `7d` includes `1d` and `1h` |
+| `fm_em_sync_channels_never_synced` | Channels in the queue with no synced record yet. Their oldest records sit at the deletion edge, so they are counted here and left out of the two above |
+
+Alert guidance: warning when a channel has less than 1 day left
+(`fm_em_sync_channels_deleting_within{within="1d"} > 0`), critical under
+1 hour (`fm_em_sync_channels_deleting_within{within="1h"} > 0`). Alert on the
+channel counts, not on the time-left gauge: an unset gauge reads `0` (no EM
+meters, observability level 0, or before the first tick).
 
 At Tier 2+, `fm_internal_events_total{event="..."}` also counts
 `em_sync_push_batches` (Redis calls that added pushed records; pushes divided
 by calls is the batch size) and `em_sync_pull_deferred` (pull passes that got
 no page before their deadline because the em-sync connections were busy; the
 device is queued again at once). `fm_internal_values{metric="..."}` reports
-`em_sync_pull_pages_waiting` (pulls waiting for room to fetch a page) and
-`em_sync_pull_writes_waiting` (fetched pages waiting for an em-sync
-connection). Fetched pages wait in Fleet, not in the pool, so a long queue
+`em_sync_pull_pages_out` (fetches in flight plus fetched pages not yet
+stored; a fetch reserves 5 MiB until its page arrives, a fetched page holds
+its real size, so at most `FM_EMSYNC_PULL_MAX_HELD_BYTES` / 5 MiB fetches run
+at once), `em_sync_pull_pages_waiting` (pulls waiting for room to fetch a page) and
+`em_sync_pull_writes_waiting` (fetched page writes waiting for an
+em-history connection; a free one takes many of them into one call).
+Fetched pages wait in Fleet, not in the pool, so a long queue
 there never shows as pool checkout timeouts.
 
 ### Redis at maxmemory
@@ -951,6 +1327,92 @@ While anything retries, `GET /health/ready` reports `redis` as `degraded`
 | `fm_redis_stream_group_waiting{source}` | 1 while a stream consumer cannot read because its group is not set up; 0 once it is |
 | `fm_redis_stream_group_setup_errors_total{source,reason}` | Failed group setups. `reason` is `oom` (Redis at maxmemory) or `error`. Each one is also logged at `error` |
 | `fm_device_gui_revocation_subscribe_errors_total` | Failed subscriptions to device GUI session revocations. Until one succeeds, a session replaced on another instance stays open on this one |
+
+Redis write lanes. Writes go through a bounded producer lane; a write over
+the lane or connection limit is refused and counted in
+`fm_redis_write_backpressure_rejected_total{lane}`, never in
+`redis_cmd_errors_total`.
+
+| Metric | Meaning |
+| --- | --- |
+| `fm_redis_write_pending_at_admit_commands{lane}` | Histogram of the writes in flight on a lane, this one included, each time a write is admitted (level 2 and up). Buckets are 1/8, 1/4, 3/8, 1/2, 3/4 and all of `FM_REDIS_WRITE_MAX_PENDING_COMMANDS` (64 to 512 by default), so both lane limits (half for stream lanes, all for the others) are bucket edges. Temporary until the write-limit decision. `backend/scripts/bench/redisWriteAdmitBench.ts` measured one observe alone at 0.11-0.13 microseconds and one whole admission at 7.4-8.3 microseconds (laptop, stand-in client) |
+| `fm_energy_query_step_seconds{step}` | Histogram of the steps of one `energy.query`, always on. Each step is one sample per query; a step done in pieces is summed, and a step the query failed in still counts up to the failure. `authorize` (the scope rights check and resolving the caller's devices), `cache` (the Redis lookup of a kept answer, or the wait on an identical query already running; absent when sharing is off for the call), `read` (every read of the answer: custom-device sources, the settle read of a missed kept answer, gap tracking, open ranges, the totals or the shared totals-and-15-minute read, env readings, plus the pricing 15-minute read when it is not shared, and the metered-zero read of `Bill.Quote`), `serialize` (paging the rows and building the response object; JSON encoding in the transport is not in it). Priced queries add `tariffs` (the tariffs named in the request, then the assignment, tariff, live-price and block-history loads of the import and export plans), `merge` (the two energy tags joined per channel and bucket) and `price` (the tariff loop, including gas profile lookups). `Bill.Quote` and the cost alert record `tariffs`, `read`, `merge` and `price` per pricing call; the projection and carbon breakdown run `energy.query` inside and record its steps. The database part of `read` is also in `fm_db_duration_seconds_total{method=...}`, so read minus that is decode time. `deploy/tests/energy-query-profile.sh` and `deploy/tests/cpu-profile.sh` give the same split for one call on a server |
+| `fm_energy_cost_day_read_total{path,reason}` | Summary pricing calls (`energy.query` `pricing.summaryOnly` and cost-budget alerts) by the path that answered: `stored` with reason `stored`, or `live` with `ineligible` (explicit tariff ids, capture hooks, gas or another commodity), `horizon` (the window starts within a day of the stored horizon, or the store has not started), `identity` (a tariff, assignment or zone changed and the job has not rebuilt yet; or two zones on one channel), `empty` (no stored day in the window), `edge` (the window is too short for a whole stored day), `skipped` (shadow mode only: the window ends after the close edge, so it is not compared). Counted only while `FM_ENERGY_COST_DAY_READ` is `shadow` or `on`. Inside a stored answer, block tariffs, custom devices, logged days and the open tail still price live |
+| `fm_energy_cost_day_mismatch_total` | Shadow-mode calls whose stored answer differed from the live one, by summary or by refusal code. Zero for a day is the bar for `FM_ENERGY_COST_DAY_READ=on`; each difference also logs a warning with the organization and window |
+| `fm_energy_cost_day_lag_seconds` | Now minus `complete_to` of the stored billing-day cost, set by each job run on the leader. Normal is under 35 minutes (one open block, one closing block, the block the store trails by, the close grace); a backfill starts at the horizon and falls by six hours per run. Reads stay correct while it lags, only slower |
+| `fm_energy_cost_day_log_rows` | Logged device days waiting for a rebuild at the last run: late writes below the threshold, live price changes, tariff or zone changes. A run rebuilds up to 300 device days, newest first, taken in turn per organization |
+| `fm_energy_cost_day_rows_written_total` | Stored billing-day rows the job inserted, replaced or added a block to |
+| `fm_energy_cost_day_days_logged_total` | Device days the job itself queued for rebuild: a live price change, a stale tariff or zone, or a new block on a row priced under another identity |
+| `fm_energy_cost_day_job_seconds` | Duration of the last job run in seconds |
+| `fm_energy_cost_day_job_skipped_total` | Job runs that did not commit because another run committed first. When writers hold the threshold lock past its 250 ms timeout the run still commits, up to the old threshold; a lag that grows by 15 minutes at a time then means a long-running writer transaction |
+| `fm_energy_cost_day_job_errors_total` | Job runs that failed; the error is logged by `EnergyCostDayScheduler` |
+| `fm_energy_cost_day_org_errors_total` | Organizations a job run could not price (zone lookup, tariffs); their rows are stored live-only and the other organizations still commit. The error is logged by `energy-cost-day` |
+| `fm_energy_totals_lag_seconds` | Now minus `complete_to` of the stored hourly, daily and monthly energy totals, set by each job run on the leader. Only closed UTC days are stored, so normal is under 25 hours; a backfill starts at the oldest 15-minute bucket inside `FM_ENERGY_TOTALS_HORIZON_DAYS` and moves one day at a time; history downloaded later below the store joins one older day at a time once that day is rebuilt. Reads stay correct while it lags, only slower |
+| `fm_energy_totals_log_rows` | Logged device days waiting for a rebuild at the last run: the device-days of a day the threshold just passed, and late writes below the threshold. A run rebuilds them in batches of `FM_ENERGY_TOTALS_BATCH_DEVICE_DAYS` until only held days remain or its 50 s budget ends. A day of a meter still downloading its history is held until its sync bookmark passes the day end, at most one day, so held days stay counted here during a catch-up |
+| `fm_energy_totals_rows_written_total` | Hourly, daily, monthly and hourly-peak rows the job wrote |
+| `fm_energy_totals_job_seconds` | Duration of the last job run in seconds |
+| `fm_energy_totals_job_errors_total` | Job runs that failed; the error is logged by `EnergyTotalsScheduler` |
+| `fm_sensor_totals_lag_seconds` | Now minus `complete_to` of the stored hourly, daily and monthly sensor rows (`device_sensor.numeric_1h`, `numeric_1d`, `numeric_1mo`), set by each job run on the leader. Only closed UTC days are stored, so normal is under 25 hours; a backfill starts at the oldest 15-minute bucket and moves one day at a time. Sensor reads stay exact while it lags, only slower |
+| `fm_sensor_totals_job_errors_total` | Job runs that failed; the error is logged by `SensorTotalsScheduler` |
+| `fm_em_sync_step_seconds{step,link}` | Histogram of where EM history pull time goes, always on. Steps and links are listed below the table. No device label; per-device detail is in the pass log line |
+
+EM history pull steps. A channel pass starts when its device's sync starts,
+less the meter check. The steps are timed back to back from there, so every
+step except `queue` adds up to the pass time `pass_s`.
+
+- `meter_check`, one per device sync that asks the meter: the meter
+  held-range check (`EMData.GetRecords` paging, each due channel in turn),
+  which runs when `device_em.fn_em_meter_check_due` names a channel. It is
+  not in any channel's `pass_s` or log line.
+- `queue`, one per pass: from the device's due time to its sync starting.
+  This is the 1 s scheduler tick, free slots, catch-up brakes and the
+  cluster catch-up place. Whole-second resolution.
+- `queue_tick`, `queue_held`, `queue_lock`, `queue_place`, one each per
+  device dispatch, a dispatch queued again for a full cluster included. They
+  split the wait before the pass, and for a pass that runs they add up to its
+  `queue`. `queue_tick`: from the due time to the first tick that saw it due
+  (the 1 s tick, whole-second due times, and a tick still busy with the last
+  one's cursor read). `queue_held`: ticks that saw it due and held it, see
+  `fm_em_sync_held_total` for the gate. `queue_lock`: from the tick's pick to
+  the device lock, which is the batched cursor, hole and meter-check read for
+  every device that tick picked. `queue_place`: getting the cluster catch-up
+  place (0 for live passes).
+- `prepare`, one per pass: the device's reads before the first page
+  (bookmarks, zero-day seed, the next stored record), then the channel's
+  own bookmark read when the batched read failed.
+- `wait`, one before each page request and one at the pass end: room for the
+  page, the pause between pages, the bookkeeping after each write, and the
+  rest of the pass after its last page (a yield, giving up on room).
+- `device`, one per request, timeouts included: from sending the request to
+  its answer. Device, WiFi and network time, plus Fleet parsing the answer
+  frame and any event loop delay (`fm_event_loop_window_utilization`).
+- `parse`, one per page: checking the answer and building the database rows.
+- `write_wait`, one per queued write (a pass's held pages): from queuing in
+  the pull admission queue (`fm_internal_values{metric="em_sync_pull_writes_waiting"}`)
+  to the start of the database call that takes it.
+- `write`, one per database call, failures and retried halves included. One
+  em-history connection writes the waiting pages of many meters in one call,
+  so `device` count / `write` count is pages per call. The sample's `link` is
+  the first page's. In the pass log line, `write_s` is the pass's own time
+  in its calls. The same calls are in `fm_db_duration_seconds_total{method="device_em.fn_append_stats_synced_batch_v7"}`
+  (or `..._v7_fenced`); Database call phases split them further.
+
+`link` is the transport Fleet uses for the device:
+
+- `ws`: the device's own outbound WebSocket. Fleet cannot tell a LAN from the
+  internet or WiFi on it.
+- `local`: Fleet's HTTP requests to a LAN device found by mDNS.
+- `offline`: the transport closed between the device's online check and its pass.
+
+Finished passes log at most one info line a minute, logger `message-parser`,
+for the slowest pass since the last line; `passes` counts every pass it
+stands for. The first pass logs at once:
+`em-sync pull finished device=<id> shelly=<shellyID> channel=<n> link=<link>
+pages=<n> rows=<database rows> from=<start cursor> to=<end cursor> pass_s=
+queue_s= prepare_s= wait_s= device_s= parse_s= write_wait_s= write_s= passes=<n>`.
+Passes over `FM_EMDATA_PASS_SLOW_MS` add one warning a minute the same way:
+`slow em-sync pass device=<id> channel=<n> blocks=<n> total=<ms>ms <stages> passes=<n>`.
+A failed pass adds the same sums to its `EM Sync: channel failed` warning.
 
 ### Formatted PDF Capacity and Performance
 
@@ -1055,3 +1517,24 @@ Observability.incrementCounter('my_module_errors');
 ```
 
 No frontend changes needed, the module grid and counters automatically pick up new entries from the backend `/health` response.
+
+### Shared browser report contract
+
+`System.SubmitTelemetry` accepts an optional `browserResources` snapshot on a
+live authenticated WebSocket; `null` clears that connection's report. Legacy
+interaction-counter submissions remain valid. Medium/Full server monitoring
+retains one latest snapshot per connection, with at most 30 feature/state rows.
+Repeated cumulative snapshots replace the previous values, rather than adding
+them again. Lower tiers clear all reports; closed connections stop appearing.
+
+Tenant administrators use `System.GetBrowserResources` to read their organization's
+reports from this backend process. The optional `limit` defaults to 20 and is
+bounded at 100; `total` and `truncated` expose omitted reports. SaaS requests without
+organization scope are rejected. Unscoped community readers see only unscoped
+connections. There is no cross-process or persistent browser history.
+
+`receivedAt` is the server receipt time. Snapshot sample times, UI identity and
+measurements are browser claims, not authorization or proof of resource ownership.
+A stale/absent report must not be shown as zero consumption. Unsupported browser
+capabilities stay explicit. Compare equivalent work and foreground state; these
+measurements do not assign server CPU/RAM to individual UIs.

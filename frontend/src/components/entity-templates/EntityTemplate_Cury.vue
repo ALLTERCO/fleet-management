@@ -299,6 +299,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue';
+
 import {formatDuration} from '@/helpers/format';
 import {sendRPC} from '@/tools/websocket';
 

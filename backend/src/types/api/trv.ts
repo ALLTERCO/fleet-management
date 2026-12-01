@@ -4,12 +4,13 @@ import {
     type MetricDescriptor
 } from './_describe';
 import {sensor} from './_metricBuilders';
-import type {JsonSchema} from './_schema';
 import {
     DEVICE_CONFIG_PATCH_SCHEMA,
     RESTART_REQUIRED_RESPONSE_SCHEMA,
     SHELLY_ID_SCHEMA
 } from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID = SHELLY_ID_SCHEMA;
 const COMPONENT_ID: JsonSchema = {

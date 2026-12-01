@@ -3,6 +3,7 @@
 // is replaced.
 
 import {useEffect, useRef, useState} from 'react';
+
 import type {HostLifecycle} from '../../core/types';
 
 type Retained<T> = {request: readonly unknown[]; instance: T};

@@ -1,5 +1,4 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {METADATA_SCHEMA, NAME_SCHEMA, ORG_ID_SCHEMA} from './_shared';
 import {
     VISUAL_DECORATION_SCHEMA,
@@ -15,6 +14,8 @@ import {
     type EnergyQueryTag
 } from './energy';
 import {SENSOR_SOURCES, type SensorSource} from './sensor';
+
+import type {JsonSchema} from './_schema';
 
 export const DEVICE_KINDS = [
     'physical',

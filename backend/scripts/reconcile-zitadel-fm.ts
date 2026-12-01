@@ -17,9 +17,9 @@
  * "schema not yet present" if run pre-Phase-2.
  */
 
-import {configRc} from '../src/config';
-import * as store from '../src/modules/PostgresProvider';
-import {zitadelService} from '../src/modules/zitadel';
+import {zitadelService} from '../src/modules/identity-access/application/utils/zitadel';
+import {configRc} from '../src/platform/config';
+import * as store from '../src/platform/database/PostgresProvider';
 
 const args = process.argv.slice(2);
 const OUTPUT = (args.find((a) => a.startsWith('--output='))?.split('=')[1] ??

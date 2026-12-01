@@ -9,13 +9,14 @@
 // The refs are returned individually rather than as one bag so the form can
 // keep binding them straight to controls.
 
+import {ref} from 'vue';
+
 import type {
     AlertRule,
     AlertRuleKind,
     AlertSeverity,
     ScopeSelector
 } from '@api/alert';
-import {ref} from 'vue';
 
 /** Every day selected — the mask an active window starts from. */
 export const ALL_DAYS = 0b1111111;

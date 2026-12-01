@@ -1,11 +1,13 @@
 import {createHash} from 'node:crypto';
+
 import {
     BLU_DEVICES,
     BLU_TRV_MODEL_ID,
     bthomeObjectInfos
-} from '../../config/BTHomeData';
-import type {DeviceProfile, JsonObject} from '../types';
+} from '../../modules/devices/application/services/BTHomeData';
 import {makeProfile, type ProfileComponents} from './shared';
+
+import type {DeviceProfile, JsonObject} from '../types';
 
 interface SensorDefinition {
     objectId: number;

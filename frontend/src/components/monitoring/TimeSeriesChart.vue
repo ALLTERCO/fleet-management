@@ -6,8 +6,10 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {useEChart} from '@/composables/useEChart';
 import {hexToRgba} from '@/helpers/chartUtils';
+import {escapeHtml} from '@/helpers/texts';
 import echarts from '@/tools/echarts';
 
 export interface Threshold {
@@ -19,6 +21,7 @@ export interface Threshold {
 const props = withDefaults(
     defineProps<{
         data: number[];
+        timestamps: number[];
         label: string;
         color: string;
         unit?: string;
@@ -36,18 +39,16 @@ const props = withDefaults(
 
 const chartEl = ref<HTMLElement | null>(null);
 
-function buildLabels(count: number): string[] {
-    return Array.from({length: count}, (_, i) => {
-        const secsAgo = (count - 1 - i) * 5;
-        if (secsAgo === 0) return 'now';
-        if (secsAgo < 60) return `-${secsAgo}s`;
-        return `-${Math.floor(secsAgo / 60)}m`;
-    });
-}
-
 const option = computed(() => {
-    const labels = buildLabels(props.data.length);
-    const values = [...props.data];
+    const points = props.data.flatMap((value, index) => {
+        const timestamp = props.timestamps[index];
+        return Number.isFinite(timestamp)
+            ? [[timestamp, Number.isFinite(value) ? value : null]]
+            : [];
+    });
+    const values = points.flatMap(([, value]) =>
+        typeof value === 'number' ? [value] : []
+    );
     const thresholdMax = props.thresholds.length
         ? Math.max(...props.thresholds.map((t) => t.value))
         : 0;
@@ -56,9 +57,11 @@ const option = computed(() => {
 
     const mainSeries: any = {
         type: 'line',
-        data: values,
+        data: points,
         smooth: 0.3,
         symbol: 'none',
+        // Peak sampling drops isolated gaps in mixed buckets.
+        sampling: points.some(([, value]) => value === null) ? 'none' : 'max',
         lineStyle: {color: props.color, width: 2},
         emphasis: {lineStyle: {width: 2}}
     };
@@ -91,8 +94,7 @@ const option = computed(() => {
     return {
         grid: {top: 8, right: 8, bottom: 20, left: 40},
         xAxis: {
-            type: 'category',
-            data: labels,
+            type: 'time',
             axisLabel: {interval: 'auto', fontSize: 9, fontFamily: 'monospace'}
         },
         yAxis: {
@@ -110,8 +112,8 @@ const option = computed(() => {
             axisPointer: {type: 'cross'},
             formatter: (params: any) => {
                 const p = Array.isArray(params) ? params[0] : params;
-                const val = typeof p.value === 'number' ? p.value : p.value;
-                return `${p.name}<br/>${props.label}: ${val}${props.unit}`;
+                const [timestamp, value] = p.value;
+                return `${escapeHtml(new Date(timestamp).toLocaleString())}<br/>${escapeHtml(props.label)}: ${escapeHtml(value === null ? 'Unavailable' : String(value))}${value === null ? '' : escapeHtml(props.unit)}`;
             }
         },
         series: [mainSeries]

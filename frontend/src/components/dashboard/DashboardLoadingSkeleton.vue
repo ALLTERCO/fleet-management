@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Skeleton from '@/components/core/Skeleton.vue';
 
 const props = withDefaults(

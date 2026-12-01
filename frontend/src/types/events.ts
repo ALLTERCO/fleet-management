@@ -6,23 +6,6 @@ import type {
     ShellyMessageIncoming
 } from './rpc';
 
-export type build_t = 'discovered' | 'devices' | 'report';
-
-export interface discovered_t {
-    node_name: string;
-    name: string;
-    app: string;
-    ver: string;
-    gen: string;
-}
-
-export interface event_t {
-    timestamp: number;
-    shellyID: string;
-    method: string;
-    data: object;
-}
-
 export namespace ShellyEvent {
     export interface Basic extends json_rpc_event {
         method: string;

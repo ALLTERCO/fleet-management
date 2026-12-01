@@ -1,11 +1,12 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {
     MAX_BATCH_SIZE,
     METADATA_MAX_BYTES,
     ORG_ID_SCHEMA,
     SHELLY_ID_SCHEMA
 } from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 export const REFRIGERATION_PEER_ENERGY_STATUSES = [
     'config_missing',

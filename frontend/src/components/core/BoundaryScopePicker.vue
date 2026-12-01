@@ -28,6 +28,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Dropdown from '@/components/core/Dropdown.vue';
 import FormField from '@/components/core/FormField.vue';
 import ScopeDimensionField from '@/components/core/ScopeDimensionField.vue';

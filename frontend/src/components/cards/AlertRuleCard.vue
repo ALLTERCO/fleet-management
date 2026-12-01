@@ -50,11 +50,13 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertRule, AlertSeverity} from '@api/alert';
 import {computed} from 'vue';
+
 import AlertSeverityBadge from '@/components/core/AlertSeverityBadge.vue';
 import Switch from '@/components/core/Switch.vue';
 import {describeRuleKind} from '@/helpers/ruleKinds';
+
+import type {AlertRule, AlertSeverity} from '@api/alert';
 
 const props = withDefaults(
     defineProps<{

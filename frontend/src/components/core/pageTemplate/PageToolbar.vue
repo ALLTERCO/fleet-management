@@ -84,6 +84,7 @@
 <script setup lang="ts">
 import Button from '@/components/core/Button.vue';
 import FilterPill from '@/components/core/FilterPill.vue';
+
 import type {RouteTab} from '@/types/page-template';
 
 defineProps<{

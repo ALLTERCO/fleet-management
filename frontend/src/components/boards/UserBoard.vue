@@ -154,9 +154,11 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref, toRef, watch} from 'vue';
+
 import {getProfilePictureUrl} from '@/helpers/profilePicture';
 import {possiblePermissionsForUser} from '@/helpers/sharedInfo';
 import {useAuthStore} from '@/stores/auth';
+
 import BasicBlock from '../core/BasicBlock.vue';
 import TabSelector from '../core/TabSelector.vue';
 

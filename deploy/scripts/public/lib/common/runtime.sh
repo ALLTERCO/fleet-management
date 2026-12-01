@@ -2,6 +2,9 @@
 # common/runtime.sh — Docker wrapper and quiet/debug execution.
 # shellcheck disable=SC2034 # Shared globals are consumed after this file is sourced.
 
+# shellcheck source=deploy/scripts/common/trace.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../common" && pwd)/trace.sh"
+
 FM_SCRIPT_VERSION="2.0.0"
 
 AUTO_INSTALL_FROM_UP="${AUTO_INSTALL_FROM_UP:-false}"
@@ -40,10 +43,14 @@ diagnose_run_failure() {
     local log_file="$1"
     local ref
 
-    if grep -qiE 'toomanyrequests|pull rate limit|Too Many Requests' "$log_file"; then
-        warn "Docker Hub pull rate limit reached. The images are fine; the registry is throttling this IP."
-        info "Run 'docker login' for a higher quota, or wait for the 6-hour window to reset and re-run."
-        info "Images already cached locally are reused; only missing ones are fetched."
+    # Only the Docker Hub quota body proves a Hub quota; other 429s get the neutral line below.
+    if grep -qiE 'You have reached your (unauthenticated )?pull rate limit' "$log_file"; then
+        warn "Docker Hub pull rate limit reached."
+        info "Run 'docker login' for a higher quota, or wait for the limit to reset and re-run."
+        return 0
+    fi
+    if grep -qiE 'toomanyrequests|Too Many Requests' "$log_file"; then
+        warn "The registry is limiting requests (HTTP 429). Wait a few minutes and run the command again."
         return 0
     fi
 

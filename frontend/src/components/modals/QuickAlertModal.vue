@@ -62,12 +62,8 @@
 </template>
 
 <script setup lang="ts">
-// The quick path. A built-in template already answers the trigger, the
-// condition, the severity, the timers and both message bodies — so the only
-// questions left are which devices and who to tell. The name is optional
-// because the template's own label is what most people would have typed.
-import type {AlertRuleTemplate} from '@api/alert';
 import {computed, ref, watch} from 'vue';
+
 import BuiltinTemplateGallery from '@/components/core/BuiltinTemplateGallery.vue';
 import ChannelPicker from '@/components/core/ChannelPicker.vue';
 import FormField from '@/components/core/FormField.vue';
@@ -85,6 +81,12 @@ import {
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useAlertsStore} from '@/stores/alerts';
 import {useToastStore} from '@/stores/toast';
+
+// The quick path. A built-in template already answers the trigger, the
+// condition, the severity, the timers and both message bodies — so the only
+// questions left are which devices and who to tell. The name is optional
+// because the template's own label is what most people would have typed.
+import type {AlertRuleTemplate} from '@api/alert';
 
 const visible = defineModel<boolean>({required: true});
 

@@ -1,3 +1,12 @@
+import {defineStore} from 'pinia';
+import {ref} from 'vue';
+
+import apiClient from '@/helpers/axios';
+import {formatRpcError} from '@/helpers/domainErrors';
+import {createStaleGuard} from '@/stores/staleGuard';
+
+import * as ws from '../tools/websocket';
+
 import type {
     AuditExportParams,
     AuditExportResponse,
@@ -6,12 +15,6 @@ import type {
     AuditQueryRow
 } from '@api/audit';
 import type {AuthzAuditEntry, AuthzAuditListParams} from '@api/authz_audit';
-import {defineStore} from 'pinia';
-import {ref} from 'vue';
-import apiClient from '@/helpers/axios';
-import {formatRpcError} from '@/helpers/domainErrors';
-import {createStaleGuard} from '@/stores/staleGuard';
-import * as ws from '../tools/websocket';
 
 export type {AuditExportResponse, AuditQueryRow};
 
@@ -53,7 +56,9 @@ function authzToAuditRow(e: AuthzAuditEntry): AuditQueryRow {
         error_message: null,
         ip_address: null,
         agent_key_id: null,
-        correlation_id: null
+        correlation_id: null,
+        actor_user_id: e.actor_id,
+        provider_support: false
     };
 }
 

@@ -43,6 +43,15 @@ export interface SvgFloorPlanGeometry {
 // jogs introduced by rounded corners or dimension tick marks.
 const MIN_SEGMENT_LEN = 5;
 
+// Same pattern as the backend FLOOR_PLAN_URL_PATTERN; floorPlanUrlScheme.test.ts keeps them equal.
+export const UPLOADED_FLOOR_PLAN_URL =
+    /^\/uploads\/floor-plans\/\d{1,19}\/[A-Za-z0-9_-]{1,128}\.(?:png|jpg|webp|svg)$/;
+
+// Plans are only ever uploaded to this server; a stored URL elsewhere is never loaded.
+export function isUploadedFloorPlanUrl(url: string): boolean {
+    return UPLOADED_FLOOR_PLAN_URL.test(url);
+}
+
 // Parse an SVG document into a geometry the 3D scene can extrude.
 export async function loadSvgFloorPlanGeometry(
     url: string
@@ -53,6 +62,7 @@ export async function loadSvgFloorPlanGeometry(
 }
 
 async function fetchSvg(url: string): Promise<string | null> {
+    if (!isUploadedFloorPlanUrl(url)) return null;
     const res = await fetch(url, {credentials: 'same-origin'});
     if (!res.ok) return null;
     const type = res.headers.get('content-type') ?? '';

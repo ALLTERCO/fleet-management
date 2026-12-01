@@ -1,6 +1,8 @@
-import type {AlertInstance, AlertSeverity, AlertState} from '@api/alert';
 import {computed} from 'vue';
+
 import {useAlertsStore} from '@/stores/alerts';
+
+import type {AlertInstance, AlertSeverity, AlertState} from '@api/alert';
 
 const OPEN_STATES = new Set<AlertState>([
     'active',

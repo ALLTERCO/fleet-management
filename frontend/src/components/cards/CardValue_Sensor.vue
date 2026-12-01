@@ -350,7 +350,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
-import type {SensorVariant} from '@/config/bthome-presentation';
+
 import {
     binaryStateClass,
     getBThomeBinaryStateWords,
@@ -362,9 +362,12 @@ import {presentStats} from '@/helpers/powerMetrics';
 import {allowedSizesForEntity} from '@/helpers/widgetCatalog';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
+
+import type {SensorVariant} from '@/config/bthome-presentation';
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

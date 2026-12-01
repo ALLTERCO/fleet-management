@@ -51,6 +51,7 @@
 
 <script setup lang="ts">
 import {computed, useSlots} from 'vue';
+
 import type {DeviceLogo} from '@/helpers/deviceLogo';
 
 // `logo` is the structured resolver result (icon/image/cdn). `image` is

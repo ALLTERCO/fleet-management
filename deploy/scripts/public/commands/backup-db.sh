@@ -96,7 +96,7 @@ _backup_db_restore() {
     public_resolve_build_identity "${FM_VERSION:-latest}"
     compose_cmd up -d --no-deps fleet-manager >/dev/null || return 1
     public_kdf_salt_confirm_container || return 1
-    hc_wait_or_dump fleet-manager "${FM_STARTUP_TIMEOUT:-180}"
+    hc_wait_or_dump fleet-manager "$(fm_startup_timeout)"
 }
 
 _backup_db_help() {

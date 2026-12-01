@@ -259,11 +259,6 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    IdentitySetSmtpSettingsParams,
-    IdentitySmtpSettings,
-    IdentityTestSmtpSettingsParams
-} from '@api/identity';
 import {
     type ComputedRef,
     computed,
@@ -272,6 +267,7 @@ import {
     reactive,
     ref
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
@@ -284,6 +280,12 @@ import {
     splitHostPort
 } from '@/helpers/smtp-host-port';
 import {sendRPC} from '@/tools/websocket';
+
+import type {
+    IdentitySetSmtpSettingsParams,
+    IdentitySmtpSettings,
+    IdentityTestSmtpSettingsParams
+} from '@api/identity';
 import type {RouteTab} from '@/types/page-template';
 
 type AuthMode = 'none' | 'plain';

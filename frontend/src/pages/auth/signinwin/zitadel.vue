@@ -9,8 +9,10 @@
 
 <script setup lang="ts">
 import {useRouter} from 'vue-router';
+
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
 import Spinner from '@/components/core/Spinner.vue';
+import {localReturnPath} from '@/helpers/authReturn';
 import {getZitadelAuth} from '@/helpers/zitadelAuth';
 import {debug, debugWarn} from '@/tools/debug';
 
@@ -25,7 +27,7 @@ if (zitadelAuth === undefined) {
         .then((data) => {
             debug('OIDC popup callback success');
             const state = data.state as {to?: string} | undefined;
-            if (router) router.replace(state?.to || '/');
+            if (router) router.replace(localReturnPath(state?.to) ?? '/');
             else window.location.href = '/';
         })
         .catch((err) => {

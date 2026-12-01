@@ -33,7 +33,9 @@
 
 <script setup lang="ts">
 import {computed, ref, toRef} from 'vue';
+
 import {useFloorPlanStage} from '@/composables/useFloorPlanStage';
+
 import type {DrawDraft} from '@/helpers/floor-plan-draw';
 import type {
     DevicePlacementMap,

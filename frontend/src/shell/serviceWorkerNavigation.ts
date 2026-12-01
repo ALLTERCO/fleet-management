@@ -21,7 +21,17 @@ export function isCacheableSpaNavigation({
             /^\/oauth\//,
             /^\/oidc\//,
             /^\/ui\//,
-            /^\/\.well-known\//
+            /^\/\.well-known\//,
+            // Owned by the backend: operator, health and machine endpoints.
+            /^\/version/,
+            /^\/metrics/,
+            /^\/mcp/,
+            /^\/llms\.txt/,
+            /^\/automation-hooks/,
+            /^\/admin/,
+            /^\/auth\/login_flow/,
+            // A file extension means a static asset, as on the backend.
+            /\.\w+$/
         ].some((re) => re.test(url.pathname))
     );
 }

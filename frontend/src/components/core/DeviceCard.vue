@@ -30,6 +30,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {getLogoFallback} from '@/helpers/device';
 import {rgbForAccent} from '@/helpers/widgetCatalog';
 import {useEntityStore} from '@/stores/entities';

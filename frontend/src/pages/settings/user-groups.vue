@@ -70,86 +70,18 @@
         </div>
 
         <template #modals>
-            <!-- Create / Edit Modal -->
-            <Modal :visible="modalVisible" compact @close="closeModal">
-                <template #title>
-                    {{ editingId ? 'Edit Group' : 'Create Group' }}
-                </template>
-
-                <form class="ug-form" @submit.prevent="save">
-                    <FormField label="Name" :error="errors.name">
-                        <Input v-model="form.name" placeholder="Lobby Operators" />
-                    </FormField>
-                    <FormField label="Description">
-                        <Input
-                            v-model="form.description"
-                            placeholder="Group purpose…"
-                        />
-                    </FormField>
-                </form>
-
-                <template #footer>
-                    <div class="ug-modal-footer">
-                        <Button type="white" @click="closeModal">Cancel</Button>
-                        <Button type="blue" :disabled="saving" @click="save">
-                            {{ saving ? 'Saving…' : 'Save' }}
-                        </Button>
-                    </div>
-                </template>
-            </Modal>
-
-            <!-- Members Modal -->
-            <Modal
-                :visible="membersVisible"
-                compact
-                @close="membersVisible = false"
-            >
-                <template #title>Members — {{ membersTargetName }}</template>
-                <div v-if="membersLoading" class="ug-loading">Loading…</div>
-                <div v-else>
-                    <div
-                        v-if="currentMembers.length === 0"
-                        class="ug-empty"
-                    >
-                        No members yet.
-                    </div>
-                    <ul v-else class="ug-member-list">
-                        <li
-                            v-for="uid in currentMembers"
-                            :key="uid"
-                            class="ug-member-row"
-                        >
-                            <span class="ug-member-id">{{ uid }}</span>
-                            <button
-                                type="button"
-                                v-if="canRemoveMember"
-                                class="ug-action-btn ug-action-btn--danger"
-                                :title="`Remove ${uid}`"
-                                @click="removeMember(uid)"
-                            >
-                                <i class="fas fa-times" />
-                            </button>
-                        </li>
-                    </ul>
-
-                    <div v-if="canAddMember" class="ug-add-row">
-                        <FormField label="Add user (Zitadel sub UUID)">
-                            <Input
-                                v-model="addUserId"
-                                placeholder="00000000-0000-0000-0000-000000000000"
-                            />
-                        </FormField>
-                        <Button
-                            type="green"
-                            narrow
-                            :disabled="!addUserId.trim() || addingMember"
-                            @click="addMember"
-                        >
-                            Add
-                        </Button>
-                    </div>
-                </div>
-            </Modal>
+            <UserGroupEditDialog
+                :visible="modalVisible" :editing="!!editingId" :saving="saving" :error="errors.name"
+                v-model:name="form.name" v-model:description="form.description"
+                @close="closeModal" @save="save"
+            />
+            <UserGroupMembersDialog
+                :visible="membersVisible" :group-name="membersTargetName" :members="currentMembers"
+                :users="canReadDirectory ? usersStore.users : []" :loading="membersLoading" :busy="memberBusy"
+                :can-add="canAddMember" :can-remove="canRemoveMember" :can-read-directory="canReadDirectory"
+                :directory-loading="usersStore.loading" :directory-error="usersStore.fetchError"
+                @close="closeMembers" @add="addMember" @remove="removeMember" @retry="loadDirectory"
+            />
 
             <!-- Assignments Modal -->
             <Modal
@@ -187,17 +119,19 @@ import {
     type ComputedRef,
     computed,
     inject,
+    onBeforeUnmount,
     onMounted,
     reactive,
     ref
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
-import FormField from '@/components/core/FormField.vue';
-import Input from '@/components/core/Input.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 import Modal from '@/components/modals/Modal.vue';
+import UserGroupEditDialog from '@/components/pages/settings/UserGroupEditDialog.vue';
+import UserGroupMembersDialog from '@/components/pages/settings/UserGroupMembersDialog.vue';
 import AssignmentsPanel from '@/components/panels/AssignmentsPanel.vue';
 import {useRpcPermissions} from '@/helpers/rpcPermissions';
 import {useToastStore} from '@/stores/toast';
@@ -205,6 +139,8 @@ import {
     type UserGroupResponse,
     useUserGroupsStore
 } from '@/stores/userGroups';
+import {useUsersStore} from '@/stores/users';
+
 import type {RouteTab} from '@/types/page-template';
 
 const tabs = inject<ComputedRef<RouteTab[]>>(
@@ -213,8 +149,12 @@ const tabs = inject<ComputedRef<RouteTab[]>>(
 );
 
 const store = useUserGroupsStore();
+const usersStore = useUsersStore();
+let active = true;
+onBeforeUnmount(() => {active = false;});
 const toast = useToastStore();
 const rpc = useRpcPermissions();
+const canReadDirectory = computed(() => rpc.canCall('User.ListZitadelUsers'));
 const canCreateGroup = computed(() => rpc.canCall('user_group.create'));
 const canUpdateGroup = computed(() => rpc.canCall('user_group.update'));
 const canDeleteGroup = computed(() => rpc.canCall('user_group.delete'));
@@ -263,12 +203,14 @@ function resetForm() {
 }
 
 function openCreate() {
+    if (saving.value) return;
     resetForm();
     editingId.value = null;
     modalVisible.value = true;
 }
 
 function openEdit(g: UserGroupResponse) {
+    if (saving.value) return;
     resetForm();
     editingId.value = g.id;
     form.name = g.name;
@@ -277,11 +219,13 @@ function openEdit(g: UserGroupResponse) {
 }
 
 function closeModal() {
+    if (saving.value) return;
     modalVisible.value = false;
     editingId.value = null;
 }
 
 async function save() {
+    if (saving.value) return;
     errors.name = form.name.trim() ? '' : 'Name is required';
     if (errors.name) return;
     if (editingId.value ? !canUpdateGroup.value : !canCreateGroup.value) return;
@@ -294,18 +238,20 @@ async function save() {
                 name: form.name.trim(),
                 description: form.description.trim() || undefined
             });
-            if (ok) {
+            if (ok && active) {
                 toast.success('Group updated');
-                closeModal();
+                modalVisible.value = false;
+                editingId.value = null;
             }
         } else {
             const created = await store.create({
                 name: form.name.trim(),
                 description: form.description.trim() || undefined
             });
-            if (created) {
+            if (created && active) {
                 toast.success('Group created');
-                closeModal();
+                modalVisible.value = false;
+                editingId.value = null;
             }
         }
     } finally {
@@ -317,48 +263,43 @@ const membersVisible = ref(false);
 const membersTargetId = ref<string | null>(null);
 const membersTargetName = ref('');
 const membersLoading = ref(false);
-const addUserId = ref('');
-const addingMember = ref(false);
-
-const currentMembers = computed(() => {
-    if (!membersTargetId.value) return [];
-    return store.members[membersTargetId.value] ?? [];
-});
-
+const memberBusy = ref(false);
+let membersRequest = 0;
+const currentMembers = computed(() => membersTargetId.value ? store.members[membersTargetId.value] ?? [] : []);
+function loadDirectory() { if (canReadDirectory.value) return usersStore.fetchUsers(); }
+function closeMembers() {
+    if (memberBusy.value) return;
+    membersVisible.value = false;
+    membersRequest++;
+}
 async function openMembers(g: UserGroupResponse) {
+    if (memberBusy.value) return;
+    const request = ++membersRequest;
     membersTargetId.value = g.id;
     membersTargetName.value = g.name;
     membersVisible.value = true;
     membersLoading.value = true;
-    try {
-        await store.fetchMembers(g.id);
-    } finally {
-        membersLoading.value = false;
-    }
+    void loadDirectory();
+    try { await store.fetchMembers(g.id); }
+    finally { if (active && request === membersRequest) membersLoading.value = false; }
 }
-
-async function addMember() {
-    if (!canAddMember.value) return;
-    if (!membersTargetId.value || !addUserId.value.trim()) return;
-    addingMember.value = true;
+async function addMember(ids: string[]) {
+    const uniqueIds = [...new Set(ids.map(id => id.trim()).filter(Boolean))];
+    if (!canAddMember.value || memberBusy.value || !membersTargetId.value || !uniqueIds.length) return;
+    if (canReadDirectory.value && uniqueIds.some(id => !usersStore.users.some(u => u.userId === id))) return;
+    memberBusy.value = true;
     try {
-        const ok = await store.addMembers(membersTargetId.value, [
-            addUserId.value.trim()
-        ]);
-        if (ok) {
-            toast.success('Member added');
-            addUserId.value = '';
-        }
-    } finally {
-        addingMember.value = false;
-    }
+        const ok = await store.addMembers(membersTargetId.value, uniqueIds);
+        if (ok && active) toast.success(uniqueIds.length === 1 ? 'Member added' : 'Members added');
+    } finally { memberBusy.value = false; }
 }
-
-async function removeMember(uid: string) {
-    if (!canRemoveMember.value) return;
-    if (!membersTargetId.value) return;
-    const ok = await store.removeMembers(membersTargetId.value, [uid]);
-    if (ok) toast.success('Member removed');
+async function removeMember(id: string) {
+    if (!canRemoveMember.value || memberBusy.value || !membersTargetId.value) return;
+    memberBusy.value = true;
+    try {
+        const ok = await store.removeMembers(membersTargetId.value, [id]);
+        if (ok && active) toast.success('Member removed');
+    } finally { memberBusy.value = false; }
 }
 
 const assignmentsVisible = ref(false);
@@ -419,8 +360,8 @@ function confirmDelete(g: UserGroupResponse) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: var(--gap-lg);
-    height: var(--gap-lg);
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
     border: none;
     border-radius: var(--radius-md);
     color: var(--color-primary-text);
@@ -431,60 +372,15 @@ function confirmDelete(g: UserGroupResponse) {
 .ug-action-btn:hover:not(:disabled) {
     background-color: var(--color-primary-subtle);
 }
+.ug-action-btn:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+}
 .ug-action-btn--danger {
     color: var(--color-danger-text);
 }
 .ug-action-btn--danger:hover:not(:disabled) {
     background-color: var(--color-danger-subtle);
-}
-.ug-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-md);
-}
-.ug-modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--gap-xs);
-}
-.ug-loading,
-.ug-empty {
-    padding: var(--gap-md);
-    text-align: center;
-    color: var(--color-text-tertiary);
-    font-size: var(--type-body);
-}
-.ug-member-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-xs);
-    margin: 0 0 var(--gap-md);
-    padding: 0;
-    list-style: none;
-}
-.ug-member-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-sm);
-    padding: var(--gap-xs) var(--gap-sm);
-    background-color: var(--color-surface-1);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-md);
-}
-.ug-member-id {
-    font-family: var(--font-mono);
-    font-size: var(--type-body);
-    color: var(--color-text-primary);
-}
-.ug-add-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: var(--gap-sm);
-}
-.ug-add-row > :first-child {
-    flex: 1 1 200px;
 }
 .ug-hint {
     color: var(--color-text-quaternary);

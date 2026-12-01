@@ -177,6 +177,7 @@
 
 <script setup lang="ts">
 import {computed, onUnmounted, ref, toRef, watch} from 'vue';
+
 import {useBluScan} from '@/composables/useBluScan';
 import {
     type BluNameable,
@@ -191,13 +192,15 @@ import {formatRelative} from '@/helpers/format';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
-import type {BTHomeDiscoveryEvent} from '@/tools/websocket';
 import * as ws from '@/tools/websocket';
+
 import Button from './Button.vue';
 import Input from './Input.vue';
 import ViewToggle, {type ViewToggleOption} from './ViewToggle.vue';
 import PickRow from './wizard/PickRow.vue';
 import WizardState from './wizard/WizardState.vue';
+
+import type {BTHomeDiscoveryEvent} from '@/tools/websocket';
 
 const props = defineProps<{
     shellyID: string;

@@ -4,6 +4,7 @@
 import {createPinia, setActivePinia} from 'pinia';
 import {createApp, defineComponent, h, ref} from 'vue';
 import {createMemoryHistory, createRouter} from 'vue-router';
+
 import EditAlertRuleModal from '@/components/modals/EditAlertRuleModal.vue';
 import {listAllRuleKinds} from '@/helpers/ruleKinds';
 import {useAlertsStore} from '@/stores/alerts';

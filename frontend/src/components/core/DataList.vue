@@ -130,6 +130,7 @@
 
 <script setup lang="ts" generic="T extends object">
 import {computed} from 'vue';
+
 import Skeleton from '@/components/core/Skeleton.vue';
 import {small} from '@/helpers/ui';
 

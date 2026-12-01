@@ -1,4 +1,5 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const STRING_ARRAY: JsonSchema = {

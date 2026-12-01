@@ -1,13 +1,14 @@
 // First-class BLU devices and gateway-child promotion over the generated RPC
 // contract. This is the renderer-neutral surface used by core, Vue and React.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 export type FleetBluetoothDeviceDomain = ReturnType<
     typeof createBluetoothDeviceDomain

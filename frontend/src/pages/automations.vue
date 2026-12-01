@@ -11,10 +11,12 @@
 
 <script setup lang="ts">
 import {computed, provide} from 'vue';
+
 import {canAccessPage} from '@/auth/pageAccess';
 import {NODE_RED_ENABLED} from '@/constants';
 import {useAuthStore} from '@/stores/auth';
 import {useSystemStore} from '@/stores/system';
+
 import type {RouteTab} from '@/types/page-template';
 
 const authStore = useAuthStore();

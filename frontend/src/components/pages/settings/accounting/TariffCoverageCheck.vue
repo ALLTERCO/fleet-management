@@ -119,13 +119,12 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DataList from '@/components/core/DataList.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
-import type {HostResult} from '@/shell/template-host/generated/contract';
-import type {ApiLocation} from '@/stores/locations';
 import {sendRPC} from '@/tools/websocket';
-import type {shelly_device_t} from '@/types/device';
+
 import {
     type Assignment,
     type Commodity,
@@ -147,6 +146,10 @@ import {
     type Resolution,
     resolutionPoints
 } from './tariffCoverageView';
+
+import type {HostResult} from '@/shell/template-host/generated/contract';
+import type {ApiLocation} from '@/stores/locations';
+import type {shelly_device_t} from '@/types/device';
 
 const props = defineProps<{
     devices: shelly_device_t[];

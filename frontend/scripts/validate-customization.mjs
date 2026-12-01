@@ -43,6 +43,40 @@ if (sourceDir) {
         ...(parsed.theme === undefined ? {} : {theme: parsed.theme})
     };
     const issues = validateCustomization(patch);
+    if (parsed.composition !== undefined) {
+        const templateId = process.env.BM_TEMPLATE_ID;
+        const manifestPath = templateId
+            ? path.join(sourceDir, 'templates', templateId, 'manifest.ts')
+            : path.resolve(
+                  import.meta.dirname,
+                  '../src/template-active/manifest.ts'
+              );
+        if (!templateId && !fs.existsSync(manifestPath)) {
+            console.error(
+                'Composition validation requires a selected template manifest'
+            );
+            process.exit(1);
+        }
+        const compositionValidatorPath = path.join(
+            sourceDir,
+            'shared/component-library/registry/composition.ts'
+        );
+        if (!fs.existsSync(compositionValidatorPath)) {
+            console.error('Selected template has no composition validator');
+            process.exit(1);
+        }
+        const {validateCompositionCustomization} = await import(
+            pathToFileURL(compositionValidatorPath).href
+        );
+        if (typeof validateCompositionCustomization !== 'function') {
+            console.error('Selected template has no composition validator');
+            process.exit(1);
+        }
+        const {default: manifest} = await import(
+            pathToFileURL(manifestPath).href
+        );
+        issues.push(...validateCompositionCustomization(parsed, manifest));
+    }
     if (Array.isArray(parsed.dashboardBlocks)) {
         parsed.dashboardBlocks.forEach((block, index) => {
             const resolved = resolveDashboardBlock(block);
@@ -63,6 +97,11 @@ if (sourceDir) {
         }
         process.exit(1);
     }
+}
+
+if (parsed.composition !== undefined && !sourceDir) {
+    console.error('Composition validation requires BM_TEMPLATE_SOURCE');
+    process.exit(1);
 }
 
 console.log(`Customization validation passed: ${file}`);

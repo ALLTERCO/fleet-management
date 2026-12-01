@@ -198,8 +198,8 @@
 </template>
 
 <script setup lang="ts">
-import type {AuthzScopeType} from '@api/authzCatalog';
 import {computed, onMounted, reactive, ref, toRef, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
 import Modal from '@/components/modals/Modal.vue';
@@ -223,6 +223,8 @@ import {
 } from '@/stores/personas';
 import {useUserGroupsStore} from '@/stores/userGroups';
 import {useUsersStore} from '@/stores/users';
+
+import type {AuthzScopeType} from '@api/authzCatalog';
 
 // Resource-scoped Share dialog. Wraps assignment.create with the
 // boilerplate already used elsewhere in the app — picks a subject,

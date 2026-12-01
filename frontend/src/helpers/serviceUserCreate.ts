@@ -1,6 +1,8 @@
-import type {AssignmentScope} from '@api/assignment';
 import {authzGrantIsHighRisk} from '@api/authzCatalog';
+
 import {buildScope, type ScopeSelection} from './scopeDimensions';
+
+import type {AssignmentScope} from '@api/assignment';
 
 // Create grants one starter role, scopeable to all or specific resources.
 // More roles are managed afterwards under Edit → Assignments.

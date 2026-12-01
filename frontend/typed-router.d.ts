@@ -234,6 +234,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/organization-closure-receipt': RouteRecordInfo<
+      '/organization-closure-receipt',
+      '/organization-closure-receipt',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/organize': RouteRecordInfo<
       '/organize',
       '/organize',
@@ -292,6 +299,7 @@ declare module 'vue-router/auto-routes' {
       | '/settings/BrandingMailTemplateSection'
       | '/settings/BrandingMessageTextSection'
       | '/settings/BrandingNotificationSection'
+      | '/settings/BrandingOrganizationSection'
       | '/settings/BrandingPolicySection'
       | '/settings/BrandingPrivacySection'
       | '/settings/BrandingRestrictionsSection'
@@ -308,6 +316,7 @@ declare module 'vue-router/auto-routes' {
       | '/settings/branding'
       | '/settings/configurations'
       | '/settings/connect-ai'
+      | '/settings/data'
       | '/settings/energy'
       | '/settings/energy/bill'
       | '/settings/energy/bills'
@@ -479,6 +488,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/settings/BrandingOrganizationSection': RouteRecordInfo<
+      '/settings/BrandingOrganizationSection',
+      '/settings/BrandingOrganizationSection',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/settings/BrandingPolicySection': RouteRecordInfo<
       '/settings/BrandingPolicySection',
       '/settings/BrandingPolicySection',
@@ -510,6 +526,13 @@ declare module 'vue-router/auto-routes' {
     '/settings/connect-ai': RouteRecordInfo<
       '/settings/connect-ai',
       '/settings/connect-ai',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/settings/data': RouteRecordInfo<
+      '/settings/data',
+      '/settings/data',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -1070,6 +1093,14 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
+    'src/pages/organization-closure-receipt.vue': {
+      routes:
+        | '/organization-closure-receipt'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
     'src/pages/organize.vue': {
       routes:
         | '/organize'
@@ -1133,6 +1164,7 @@ declare module 'vue-router/auto-routes' {
         | '/settings/BrandingMailTemplateSection'
         | '/settings/BrandingMessageTextSection'
         | '/settings/BrandingNotificationSection'
+        | '/settings/BrandingOrganizationSection'
         | '/settings/BrandingPolicySection'
         | '/settings/BrandingPrivacySection'
         | '/settings/BrandingRestrictionsSection'
@@ -1149,6 +1181,7 @@ declare module 'vue-router/auto-routes' {
         | '/settings/branding'
         | '/settings/configurations'
         | '/settings/connect-ai'
+        | '/settings/data'
         | '/settings/energy'
         | '/settings/energy/bill'
         | '/settings/energy/bills'
@@ -1343,6 +1376,14 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
+    'src/pages/settings/BrandingOrganizationSection.vue': {
+      routes:
+        | '/settings/BrandingOrganizationSection'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
     'src/pages/settings/BrandingPolicySection.vue': {
       routes:
         | '/settings/BrandingPolicySection'
@@ -1378,6 +1419,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/settings/connect-ai.vue': {
       routes:
         | '/settings/connect-ai'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/settings/data.vue': {
+      routes:
+        | '/settings/data'
       views:
         | never
       pathParamNames:

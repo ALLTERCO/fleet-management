@@ -151,13 +151,9 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    Location as ApiLocation,
-    LocationKind,
-    LocationKindFields
-} from '@api/location';
 import {storeToRefs} from 'pinia';
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import {useLocationDetails} from '@/composables/useLocationDetails';
 import {
@@ -176,9 +172,16 @@ import {buildLocationKindFields} from '@/helpers/location-form-payload';
 import {isPlanFriendlyKind} from '@/helpers/location-kinds';
 import {NAME_MAX_LENGTH} from '@/helpers/validation-limits';
 import {useLocationsStore} from '@/stores/locations';
+
 import LocationEntryDrawerStep1 from './LocationEntryDrawerStep1.vue';
 import LocationEntryDrawerStep2 from './LocationEntryDrawerStep2.vue';
 import LocationEntryDrawerStep3 from './LocationEntryDrawerStep3.vue';
+
+import type {
+    Location as ApiLocation,
+    LocationKind,
+    LocationKindFields
+} from '@api/location';
 
 interface KindOption {
     value: LocationKind;

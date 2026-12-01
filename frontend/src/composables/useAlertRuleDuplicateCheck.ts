@@ -1,18 +1,20 @@
 // Warns when the rule being drafted already exists. The draft changes on every
 // keystroke, so the check is debounced and never outlives the form.
 
-import type {AlertRuleKind, AlertSeverity, ScopeSelector} from '@api/alert';
 import {
-    computed,
     type ComputedRef,
+    computed,
     type MaybeRefOrGetter,
     onScopeDispose,
     ref,
     toValue,
     watch
 } from 'vue';
+
 import {UI_CONFIG} from '@/config/ui';
 import {useAlertsStore} from '@/stores/alerts';
+
+import type {AlertRuleKind, AlertSeverity, ScopeSelector} from '@api/alert';
 
 /** An existing rule that covers the same ground as the draft. */
 export interface DuplicateRule {

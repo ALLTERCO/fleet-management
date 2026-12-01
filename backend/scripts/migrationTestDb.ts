@@ -3,7 +3,11 @@
 // agree on what "the schema" is.
 import migration from 'migration-collection/lib/postgres';
 import {Client} from 'pg';
-import {LINKED_SCHEMAS, MIGRATION_DIRS} from '../src/config/migrationLayout';
+
+import {
+    LINKED_SCHEMAS,
+    MIGRATION_DIRS
+} from '../src/platform/config/migrationLayout';
 
 export interface PgConfig {
     host: string;
@@ -93,16 +97,23 @@ export async function schemaFingerprint(config: PgConfig): Promise<string> {
     const client = new Client(config);
     await client.connect();
     try {
-        const schemas = LINKED_SCHEMAS as unknown as string[];
-        const sections: string[] = [];
-        for (const [title, sql] of FINGERPRINT_QUERIES) {
-            const {rows} = await client.query<{line: string}>(sql, [schemas]);
-            sections.push(`# ${title}\n${rows.map((r) => r.line).join('\n')}`);
-        }
-        return sections.join('\n\n');
+        return await schemaFingerprintWithClient(client);
     } finally {
         await client.end();
     }
+}
+
+export async function schemaFingerprintWithClient(
+    client: Client
+): Promise<string> {
+    const sections: string[] = [];
+    for (const [title, sql] of FINGERPRINT_QUERIES) {
+        const {rows} = await client.query<{line: string}>(sql, [
+            LINKED_SCHEMAS
+        ]);
+        sections.push(`# ${title}\n${rows.map((row) => row.line).join('\n')}`);
+    }
+    return sections.join('\n\n');
 }
 
 const FINGERPRINT_QUERIES: ReadonlyArray<readonly [string, string]> = [

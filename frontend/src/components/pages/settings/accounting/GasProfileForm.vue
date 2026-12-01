@@ -219,10 +219,11 @@
 
 <script setup lang="ts">
 import {computed, watch} from 'vue';
+
 import FormField from '@/components/core/FormField.vue';
 import Input from '@/components/core/Input.vue';
 import {deviceChannelNumbers} from '@/helpers/utilityAccounting';
-import type {shelly_device_t} from '@/types';
+
 import {
     billedUnitDefinition,
     derivedEnergyDivisor,
@@ -235,6 +236,8 @@ import {
     metricFactorWarning
 } from './gasConversion';
 import {EditorFooter} from './gasEditorChrome';
+
+import type {shelly_device_t} from '@/types';
 
 // The panel owns the draft: a closed editor must keep what was typed.
 const props = defineProps<{

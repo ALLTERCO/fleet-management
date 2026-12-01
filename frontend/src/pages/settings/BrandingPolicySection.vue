@@ -1,68 +1,57 @@
 <template>
-    <BasicBlock darker title="Branding (label policy)">
-        <div class="brp">
-            <div class="brp__org">
-                <FormField label="Org ID" class="brp__org-field">
-                    <Input
-                        v-model="orgIdModel"
-                        placeholder="Zitadel organization id"
-                        autocomplete="off"
-                    />
-                </FormField>
-                <Button
-                    type="blue-hollow"
-                    size="sm"
-                    :loading="busy"
-                    @click="$emit('load')"
-                >
-                    Load
-                </Button>
-            </div>
-
-            <div v-if="branding" class="brp__form">
-                <div class="brp__colors">
+    <section class="br-section flex flex-col">
+        <div class="brp flex flex-col">
+            <div v-if="branding" class="brp__form flex flex-col">
+                <div class="brp__colors grid">
                     <ColorSwatchField
                         v-model="branding.primaryColor"
+                        :disabled="busy"
                         label="Primary"
                     />
                     <ColorSwatchField
                         v-model="branding.backgroundColor"
+                        :disabled="busy"
                         label="Background"
                     />
                     <ColorSwatchField
                         v-model="branding.warnColor"
-                        label="Warn"
+                        :disabled="busy"
+                        label="Warning"
                     />
                     <ColorSwatchField
                         v-model="branding.fontColor"
-                        label="Font"
+                        :disabled="busy"
+                        label="Text"
                     />
                 </div>
 
-                <div class="brp__toggles">
+                <div class="brp__toggles flex flex-col">
                     <Checkbox
                         v-model="hideLoginNameSuffixModel"
+                        :disabled="busy"
                         label="Hide login name suffix"
                     />
                     <Checkbox
                         v-model="disableWatermarkModel"
+                        :disabled="busy"
                         label="Disable watermark"
                     />
                 </div>
 
-                <div class="brp__actions">
+                <p class="br-hint" aria-live="polite">{{ draftState }}<span v-if="dirty">. Save your changes before activating.</span></p>
+                <div class="brp__actions flex flex-wrap">
                     <Button
-                        type="blue"
+                        :type="dirty ? 'green' : 'blue-hollow'"
                         size="sm"
-                        :loading="busy"
+                        :disabled="busy || !dirty"
                         @click="$emit('save')"
                     >
-                        Save policy
+                        Save draft
                     </Button>
                     <Button
-                        type="green"
+                        :type="dirty ? 'blue-hollow' : 'green'"
                         size="sm"
-                        :loading="busy"
+                        :disabled="busy || dirty || !canActivate"
                         @click="$emit('activate')"
                     >
                         Activate
@@ -70,25 +59,25 @@
                     <Button
                         type="blue-hollow"
                         size="sm"
-                        :loading="busy"
+                        :disabled="busy"
                         @click="$emit('reset')"
                     >
-                        Reset
+                        Restore defaults
                     </Button>
                 </div>
             </div>
         </div>
-    </BasicBlock>
+        <FormFeedback :feedback="feedback" />
+    </section>
 </template>
 
 <script setup lang="ts">
 import {computed} from 'vue';
-import BasicBlock from '@/components/core/BasicBlock.vue';
+
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import ColorSwatchField from '@/components/core/ColorSwatchField.vue';
-import FormField from '@/components/core/FormField.vue';
-import Input from '@/components/core/Input.vue';
+import FormFeedback, {type Feedback} from '@/components/core/FormFeedback.vue';
 
 export interface BrandingPolicyForm {
     primaryColor?: string;
@@ -102,12 +91,13 @@ export interface BrandingPolicyForm {
 const props = defineProps<{
     branding: BrandingPolicyForm | null;
     busy: boolean;
+    dirty: boolean;
+    canActivate: boolean;
+    draftState: string;
+    feedback?: Feedback;
 }>();
 
-const orgIdModel = defineModel<string>('orgId', {required: true});
-
 const emit = defineEmits<{
-    load: [];
     save: [];
     activate: [];
     reset: [];
@@ -129,43 +119,3 @@ const disableWatermarkModel = computed({
 
 void emit;
 </script>
-
-<style scoped>
-.brp {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-}
-.brp__org {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-}
-.brp__org-field {
-    flex: 1;
-    min-width: 240px;
-}
-.brp__form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border-subtle);
-}
-.brp__colors {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: var(--space-3);
-}
-.brp__toggles {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-.brp__actions {
-    display: flex;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-}
-</style>

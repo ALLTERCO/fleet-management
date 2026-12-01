@@ -100,11 +100,12 @@
 </template>
 
 <script setup lang="ts">
+import {computed, ref, watch} from 'vue';
+
 import {
     type BluetoothCandidate,
     bluetoothDevices
 } from '@host/bluetoothDevices';
-import {computed, ref, watch} from 'vue';
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
 import PickRow from '@/components/core/wizard/PickRow.vue';

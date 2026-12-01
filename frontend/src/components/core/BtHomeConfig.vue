@@ -207,6 +207,8 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+
+import {useDeviceSettingsSettled} from '@/composables/useDeviceSettingsSettled';
 import {bluDetailLine, bluDisplayName} from '@/helpers/bluNaming';
 import {
     type PairedBluDevice,
@@ -214,7 +216,6 @@ import {
 } from '@/helpers/bluPairedDevices';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {bluetoothDevices} from '@/shell/template-host';
-import {useDeviceSettingsSettled} from '@/composables/useDeviceSettingsSettled';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useToastStore} from '@/stores/toast';
@@ -225,6 +226,7 @@ import {
     onBTHomeControlLearning,
     onBTHomeControlsUpdated
 } from '@/tools/websocket';
+
 import ConfirmationModal from '../modals/ConfirmationModal.vue';
 import BluDiscoverPanel from './BluDiscoverPanel.vue';
 import Button from './Button.vue';

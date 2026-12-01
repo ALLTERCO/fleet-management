@@ -1,14 +1,17 @@
 import {Application, Assets, Container, Graphics, Sprite, Text} from 'pixi.js';
 import {Viewport} from 'pixi-viewport';
-import type {Ref} from 'vue';
 import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
+
 import {isAutoPlaced} from '@/helpers/auto-placement';
 import {type PlanRect, planRect} from '@/helpers/floor-plan-coords';
 import {floorPlanPlacementId} from '@/helpers/floor-plan-device-identity';
 import {type DrawDraft, draftSegments} from '@/helpers/floor-plan-draw';
 import {isSvgPlanUrl, stripInkscapeBaseLayer} from '@/helpers/svg-floorplan';
+import {isUploadedFloorPlanUrl} from '@/helpers/svg-walls';
 import {hasWebGL} from '@/helpers/webgl';
 import {debug} from '@/tools/debug';
+
+import type {Ref} from 'vue';
 import type {
     DevicePlacementMap,
     FloorPlanRef,
@@ -216,6 +219,10 @@ export function useFloorPlanStage(
         // the empty-skip path that would leave the canvas blank.
         lastLoadedUrl = null;
         planLoadError.value = false;
+        if (!isUploadedFloorPlanUrl(p.url)) {
+            planLoadError.value = true;
+            return;
+        }
         debug('[FloorPlanStage] plan load', {url: p.url, gen});
         try {
             const loadUrl = await resolveLoadUrl(p.url);

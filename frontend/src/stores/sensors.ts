@@ -1,4 +1,5 @@
 import {defineStore} from 'pinia';
+
 import {getLogoFromModel} from '@/helpers/device';
 
 // BLU sensor cards render the backend-built BTHomeOverview verbatim

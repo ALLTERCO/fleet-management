@@ -6,32 +6,6 @@ export {
     useSupervisedAlerts
 } from '../alerts';
 export {type DeviceKeyInput, deviceKey} from '../core/device-key';
-export type {FleetBluetoothDeviceDomain} from '../core/domains/bluetooth-devices';
-export type {HostBrandingRead} from '../core/domains/branding';
-export type {
-    FleetCarbonDomain,
-    HostCarbonBreakdownParams,
-    HostCarbonBreakdownResult
-} from '../core/domains/carbon';
-export type {
-    FleetFleetMapDomain,
-    HostFleetMapAlertSnapshot,
-    HostFleetMapEnergySnapshot,
-    HostFleetMapSignalSnapshot,
-    HostFleetMapSnapshotParams
-} from '../core/domains/fleetmap';
-export type {
-    HostTariffBillingPeriodAt,
-    HostTariffBillingPeriodAtParams
-} from '../core/domains/tariffs';
-export type {
-    HostOrganizationUser,
-    HostOrganizationUserCreateInput,
-    HostOrganizationUserDirectory,
-    HostOrganizationUserStatus,
-    HostOrganizationUserUpdateInput
-} from '../core/domains/users';
-export type {FleetVirtualDeviceDomain} from '../core/domains/virtual-devices';
 export {type FleetSdkError, fleetSdkFieldErrors} from '../core/errors';
 export {
     FLEET_LIVE_EVENT,
@@ -41,7 +15,6 @@ export {
     type FleetLiveEventName,
     type FleetLiveRequest
 } from '../core/live-events';
-export type {OperationalBindings} from '../core/operational-bindings';
 export {
     matchSearch,
     rankSearchMatches,
@@ -49,19 +22,6 @@ export {
     type SearchHit,
     type SearchRange
 } from '../core/search-match';
-export type {FleetSessionIdentity} from '../core/session';
-export type {
-    DeviceControlCapabilities,
-    DeviceControlRequest,
-    DeviceLeakCapability,
-    DeviceSmokeCapability,
-    FleetFormat,
-    FleetFormatDateOptions,
-    FleetFormatNumberOptions,
-    FleetHost,
-    FleetOrganizationProfile,
-    HostDeviceComponent
-} from '../core/types';
 export {signOut} from '../currentUser';
 export {
     useDeviceActions,
@@ -80,13 +40,7 @@ export {
 export {useGroup, useGroupActions, useGroups} from '../groups';
 export {useLocations} from '../locations';
 export {useTemplateRpc} from '../rpc';
-export type * from '../shared-contract-types';
-export type {
-    HostAction,
-    HostAsyncState,
-    HostResource,
-    HostResourceFreshness
-} from '../types';
+export * from '../shared-contract-types';
 export {
     useCustomization,
     useCustomizationField,
@@ -167,3 +121,50 @@ export {
     type VueStoreBridge
 } from './external-store';
 export {provideFleetRuntime, useFleet, useFleetRuntime} from './provider';
+
+export type {FleetBluetoothDeviceDomain} from '../core/domains/bluetooth-devices';
+export type {HostBrandingRead} from '../core/domains/branding';
+export type {
+    FleetCarbonDomain,
+    HostCarbonBreakdownParams,
+    HostCarbonBreakdownResult
+} from '../core/domains/carbon';
+export type {
+    FleetFleetMapDomain,
+    HostFleetMapAlertSnapshot,
+    HostFleetMapEnergySnapshot,
+    HostFleetMapSignalSnapshot,
+    HostFleetMapSnapshotParams
+} from '../core/domains/fleetmap';
+export type {
+    HostTariffBillingPeriodAt,
+    HostTariffBillingPeriodAtParams
+} from '../core/domains/tariffs';
+export type {
+    HostOrganizationUser,
+    HostOrganizationUserCreateInput,
+    HostOrganizationUserDirectory,
+    HostOrganizationUserStatus,
+    HostOrganizationUserUpdateInput
+} from '../core/domains/users';
+export type {FleetVirtualDeviceDomain} from '../core/domains/virtual-devices';
+export type {OperationalBindings} from '../core/operational-bindings';
+export type {FleetSessionIdentity} from '../core/session';
+export type {
+    DeviceControlCapabilities,
+    DeviceControlRequest,
+    DeviceLeakCapability,
+    DeviceSmokeCapability,
+    FleetFormat,
+    FleetFormatDateOptions,
+    FleetFormatNumberOptions,
+    FleetHost,
+    FleetOrganizationProfile,
+    HostDeviceComponent
+} from '../core/types';
+export type {
+    HostAction,
+    HostAsyncState,
+    HostResource,
+    HostResourceFreshness
+} from '../types';

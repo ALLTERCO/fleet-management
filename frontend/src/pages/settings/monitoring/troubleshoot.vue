@@ -64,6 +64,9 @@
                 <section class="ts-feed">
                     <div v-if="subscriptionError" class="ts-banner">{{ subscriptionError }}</div>
                     <div v-if="historyError" class="ts-banner">{{ historyError }}</div>
+                    <div v-if="showLogs && !logStore.canView" class="ts-banner">
+                        You do not have access to server logs
+                    </div>
                     <EmptyBlock v-if="feed.length === 0">
                         <template #icon><i class="fas fa-wave-square" /></template>
                         <p class="dp-empty-title">No events yet</p>
@@ -101,9 +104,11 @@ import {
     computed,
     inject,
     nextTick,
+    onUnmounted,
     ref,
     watch
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
@@ -112,6 +117,7 @@ import {useDeviceEventStream} from '@/composables/useDeviceEventStream';
 import {useLogStore} from '@/stores/console';
 import {useDeviceEventsStore} from '@/stores/deviceEvents';
 import {useDevicesStore} from '@/stores/devices';
+import {createStaleGuard} from '@/stores/staleGuard';
 import {
     changeColor,
     type DeviceChange,
@@ -119,6 +125,7 @@ import {
     summarizeChange
 } from '@/tools/deviceEventFormat';
 import {sendRPC} from '@/tools/websocket';
+
 import type {RouteTab} from '@/types/page-template';
 
 interface HistoryRow {
@@ -155,6 +162,14 @@ const showLogs = ref(false);
 const autoScroll = ref(true);
 const history = ref<HistoryRow[]>([]);
 const historyError = ref('');
+const historyGuard = createStaleGuard();
+let historyRequest = 0;
+onUnmounted(() => historyGuard.bump());
+watch(watchedIds, () => {
+    historyGuard.bump();
+    history.value = [];
+    historyError.value = '';
+});
 const feedEl = ref<HTMLElement>();
 
 // Live subscription follows the watched set (server-side device filter).
@@ -233,7 +248,7 @@ const historyRows = computed<FeedRow[]>(() =>
 );
 
 const logRows = computed<FeedRow[]>(() => {
-    if (!showLogs.value) return [];
+    if (!showLogs.value || !logStore.canView) return [];
     return logStore.filteredLogs.map((l, i) => ({
         key: `log-${l.ts}-${i}`,
         kind: 'log' as const,
@@ -253,6 +268,8 @@ const feed = computed<FeedRow[]>(() =>
 );
 
 async function loadHistory(): Promise<void> {
+    const token = historyGuard.current();
+    const request = ++historyRequest;
     historyError.value = '';
     try {
         const res = await sendRPC<{items: HistoryRow[]}>(
@@ -263,15 +280,18 @@ async function loadHistory(): Promise<void> {
                 limit: 500
             }
         );
+        if (historyGuard.isStale(token) || request !== historyRequest) return;
         // Server returns newest-first; the feed sorts by time so order is moot.
         history.value = res?.items ?? [];
     } catch (err) {
+        if (historyGuard.isStale(token) || request !== historyRequest) return;
         historyError.value =
             err instanceof Error ? err.message : 'Failed to load history';
     }
 }
 
 function clearAll(): void {
+    historyGuard.bump();
     store.clear();
     history.value = [];
     historyError.value = '';

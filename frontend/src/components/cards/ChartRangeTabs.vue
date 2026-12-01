@@ -15,6 +15,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import type {ChartRange} from '@/composables/useChartData';
 
 const props = withDefaults(

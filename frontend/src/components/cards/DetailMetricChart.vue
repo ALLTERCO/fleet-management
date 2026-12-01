@@ -24,12 +24,14 @@
 </template>
 
 <script setup lang="ts">
-import type {SensorSource} from '@api/sensor';
 import {computed} from 'vue';
+
 import DashTimeChart from '@/components/dashboard/DashTimeChart.vue';
-import type {ChartMetric, ChartRange} from '@/composables/useChartData';
 import {useChartData} from '@/composables/useChartData';
 import {metricMeta} from '@/helpers/chartMetrics';
+
+import type {SensorSource} from '@api/sensor';
+import type {ChartMetric, ChartRange} from '@/composables/useChartData';
 
 const props = defineProps<{
     shellyId: string;

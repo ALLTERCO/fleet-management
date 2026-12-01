@@ -49,6 +49,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
 import {useIrLibraryStore} from '@/stores/irLibrary';

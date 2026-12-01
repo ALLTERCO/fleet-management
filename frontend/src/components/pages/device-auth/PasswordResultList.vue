@@ -13,29 +13,22 @@
 </template>
 
 <script setup lang="ts">
+import {buildCsv} from '@api/csv';
 import Button from '@/components/core/Button.vue';
+import {saveTextFile} from '@/helpers/exportCsv';
 
 // One-time per-device password list with CSV export.
 const props = defineProps<{
     rows: Array<{deviceId: string; password: string}>;
 }>();
 
-function csvCell(v: string): string {
-    return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-}
-
 function downloadCsv(): void {
-    const rows = [
+    const csv = buildCsv(
         ['device', 'password'],
-        ...props.rows.map((r) => [r.deviceId, r.password])
-    ];
-    const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'device-passwords.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+        props.rows.map((r) => [r.deviceId, r.password]),
+        {verbatimColumns: [1]}
+    );
+    saveTextFile('device-passwords.csv', csv);
 }
 </script>
 

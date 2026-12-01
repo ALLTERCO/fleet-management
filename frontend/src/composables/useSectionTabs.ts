@@ -1,6 +1,8 @@
 import {type ComputedRef, computed} from 'vue';
+
 import {DEVICES_PATH, WAITING_ROOM_PATH} from '@/constants';
 import {useAuthStore} from '@/stores/auth';
+
 import type {RouteTab} from '@/types/page-template';
 
 // Primary left-side switch shared by the Devices and Waiting Room pages. The

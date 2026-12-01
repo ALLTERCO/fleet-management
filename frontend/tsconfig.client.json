@@ -2,6 +2,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
+      "@sinclair/typebox": ["./node_modules/@sinclair/typebox"],
+      "class-transformer": ["./node_modules/class-transformer"],
+      "class-validator": ["./node_modules/class-validator"],
+      "class-validator-jsonschema": ["./node_modules/class-validator-jsonschema"],
       "@/*": ["./src/*"],
       "@app-root": ["./src/shell/ClientApp.vue"],
       "@router-routes": ["./src/router/routes.client.ts"],

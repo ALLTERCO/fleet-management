@@ -3,6 +3,7 @@
 // on its own data and actions.
 
 import {ref} from 'vue';
+
 import {useToastStore} from '@/stores/toast';
 
 export function useIngressMutation() {

@@ -111,7 +111,7 @@ export function validateSlackWebhookUrl(value: string): ValidationResult {
  * for Power Automate) and a list baked into the page goes stale each time,
  * blocking URLs the delivery path accepts. Host restriction is an SSRF control,
  * so it belongs server-side where it cannot be bypassed by editing the page:
- * FM_TEAMS_WEBHOOK_ALLOWED_HOSTS in backend/src/modules/delivery/adapters/teamsWorkflow.ts.
+ * FM_TEAMS_WEBHOOK_ALLOWED_HOSTS in backend/src/modules/alerts-notifications/application/services/delivery/adapters/teamsWorkflow.ts.
  */
 export function validateTeamsWorkflowUrl(value: string): ValidationResult {
     return validateWebhookUrl(value);

@@ -2,7 +2,7 @@
   "generator": "backend-event-inventory",
   "version": 1,
   "totals": {
-    "events": 92,
+    "events": 91,
     "uniqueNames": 90
   },
   "events": [
@@ -10,48 +10,48 @@
       "emitFunction": "emitAlertCreated",
       "eventName": "Alert.Created",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 18,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 19,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitAlertResolved",
       "eventName": "Alert.Resolved",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 32,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 33,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitAlertRuleCreated",
       "eventName": "Alert.RuleCreated",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 116,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 117,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitAlertRuleDeleted",
       "eventName": "Alert.RuleDeleted",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 130,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 131,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitAlertRuleUpdated",
       "eventName": "Alert.RuleUpdated",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 123,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 124,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitAlertUpdated",
       "eventName": "Alert.Updated",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 25,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 26,
       "frontendListeners": 2
     },
     {
@@ -61,8 +61,8 @@
         "shellyID",
         "state"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 446,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 326,
       "frontendListeners": 1
     },
     {
@@ -71,8 +71,8 @@
       "paramsKeys": [
         "shellyID"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 457,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 337,
       "frontendListeners": 1
     },
     {
@@ -82,8 +82,8 @@
         "shellyID",
         "discoveredDevicesCount"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 435,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 315,
       "frontendListeners": 1
     },
     {
@@ -102,8 +102,8 @@
         "rssi",
         "heardAtMs"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 379,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 259,
       "frontendListeners": 1
     },
     {
@@ -113,8 +113,8 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 844,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1164,
       "frontendListeners": 1
     },
     {
@@ -123,8 +123,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 862,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1178,
       "frontendListeners": 1
     },
     {
@@ -141,8 +141,8 @@
         "daysLeft",
         "severity"
       ],
-      "sourceFile": "backend/src/modules/certificate/expiryMonitor.ts",
-      "sourceLine": 70,
+      "sourceFile": "backend/src/modules/device-connection/application/services/certificate/expiryMonitor.ts",
+      "sourceLine": 342,
       "frontendListeners": 1
     },
     {
@@ -151,16 +151,16 @@
       "paramsKeys": [
         "job"
       ],
-      "sourceFile": "backend/src/modules/certificate/pushEvents.ts",
-      "sourceLine": 27,
+      "sourceFile": "backend/src/modules/device-connection/application/services/certificate/pushEvents.ts",
+      "sourceLine": 24,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitPushRow",
       "eventName": "Certificate.PushRow",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/certificate/pushEvents.ts",
-      "sourceLine": 15,
+      "sourceFile": "backend/src/modules/device-connection/application/services/certificate/pushEvents.ts",
+      "sourceLine": 11,
       "frontendListeners": 1
     },
     {
@@ -169,61 +169,48 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 855,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1171,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitEndpointAutoDisabled",
       "eventName": "Channel.AutoDisabled",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 92,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 93,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitChannelCreated",
       "eventName": "Channel.Created",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 146,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 147,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitChannelDeleted",
       "eventName": "Channel.Deleted",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 160,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 161,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitEndpointHealthReset",
       "eventName": "Channel.HealthReset",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 101,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 102,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitChannelUpdated",
       "eventName": "Channel.Updated",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 153,
-      "frontendListeners": 1
-    },
-    {
-      "emitFunction": "emitConsoleLog",
-      "eventName": "Console.Log",
-      "paramsKeys": [
-        "coloredPart",
-        "log",
-        "color",
-        "category"
-      ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 464,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 154,
       "frontendListeners": 1
     },
     {
@@ -232,8 +219,8 @@
       "paramsKeys": [
         "batch"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 477,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 346,
       "frontendListeners": 1
     },
     {
@@ -242,8 +229,8 @@
       "paramsKeys": [
         "deviceId"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 870,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1186,
       "frontendListeners": 1
     },
     {
@@ -253,8 +240,8 @@
         "jobId",
         "row"
       ],
-      "sourceFile": "backend/src/modules/credential/pushWorker.ts",
-      "sourceLine": 188,
+      "sourceFile": "backend/src/modules/device-connection/application/workers/credential/pushWorker.ts",
+      "sourceLine": 165,
       "frontendListeners": 1
     },
     {
@@ -264,8 +251,8 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1315,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1582,
       "frontendListeners": 1
     },
     {
@@ -274,8 +261,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1329,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1596,
       "frontendListeners": 1
     },
     {
@@ -284,8 +271,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1336,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1603,
       "frontendListeners": 1
     },
     {
@@ -295,8 +282,8 @@
         "userId",
         "ids"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1353,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1620,
       "frontendListeners": 1
     },
     {
@@ -305,8 +292,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1343,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1610,
       "frontendListeners": 1
     },
     {
@@ -316,48 +303,48 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1322,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1589,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitDestinationCreated",
       "eventName": "Destination.Created",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 176,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 177,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitDestinationDeleted",
       "eventName": "Destination.Deleted",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 194,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 195,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitDestinationMembersAdded",
       "eventName": "Destination.MembersAdded",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 210,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 211,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitDestinationMembersRemoved",
       "eventName": "Destination.MembersRemoved",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 220,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 221,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitDestinationUpdated",
       "eventName": "Destination.Updated",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 185,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 186,
       "frontendListeners": 1
     },
     {
@@ -366,8 +353,8 @@
       "paramsKeys": [
         "reason"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1300,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1569,
       "frontendListeners": 1
     },
     {
@@ -377,8 +364,8 @@
         "shellyId",
         "changes"
       ],
-      "sourceFile": "backend/src/modules/DeviceEventLogger.ts",
-      "sourceLine": 254,
+      "sourceFile": "backend/src/modules/devices/application/services/DeviceEventLogger.ts",
+      "sourceLine": 80,
       "frontendListeners": 1
     },
     {
@@ -388,8 +375,8 @@
         "entityId",
         "entity"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 324,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 204,
       "frontendListeners": 1
     },
     {
@@ -399,8 +386,8 @@
         "entityId",
         "event"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 356,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 236,
       "frontendListeners": 1
     },
     {
@@ -409,8 +396,8 @@
       "paramsKeys": [
         "entityId"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 346,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 226,
       "frontendListeners": 1
     },
     {
@@ -420,8 +407,8 @@
         "entityId",
         "entity"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 334,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 214,
       "frontendListeners": 1
     },
     {
@@ -431,8 +418,8 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 675,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 983,
       "frontendListeners": 1
     },
     {
@@ -441,8 +428,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 695,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1015,
       "frontendListeners": 1
     },
     {
@@ -452,8 +439,8 @@
         "id",
         "members"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 702,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1031,
       "frontendListeners": 1
     },
     {
@@ -463,8 +450,8 @@
         "id",
         "members"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 718,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1053,
       "frontendListeners": 1
     },
     {
@@ -474,16 +461,16 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 685,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 999,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitJobUnitUpdated",
       "eventName": "Job.UnitUpdated",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/jobs/events.ts",
-      "sourceLine": 23,
+      "sourceFile": "backend/src/modules/organization/application/services/jobs/events.ts",
+      "sourceLine": 13,
       "frontendListeners": 1
     },
     {
@@ -492,8 +479,8 @@
       "paramsKeys": [
         "job"
       ],
-      "sourceFile": "backend/src/modules/jobs/events.ts",
-      "sourceLine": 16,
+      "sourceFile": "backend/src/modules/organization/application/services/jobs/events.ts",
+      "sourceLine": 6,
       "frontendListeners": 1
     },
     {
@@ -504,8 +491,8 @@
         "subjectId",
         "locationId"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1379,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1642,
       "frontendListeners": 1
     },
     {
@@ -516,8 +503,8 @@
         "subjectId",
         "locationId"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1364,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1627,
       "frontendListeners": 1
     },
     {
@@ -526,8 +513,8 @@
       "paramsKeys": [
         "locationId"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1396,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1659,
       "frontendListeners": 1
     },
     {
@@ -537,8 +524,8 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 815,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1135,
       "frontendListeners": 1
     },
     {
@@ -547,8 +534,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 829,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1149,
       "frontendListeners": 1
     },
     {
@@ -558,32 +545,32 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 822,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1142,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitNotificationCreated",
       "eventName": "Notification.Created",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 47,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 48,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitNotificationDeliveryUpdated",
       "eventName": "Notification.DeliveryUpdated",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 78,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 79,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitNotificationReadStateChanged",
       "eventName": "Notification.ReadStateChanged",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/AlertEvents.ts",
-      "sourceLine": 62,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/AlertEvents.ts",
+      "sourceLine": 63,
       "frontendListeners": 1
     },
     {
@@ -592,8 +579,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 837,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1157,
       "frontendListeners": 1
     },
     {
@@ -603,8 +590,8 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 877,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1193,
       "frontendListeners": 1
     },
     {
@@ -613,8 +600,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 891,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1207,
       "frontendListeners": 1
     },
     {
@@ -624,32 +611,32 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 884,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1200,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitReportAnomaly",
       "eventName": "Report.Anomaly",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 753,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1075,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitReportProgress",
       "eventName": "Report.Progress",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 765,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1084,
       "frontendListeners": 1
     },
     {
       "emitFunction": "emitReportReady",
       "eventName": "Report.Ready",
       "paramsKeys": [],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 791,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1110,
       "frontendListeners": 1
     },
     {
@@ -660,8 +647,8 @@
         "device",
         "emittedAt"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 67,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 582,
       "frontendListeners": 1
     },
     {
@@ -670,8 +657,8 @@
       "paramsKeys": [
         "shellyID"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 113,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 64,
       "frontendListeners": 1
     },
     {
@@ -681,8 +668,8 @@
         "shellyID",
         "emittedAt"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 94,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 617,
       "frontendListeners": 1
     },
     {
@@ -692,8 +679,8 @@
         "shellyID",
         "info"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 126,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 77,
       "frontendListeners": 1
     },
     {
@@ -704,8 +691,8 @@
         "message",
         "req"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 283,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 706,
       "frontendListeners": 1
     },
     {
@@ -717,8 +704,8 @@
         "progress_percent",
         "msg"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 417,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 297,
       "frontendListeners": 1
     },
     {
@@ -728,8 +715,8 @@
         "shellyID",
         "presence"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 315,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 195,
       "frontendListeners": 1
     },
     {
@@ -740,8 +727,8 @@
         "objects",
         "ts"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 296,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 176,
       "frontendListeners": 1
     },
     {
@@ -751,8 +738,8 @@
         "shellyID",
         "settings"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 274,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 167,
       "frontendListeners": 1
     },
     {
@@ -762,8 +749,8 @@
         "shellyID",
         "status"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 135,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 636,
       "frontendListeners": 1
     },
     {
@@ -773,8 +760,8 @@
         "id",
         "subjects"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1434,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1690,
       "frontendListeners": 1
     },
     {
@@ -785,8 +772,8 @@
         "key",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1406,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1669,
       "frontendListeners": 1
     },
     {
@@ -795,8 +782,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1430,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1683,
       "frontendListeners": 1
     },
     {
@@ -806,8 +793,8 @@
         "id",
         "subjects"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1446,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1702,
       "frontendListeners": 1
     },
     {
@@ -818,8 +805,8 @@
         "key",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1418,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1676,
       "frontendListeners": 1
     },
     {
@@ -828,8 +815,8 @@
       "paramsKeys": [
         "userId"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 943,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1251,
       "frontendListeners": 1
     },
     {
@@ -838,8 +825,8 @@
       "paramsKeys": [
         "userId"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 957,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1265,
       "frontendListeners": 1
     },
     {
@@ -848,8 +835,8 @@
       "paramsKeys": [
         "userId"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 950,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1258,
       "frontendListeners": 1
     },
     {
@@ -859,8 +846,8 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 898,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1214,
       "frontendListeners": 1
     },
     {
@@ -869,8 +856,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 912,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1228,
       "frontendListeners": 1
     },
     {
@@ -880,8 +867,8 @@
         "id",
         "userIds"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 919,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1235,
       "frontendListeners": 1
     },
     {
@@ -891,8 +878,8 @@
         "id",
         "userIds"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 931,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1243,
       "frontendListeners": 1
     },
     {
@@ -902,8 +889,8 @@
         "id",
         "name"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 905,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1221,
       "frontendListeners": 1
     },
     {
@@ -913,8 +900,8 @@
         "key",
         "operation"
       ],
-      "sourceFile": "backend/src/modules/EventDistributor.ts",
-      "sourceLine": 1460,
+      "sourceFile": "backend/src/modules/devices/application/services/EventDistributor.ts",
+      "sourceLine": 1716,
       "frontendListeners": 1
     },
     {
@@ -923,8 +910,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 492,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 359,
       "frontendListeners": 1
     },
     {
@@ -933,8 +920,8 @@
       "paramsKeys": [
         "ids"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 504,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 371,
       "frontendListeners": 1
     },
     {
@@ -943,8 +930,8 @@
       "paramsKeys": [
         "id"
       ],
-      "sourceFile": "backend/src/modules/ShellyEvents.ts",
-      "sourceLine": 513,
+      "sourceFile": "backend/src/modules/devices/application/services/ShellyEvents.ts",
+      "sourceLine": 383,
       "frontendListeners": 0
     }
   ]

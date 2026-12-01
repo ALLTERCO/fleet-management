@@ -122,9 +122,11 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import Button from './Button.vue';
 import Checkbox from './Checkbox.vue';
 import ColorWheel from './ColorWheel.vue';

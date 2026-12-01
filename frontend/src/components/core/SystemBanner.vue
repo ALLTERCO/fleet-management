@@ -41,6 +41,7 @@
 <script setup lang="ts">
 import {storeToRefs} from 'pinia';
 import {type ComponentPublicInstance, onBeforeUnmount, ref, watch} from 'vue';
+
 import {useNowTicker} from '@/composables/useNowTicker';
 import {formatRelative} from '@/helpers/format';
 import {type BannerSeverity, type SystemBanner, useBannerStore} from '@/stores/banner';

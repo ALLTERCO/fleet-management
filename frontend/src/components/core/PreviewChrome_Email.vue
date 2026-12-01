@@ -97,6 +97,7 @@
 
 <script setup lang="ts">
 import {ref} from 'vue';
+
 import type {ProbedAttachment} from '@/stores/notifications';
 
 defineProps<{

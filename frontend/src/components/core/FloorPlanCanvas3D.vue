@@ -73,15 +73,17 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import type {FloorPlanDevice} from '@/components/core/FloorPlanCanvas.vue';
+
 import {
     type CameraView,
     createFloorPlanScene,
     type FloorPlanScene,
     type LightingMode
 } from '@/helpers/floor-plan-3d';
-import type {DrawDraft} from '@/helpers/floor-plan-draw';
 import {hasWebGL} from '@/helpers/webgl';
+
+import type {FloorPlanDevice} from '@/components/core/FloorPlanCanvas.vue';
+import type {DrawDraft} from '@/helpers/floor-plan-draw';
 import type {
     DevicePlacementMap,
     FloorPlanRef,

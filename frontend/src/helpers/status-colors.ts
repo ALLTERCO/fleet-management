@@ -49,11 +49,6 @@ export function statusHex(status: StatusKey): string {
     return resolve(status);
 }
 
-export function statusInt(status: StatusKey): number {
-    const {r, g, b} = parseHex(resolve(status));
-    return (r << 16) | (g << 8) | b;
-}
-
 export function statusRgba(
     status: StatusKey,
     alpha = 230

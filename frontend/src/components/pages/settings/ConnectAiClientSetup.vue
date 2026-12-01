@@ -90,10 +90,12 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import DetailTabs from '@/components/core/DetailTabs.vue';
 import ConnectAiSteps, {
     type ConnectAiStepBlock
 } from '@/components/pages/settings/ConnectAiSteps.vue';
+
 import type {McpOAuthClients, McpOAuthLevel} from '@/constants';
 
 const props = defineProps<{mcpUrl: string; oauthClients: McpOAuthClients}>();

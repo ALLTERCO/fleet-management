@@ -13,11 +13,12 @@
 </template>
 
 <script setup lang="ts">
+import {computed, onMounted, ref, watch} from 'vue';
+
 import {
     ACTION_VARIABLES_META_REGISTRY,
     ACTION_VARIABLES_REGISTRY
 } from '@api/registryNames';
-import {computed, onMounted, ref, watch} from 'vue';
 import Button from '@/components/core/Button.vue';
 import {useCodeMirror} from '@/composables/useCodeMirror';
 import {useToastStore} from '@/stores/toast';

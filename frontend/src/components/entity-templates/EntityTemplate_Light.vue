@@ -531,6 +531,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import HorizontalSlider from '@/components/core/HorizontalSlider.vue';
 import {useAccordion} from '@/composables/useAccordion';
 import {useDeviceCalibration} from '@/composables/useDeviceCalibration';
@@ -540,6 +541,7 @@ import {useToggleAfter} from '@/composables/useToggleAfter';
 import {formatDuration} from '@/helpers/format';
 import {formatCurrent, metricText} from '@/helpers/powerMetrics';
 import {formatSource} from '@/helpers/sourceLabels';
+
 import {useLightControl} from './useLightControl';
 
 const props = defineProps<{

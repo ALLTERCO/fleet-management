@@ -1,4 +1,5 @@
 import {computed, ref, type WatchStopHandle, watch} from 'vue';
+
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';

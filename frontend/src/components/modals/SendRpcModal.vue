@@ -105,6 +105,7 @@
 
 <script lang="ts" setup>
 import {defineAsyncComponent, reactive, ref, toValue, watch} from 'vue';
+
 import Modal from '@/components/modals/Modal.vue';
 import {usePermissions} from '@/composables/usePermissions';
 import {useDevicesStore} from '@/stores/devices';
@@ -113,6 +114,7 @@ import {useToastStore} from '@/stores/toast';
 
 const {isReadOnly} = usePermissions();
 const VueJsonPretty = defineAsyncComponent(() => import('vue-json-pretty'));
+
 import 'vue-json-pretty/lib/styles.css';
 
 import Button from '@/components/core/Button.vue';
@@ -121,6 +123,7 @@ import Dropdown from '@/components/core/Dropdown.vue';
 import JSONViewer from '@/components/core/JSONViewer.vue';
 import Steps from '@/components/core/Steps.vue';
 import {getRegistry} from '@/tools/websocket';
+
 import Checkbox from '../core/Checkbox.vue';
 import Input from '../core/Input.vue';
 import DeviceWidget from '../widgets/DeviceWidget.vue';

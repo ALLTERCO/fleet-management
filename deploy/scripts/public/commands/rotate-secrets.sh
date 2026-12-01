@@ -18,8 +18,17 @@
 #   3. rewrite state/.env with new values
 #   4. start fleet-manager — new writes use the new key; old rows use the previous key
 
+# shellcheck source=deploy/scripts/common/trace.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../common" && pwd)/trace.sh"
+# shellcheck source=deploy/scripts/common/envfile.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../common" && pwd)/envfile.sh"
+
 cmd_rotate_secrets() {
     enable_debug_mode
+    with_trace_off _cmd_rotate_secrets "$@"
+}
+
+_cmd_rotate_secrets() {
     # Restores DEPLOY_ENV + FM_DEV_MODE from saved state so compose_cmd picks
     # the matching compose file set when restarting fleet-manager.
     load_deploy_meta
@@ -62,8 +71,7 @@ cmd_rotate_secrets() {
         return 1
     fi
 
-    # shellcheck source=/dev/null
-    source "$STATE_DIR/.env"
+    envfile_load "$STATE_DIR/.env" || return 1
     public_kdf_salt_preflight || return 1
 
     phase "Phase 1/4 — Backup state"
@@ -121,6 +129,15 @@ cmd_rotate_secrets() {
         info "Clearing graceful rotation slot (FM_JWT_SECRET_PREVIOUS, FM_JWT_KID_PREVIOUS)"
     fi
 
+    local checked
+    for checked in "$new_jwt" "$new_fm_enc" "$new_pg" "${JWT_SECRET:-}" "${FM_SECRET_ENCRYPTION_KEY:-}" \
+        "${POSTGRES_PASSWORD:-}" "${FM_SECRET_ENCRYPTION_KEY_PREVIOUS:-}" "${FM_JWT_SECRET_PREVIOUS:-}"; do
+        if ! envfile_value_ok "$checked"; then
+            error "A secret holds a line break and cannot be stored; nothing was changed"
+            return 1
+        fi
+    done
+
     phase "Phase 3/4 — Apply"
     if [ "$rotate_pg" = true ]; then
         step "Updating Postgres role password (in-place)"
@@ -162,17 +179,23 @@ cmd_rotate_secrets() {
         out_secret_previous="${FM_JWT_SECRET_PREVIOUS:-}"
         out_kid_previous="${FM_JWT_KID_PREVIOUS:-}"
     fi
-    cat > "$updates" <<EOF
-POSTGRES_PASSWORD=${new_pg:-$POSTGRES_PASSWORD}
-FM_SECRET_ENCRYPTION_KEY=${out_fm_enc}
-FM_SECRET_ENCRYPTION_KEY_ID=${out_fm_enc_id}
-FM_SECRET_ENCRYPTION_KEY_PREVIOUS=${out_fm_enc_previous}
-FM_SECRET_ENCRYPTION_KEY_PREVIOUS_ID=${out_fm_enc_previous_id}
-JWT_SECRET=${out_jwt}
-FM_JWT_KID_CURRENT=${out_kid_current}
-FM_JWT_SECRET_PREVIOUS=${out_secret_previous}
-FM_JWT_KID_PREVIOUS=${out_kid_previous}
-EOF
+    install -m 600 /dev/null "$updates"
+    (
+        envfile_line POSTGRES_PASSWORD "${new_pg:-$POSTGRES_PASSWORD}" || exit 1
+        envfile_line FM_SECRET_ENCRYPTION_KEY "${out_fm_enc}" || exit 1
+        envfile_line FM_SECRET_ENCRYPTION_KEY_ID "${out_fm_enc_id}" || exit 1
+        envfile_line FM_SECRET_ENCRYPTION_KEY_PREVIOUS "${out_fm_enc_previous}" || exit 1
+        envfile_line FM_SECRET_ENCRYPTION_KEY_PREVIOUS_ID "${out_fm_enc_previous_id}" || exit 1
+        envfile_line JWT_SECRET "${out_jwt}" || exit 1
+        envfile_line FM_JWT_KID_CURRENT "${out_kid_current}" || exit 1
+        envfile_line FM_JWT_SECRET_PREVIOUS "${out_secret_previous}" || exit 1
+        envfile_line FM_JWT_KID_PREVIOUS "${out_kid_previous}" || exit 1
+    ) > "$updates" || {
+        rm -f "$updates"
+        error "A secret holds a line break and cannot be stored; state/.env is untouched"
+        return 1
+    }
+    install -m 600 /dev/null "$tmp"
     awk '
         NR == FNR {
             split_at = index($0, "=")
@@ -261,15 +284,20 @@ EOF
 # that both FM and Zitadel-DB share. Runs against the live container.
 _rotate_pg_password() {
     local new_pw="$1"
-    local container
+    local container quoted
     container=$(container_name fleet-db)
     if ! docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; then
         error "fleet-db not reachable inside container '$container'"
         return 1
     fi
-    docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" "$container" \
-        psql -U postgres -d postgres -v new_password="$new_pw" -c \
-        "ALTER USER postgres WITH PASSWORD :'new_password';" >/dev/null
+    # psql \set literal: a backslash or a quote inside quotes is doubled.
+    quoted=${new_pw//\\/\\\\}
+    quoted=${quoted//\'/\'\'}
+    # Neither password in argv: the new one on stdin, the old one by env name.
+    printf '%s\n' "\\set new_password '$quoted'" \
+        "ALTER USER postgres WITH PASSWORD :'new_password';" \
+        | PGPASSWORD="$POSTGRES_PASSWORD" docker exec -i -e PGPASSWORD "$container" \
+            psql -v ON_ERROR_STOP=1 -U postgres -d postgres >/dev/null
 }
 
 # Tiny inline colorizer for paths in summary output. Keeps the rotation

@@ -73,6 +73,7 @@
 <script setup lang="ts">
 import {storeToRefs} from 'pinia';
 import {nextTick, onBeforeUnmount, onMounted, ref, useId, watch} from 'vue';
+
 import {hasNonLatin} from '@/helpers/asciiText';
 import {
     type PlaceCandidate,

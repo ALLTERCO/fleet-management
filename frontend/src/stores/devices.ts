@@ -1,21 +1,37 @@
 import {defineStore} from 'pinia';
 import {computed, markRaw, reactive, ref} from 'vue';
+
 import {UI_CONFIG} from '@/config/ui';
 import {isDiscovered} from '@/helpers/device';
+import {formatRpcError} from '@/helpers/domainErrors';
+import {rpcErrorInfo} from '@/helpers/rpcError';
 import {debug} from '@/tools/debug';
 import {trackInteraction} from '@/tools/observability';
 import {applyPatch, applySnapshot} from '@/tools/patch';
+
+import * as ws from '../tools/websocket';
+import {type DeviceEntitySync, deviceEntitySync} from './deviceEntitySync';
+import {createIdBatchReads} from './idBatchReads';
+import {createRefreshCoordinator} from './refreshCoordinator';
+import {createStaleGuard} from './staleGuard';
+
+import type {
+    CameraPlaySoundParams,
+    CameraStorageListParams,
+    CameraStorageListResponse
+} from '@api/camera';
+import type {
+    ConfigurationCatalogResult,
+    ConfigurationValidationResult,
+    DeviceCallParams,
+    DeviceGetSetupParams
+} from '@api/device';
 import type {
     DeviceCapabilities,
     presence,
     ShellyDeviceExternal,
     shelly_device_t
 } from '@/types';
-import * as ws from '../tools/websocket';
-import {useEntityStore} from './entities';
-import {createIdBatchReads} from './idBatchReads';
-import {createRefreshCoordinator} from './refreshCoordinator';
-import {createStaleGuard} from './staleGuard';
 
 function isBTHomeComponentKey(key: string): boolean {
     return (
@@ -46,6 +62,9 @@ function didTopLevelKeysChange(
 
 const DEVICE_LOADING_TIMEOUT_MS = 5_000;
 
+type DeviceSetupJson = Record<string, Record<string, Record<string, unknown>>>;
+type DeviceSetupRpc = Record<string, Record<string, string[]>>;
+
 // Both sides now share the backend union, so nothing needs dropping. It used
 // to match 'shelly', which nothing emits, so every physical device arrived
 // here as undefined and was classified by an id-prefix guess instead.
@@ -57,9 +76,9 @@ function normalizedDeviceSource(
 
 export const useDevicesStore = defineStore('devices', () => {
     // Lazy — avoids triggering entity store setup before Pinia is fully ready
-    let _entityStore: ReturnType<typeof useEntityStore> | undefined;
-    function entityStore() {
-        if (!_entityStore) _entityStore = useEntityStore();
+    let _entityStore: DeviceEntitySync | undefined;
+    function entityStore(): DeviceEntitySync | undefined {
+        _entityStore ??= deviceEntitySync();
         return _entityStore;
     }
     const devices = reactive<Record<string, shelly_device_t>>({});
@@ -372,7 +391,7 @@ export const useDevicesStore = defineStore('devices', () => {
     // Seed devices from Mobile.GetBootstrap. Does not flip initialLoadComplete —
     // pages still call fetchDevices() for the full chunked list.
     function seedFromBootstrap(
-        items: import('@/types').ShellyDeviceExternal[]
+        items: ShellyDeviceExternal[]
     ) {
         if (!items?.length) return;
         _bulkLoading = true;
@@ -552,7 +571,7 @@ export const useDevicesStore = defineStore('devices', () => {
         const oldSet = new Set(oldEntityIds);
         const newSet = new Set(newEntityIds);
         const removed = [...oldSet].filter((id) => !newSet.has(id));
-        if (removed.length) entityStore().removeEntities(removed);
+        if (removed.length) entityStore()?.removeEntities(removed);
         addDeviceEntities(shellyID, newEntityIds);
     }
 
@@ -561,9 +580,11 @@ export const useDevicesStore = defineStore('devices', () => {
         // yet (boot race) or a device just gained one. Read that device's
         // entities in the shared batch, never one entity.get per id and never
         // the whole entity list again.
-        const hasGap = entityIds.some((id) => !entityStore().entities[id]);
+        const store = entityStore();
+        if (!store) return;
+        const hasGap = entityIds.some((id) => !store.entities[id]);
         if (!hasGap) return;
-        entityStore()
+        store
             .fetchEntitiesOfDevices([shellyID])
             .catch((error) => debug('[entities] read by device failed', error));
     }
@@ -799,7 +820,7 @@ export const useDevicesStore = defineStore('devices', () => {
         const device = devices[shellyID];
         if (device) {
             if (device.online) onlineCount.value--;
-            entityStore().removeEntities(device.entities);
+            entityStore()?.removeEntities(device.entities);
             idToShellyMap.delete(device.id);
         }
 
@@ -815,6 +836,125 @@ export const useDevicesStore = defineStore('devices', () => {
     ) {
         trackInteraction('rpc', 'send', method);
         return ws.sendRPC(shellyID, method, params, options);
+    }
+
+    async function listCameraStorage(params: CameraStorageListParams) {
+        try {
+            return await ws.sendRPC<CameraStorageListResponse>(
+                'FLEET_MANAGER',
+                'Camera.Storage.List',
+                params
+            );
+        } catch (error: unknown) {
+            throw new Error(
+                formatRpcError(error, 'Failed to list camera recordings.')
+            );
+        }
+    }
+
+    async function getConfigurationCatalog(): Promise<ConfigurationCatalogResult> {
+        try {
+            return await ws.sendRPC<ConfigurationCatalogResult>(
+                'FLEET_MANAGER',
+                'Device.GetConfigurationCatalog',
+                {}
+            );
+        } catch (error: unknown) {
+            const rpc = rpcErrorInfo(error);
+            throw Object.assign(
+                new Error(
+                    formatRpcError(
+                        error,
+                        'Failed to load configuration fields.'
+                    ),
+                    {cause: error}
+                ),
+                {code: rpc?.code, data: rpc?.data}
+            );
+        }
+    }
+
+    async function validateConfiguration(
+        config: Record<string, unknown>
+    ): Promise<ConfigurationValidationResult> {
+        try {
+            return await ws.sendRPC<ConfigurationValidationResult>(
+                'FLEET_MANAGER',
+                'Device.ValidateConfiguration',
+                {config}
+            );
+        } catch (error: unknown) {
+            const rpc = rpcErrorInfo(error);
+            throw Object.assign(
+                new Error(
+                    formatRpcError(error, 'Failed to validate configuration.'),
+                    {cause: error}
+                ),
+                {code: rpc?.code, data: rpc?.data}
+            );
+        }
+    }
+
+    async function getSetup(
+        params: DeviceGetSetupParams & {mode: 'rpc'}
+    ): Promise<DeviceSetupRpc>;
+    async function getSetup(
+        params?: DeviceGetSetupParams & {mode?: 'json'}
+    ): Promise<DeviceSetupJson>;
+    async function getSetup(
+        params: DeviceGetSetupParams = {}
+    ): Promise<DeviceSetupJson | DeviceSetupRpc> {
+        try {
+            return await ws.sendRPC<DeviceSetupJson | DeviceSetupRpc>(
+                'FLEET_MANAGER',
+                'Device.GetSetup',
+                params
+            );
+        } catch (error: unknown) {
+            const rpc = rpcErrorInfo(error);
+            throw Object.assign(
+                new Error(
+                    formatRpcError(
+                        error,
+                        'Failed to read configuration profiles.'
+                    ),
+                    {cause: error}
+                ),
+                {code: rpc?.code, data: rpc?.data}
+            );
+        }
+    }
+
+    async function callDevice(params: DeviceCallParams): Promise<unknown> {
+        try {
+            return await ws.sendRPC<unknown>(
+                'FLEET_MANAGER',
+                'Device.Call',
+                params
+            );
+        } catch (error: unknown) {
+            const rpc = rpcErrorInfo(error);
+            throw Object.assign(
+                new Error(formatRpcError(error, 'Device command failed.'), {
+                    cause: error
+                }),
+                {code: rpc?.code, data: rpc?.data}
+            );
+        }
+    }
+
+    async function playCameraSound(params: CameraPlaySoundParams) {
+        try {
+            return await ws.sendRPC(
+                'FLEET_MANAGER',
+                'Camera.PlaySound',
+                params
+            );
+        } catch (error: unknown) {
+            throw new Error(
+                formatRpcError(error, 'Failed to play camera sound.')
+            );
+        }
     }
 
     function patchInfo(shellyID: string, info: any) {
@@ -1109,6 +1249,12 @@ export const useDevicesStore = defineStore('devices', () => {
         // patchKVS,
         patchPresence,
         sendRPC,
+        getSetup,
+        getConfigurationCatalog,
+        validateConfiguration,
+        callDevice,
+        playCameraSound,
+        listCameraStorage,
         selectedDevices,
         rpcResponses,
         clearRpcResponses,

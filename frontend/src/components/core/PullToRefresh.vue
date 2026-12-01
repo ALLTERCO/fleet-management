@@ -21,6 +21,7 @@
 
 <script setup lang="ts">
 import {ref} from 'vue';
+
 import {usePullToRefresh} from '@/composables/usePullToRefresh';
 
 const props = defineProps<{

@@ -122,13 +122,9 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    Location as ApiLocation,
-    LocationKind,
-    LocationKindFields
-} from '@api/location';
 import {storeToRefs} from 'pinia';
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
 import LocationParentPicker from '@/components/core/LocationParentPicker.vue';
@@ -140,13 +136,20 @@ import {
     nameContentErrorMessage,
     notesErrorMessage
 } from '@/helpers/location-drawer-steps';
-import {inheritKindFieldsFromParent} from '@/helpers/location-inheritance';
 import {buildLocationKindFields} from '@/helpers/location-form-payload';
+import {inheritKindFieldsFromParent} from '@/helpers/location-inheritance';
 import {isPlanFriendlyKind} from '@/helpers/location-kinds';
 import {NAME_MAX_LENGTH} from '@/helpers/validation-limits';
 import {type LocationKindDescriptor, useLocationsStore} from '@/stores/locations';
+
 import LocationEntryDrawerStep2 from './LocationEntryDrawerStep2.vue';
 import LocationEntryDrawerStep3 from './LocationEntryDrawerStep3.vue';
+
+import type {
+    Location as ApiLocation,
+    LocationKind,
+    LocationKindFields
+} from '@api/location';
 
 // Tier buckets for the <optgroup> grouping. Membership only — labels and
 // order still come from the backend descriptors.

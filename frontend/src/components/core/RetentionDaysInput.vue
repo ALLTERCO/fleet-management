@@ -13,6 +13,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Input from './Input.vue';
 
 const model = defineModel<string>({required: true});

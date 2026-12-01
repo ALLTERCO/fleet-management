@@ -24,9 +24,9 @@
 
         <!-- Smoke mute control -->
         <div v-if="canExecute && shellyID && isSmoke && status?.mute !== undefined" class="et-sensor__mute">
-            <button class="et-sensor__mute-btn" :class="status.mute && 'et-sensor__mute-btn--active'" @click="emit('mute', !status.mute)">
+            <button class="et-sensor__mute-btn" :class="status.mute && 'et-sensor__mute-btn--active'" :disabled="status.mute" @click="emit('mute', true)">
                 <i :class="status.mute ? 'fas fa-volume-mute' : 'fas fa-bell'" />
-                {{ status.mute ? 'Muted — Tap to unmute' : 'Mute alarm' }}
+                {{ status.mute ? 'Alarm muted' : 'Mute alarm' }}
             </button>
         </div>
 
@@ -38,9 +38,9 @@
             </div>
             <template v-if="showConfig">
                 <!-- Name (all types) -->
-                <div v-if="settings?.name != null" class="et-sensor__row">
+                <div v-if="settings?.name !== undefined" class="et-sensor__row">
                     <span class="et-sensor__row-label">Name</span>
-                    <input type="text" class="et-sensor__text-input" :value="settings.name" placeholder="Sensor name"
+                    <input type="text" class="et-sensor__text-input" :value="settings.name" placeholder="Sensor name" maxlength="64"
                         @change="(e: Event) => setConfig({name: (e.target as HTMLInputElement).value})" />
                 </div>
                 <!-- Temperature: report_thr_C, offset_C -->
@@ -97,13 +97,20 @@
                 <!-- Flood: alarm_mode -->
                 <div v-if="settings?.alarm_mode !== undefined" class="et-sensor__row">
                     <span class="et-sensor__row-label">Alarm sound</span>
-                    <select class="et-sensor__select" :value="settings.alarm_mode ?? 'disabled'"
-                        @change="(e: Event) => setConfig({alarm_mode: (e.target as HTMLSelectElement).value === 'disabled' ? null : (e.target as HTMLSelectElement).value})">
+                    <select class="et-sensor__select" :value="settings.alarm_mode ?? ''"
+                        @change="(e: Event) => setConfig({alarm_mode: (e.target as HTMLSelectElement).value})">
+                        <option v-if="settings.alarm_mode === null" value="" disabled>Cable unplugged</option>
                         <option value="disabled">Disabled</option>
                         <option value="normal">Normal</option>
                         <option value="intense">Intense</option>
                         <option value="rain">Rain</option>
                     </select>
+                </div>
+                <div v-if="isFlood && settings?.report_holdoff != null" class="et-sensor__row">
+                    <span class="et-sensor__row-label">Report holdoff</span>
+                    <input type="number" class="et-sensor__num" aria-label="Report holdoff" :value="settings.report_holdoff" min="0" max="60" step="5"
+                        @change="(e: Event) => setReportHoldoff((e.target as HTMLInputElement).value)" />
+                    <span class="et-sensor__unit">sec</span>
                 </div>
             </template>
         </div>
@@ -124,6 +131,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {sendRPC} from '@/tools/websocket';
 
 const props = defineProps<{
@@ -162,16 +170,26 @@ const hasEditableConfig = computed(() => {
     if (!c) return false;
     if (props.sensorType === 'devicepower') return false;
     return (
-        c.name != null ||
+        c.name !== undefined ||
         c.report_thr_C != null ||
         c.report_thr != null ||
         c.offset_C != null ||
         c.offset != null ||
         c.alarm_mode !== undefined ||
+        (isFlood.value && c.report_holdoff != null) ||
         c.range != null ||
         c.xvoltage != null
     );
 });
+
+function setReportHoldoff(value: string) {
+    const holdoff = Number(value);
+    if (!value || !Number.isInteger(holdoff) || holdoff < 0 || holdoff > 60 || holdoff % 5 !== 0) {
+        configError.value = 'Report holdoff must be 0 to 60 seconds in steps of 5.';
+        return;
+    }
+    setConfig({report_holdoff: holdoff});
+}
 
 async function setConfig(config: Record<string, any>) {
     if (!props.shellyID) return;
@@ -347,6 +365,10 @@ const configRows = computed(() => {
     const out: {label: string; value: string}[] = [];
     for (const [k, v] of Object.entries(c)) {
         if (SKIP_CONFIG_KEYS.has(k)) continue;
+        if (isFlood.value && k === 'alarm_mode' && v === null) {
+            out.push({label: 'Alarm sound', value: 'Cable unplugged'});
+            continue;
+        }
         if (v == null || typeof v === 'object') continue;
         out.push({label: formatKey(k), value: formatConfigValue(v)});
     }

@@ -4,6 +4,7 @@
 // permission/default state live here so each page only renders the modal.
 
 import {computed, ref, watchEffect} from 'vue';
+
 import {useRpcPermissions} from '@/helpers/rpcPermissions';
 import {useAuthStore} from '@/stores/auth';
 import {useDashboardChromeStore} from '@/stores/dashboardChrome';

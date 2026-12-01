@@ -56,6 +56,7 @@
 
 <script setup lang="ts">
 import {computed, nextTick, onMounted, ref, watch} from 'vue';
+
 import {DOMAIN_TYPE_META, type DomainDashboardType} from '@/types/dashboard';
 
 export type CreatableType = 'classic' | DomainDashboardType;

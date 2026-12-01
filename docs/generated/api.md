@@ -576,7 +576,7 @@ curl -X POST "https://<HOST>/rpc" \
 - [`branding`](#branding-namespace) — 16 method(s)
 - [`bthome`](#bthome-namespace) — 35 method(s)
 - [`button`](#button-namespace) — 5 method(s)
-- [`camera`](#camera-namespace) — 24 method(s)
+- [`camera`](#camera-namespace) — 27 method(s)
 - [`carbon`](#carbon-namespace) — 7 method(s)
 - [`cb`](#cb-namespace) — 6 method(s)
 - [`cct`](#cct-namespace) — 9 method(s)
@@ -589,9 +589,9 @@ curl -X POST "https://<HOST>/rpc" \
 - [`cury`](#cury-namespace) — 10 method(s)
 - [`dali`](#dali-namespace) — 10 method(s)
 - [`dashboard`](#dashboard-namespace) — 40 method(s)
-- [`device`](#device-namespace) — 26 method(s)
+- [`device`](#device-namespace) — 28 method(s)
 - [`deviceevents`](#deviceevents-namespace) — 2 method(s)
-- [`deviceIngress`](#deviceIngress-namespace) — 29 method(s)
+- [`deviceIngress`](#deviceIngress-namespace) — 31 method(s)
 - [`devicepower`](#devicepower-namespace) — 4 method(s)
 - [`discovery`](#discovery-namespace) — 4 method(s)
 - [`domain_policy`](#domain_policy-namespace) — 6 method(s)
@@ -633,7 +633,7 @@ curl -X POST "https://<HOST>/rpc" \
 - [`mail`](#mail-namespace) — 2 method(s)
 - [`matter`](#matter-namespace) — 6 method(s)
 - [`mbrtuclient`](#mbrtuclient-namespace) — 11 method(s)
-- [`mcp_approval`](#mcp_approval-namespace) — 3 method(s)
+- [`mcp_approval`](#mcp_approval-namespace) — 5 method(s)
 - [`mdns`](#mdns-namespace) — 4 method(s)
 - [`media`](#media-namespace) — 32 method(s)
 - [`message_text`](#message_text-namespace) — 5 method(s)
@@ -644,9 +644,9 @@ curl -X POST "https://<HOST>/rpc" \
 - [`notification_policy`](#notification_policy-namespace) — 4 method(s)
 - [`object`](#object-namespace) — 5 method(s)
 - [`operations`](#operations-namespace) — 31 method(s)
-- [`organization`](#organization-namespace) — 5 method(s)
+- [`organization`](#organization-namespace) — 13 method(s)
 - [`ota`](#ota-namespace) — 8 method(s)
-- [`permission`](#permission-namespace) — 6 method(s)
+- [`permission`](#permission-namespace) — 3 method(s)
 - [`persona`](#persona-namespace) — 6 method(s)
 - [`pill`](#pill-namespace) — 4 method(s)
 - [`pilluart`](#pilluart-namespace) — 4 method(s)
@@ -675,7 +675,7 @@ curl -X POST "https://<HOST>/rpc" \
 - [`storage`](#storage-namespace) — 7 method(s)
 - [`switch`](#switch-namespace) — 7 method(s)
 - [`sys`](#sys-namespace) — 11 method(s)
-- [`system`](#system-namespace) — 25 method(s)
+- [`system`](#system-namespace) — 26 method(s)
 - [`tag`](#tag-namespace) — 10 method(s)
 - [`tariff`](#tariff-namespace) — 14 method(s)
 - [`temperature`](#temperature-namespace) — 4 method(s)
@@ -1067,6 +1067,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -1285,6 +1287,8 @@ Register saved devices not yet in memory. Picks up devices inserted out-of-band 
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -3818,6 +3822,8 @@ Update an alert rule.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -4012,6 +4018,8 @@ Enable Alexa skill integration with provided OAuth tokens.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -4199,6 +4207,8 @@ Return the analytics namespace contract (methods, schemas, permissions, errors).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -4622,6 +4632,8 @@ Upload one bounded base64 image. The stored asset is sanitized and deduplicated 
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -5196,6 +5208,8 @@ List assignments unused for thresholdDays (defaults to FM_AUTHZ_UNUSED_THRESHOLD
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -5331,6 +5345,8 @@ Search the audit log with optional time range, event-type, username, shellyID, a
 | `items[].ip_address` | `string \| null` | no |  |  |
 | `items[].agent_key_id` | `string \| null` | no |  | Scoped credential the call arrived on. Null for a person. |
 | `items[].correlation_id` | `string \| null` | no |  | Shared by every row from one MCP tool call. |
+| `items[].actor_user_id` | `string \| null` | no |  | Stable id of who acted; username is the name at that time. |
+| `items[].provider_support` | `boolean` | no |  | True when a platform admin (provider support) acted, as recorded at that time. |
 | `total` | `integer` | yes |  |  |
 | `limit` | `integer` | yes |  |  |
 | `offset` | `integer` | yes |  |  |
@@ -5420,6 +5436,8 @@ Search the audit log with optional time range, event-type, username, shellyID, a
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -5573,6 +5591,8 @@ Issue a short-lived, single-purpose bearer token bound to the callers org. Plain
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -5735,6 +5755,8 @@ List authz audit entries scoped to current tenant. Supports filtering by time ra
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -6815,6 +6837,8 @@ Change an existing automation: rename it, retarget it, retime it, or change what
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -7001,7 +7025,7 @@ Fetch backup metadata by id.
 
 Return the raw backup payload (base64) and metadata.
 
-**Permission**: devices / read
+**Permission**: devices / update
 
 #### Params
 
@@ -7220,6 +7244,7 @@ Restore a backup to a device.
 | `id` | `string` | yes |  | minLength 1, maxLength 128 |
 | `shellyID` | `string` | yes |  | minLength 1 |
 | `restore` | `object<boolean>` | no |  |  |
+| `confirmLinkedDevice` | `boolean` | no |  | Set by a person with update rights to restore an imported backup that Fleet linked to a device by itself. |
 
 **Params example:**
 
@@ -7298,6 +7323,7 @@ Queue a backend-owned backup restore job for one device.
 | `id` | `string` | yes |  | minLength 1, maxLength 128 |
 | `shellyID` | `string` | yes |  | minLength 1 |
 | `restore` | `object<boolean>` | no |  |  |
+| `confirmLinkedDevice` | `boolean` | no |  | Set by a person with update rights to restore an imported backup that Fleet linked to a device by itself. |
 | `idempotencyKey` | `string` | no |  | minLength 8, maxLength 128 |
 
 **Params example:**
@@ -7389,6 +7415,8 @@ Queue a backend-owned backup restore job for one device.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -7645,12 +7673,12 @@ Calculate an assignment-aware utility bill without caller-supplied rates. Full t
 | `to` | `string` | yes |  |  |
 | `currency` | `enum("AED" \| "AFN" \| "ALL" \| "AMD" \| "ANG" \| "AOA" \| "ARS" \| "AUD" \| "AWG" \| "AZN" \| "BAM" \| "BBD" \| "BDT" \| "BGN" \| "BHD" \| "BIF" \| "BMD" \| "BND" \| "BOB" \| "BRL" \| "BSD" \| "BTN" \| "BWP" \| "BYN" \| "BZD" \| "CAD" \| "CDF" \| "CHF" \| "CLP" \| "CNY" \| "COP" \| "CRC" \| "CUC" \| "CUP" \| "CVE" \| "CZK" \| "DJF" \| "DKK" \| "DOP" \| "DZD" \| "EGP" \| "ERN" \| "ETB" \| "EUR" \| "FJD" \| "FKP" \| "GBP" \| "GEL" \| "GHS" \| "GIP" \| "GMD" \| "GNF" \| "GTQ" \| "GYD" \| "HKD" \| "HNL" \| "HRK" \| "HTG" \| "HUF" \| "IDR" \| "ILS" \| "INR" \| "IQD" \| "IRR" \| "ISK" \| "JMD" \| "JOD" \| "JPY" \| "KES" \| "KGS" \| "KHR" \| "KMF" \| "KPW" \| "KRW" \| "KWD" \| "KYD" \| "KZT" \| "LAK" \| "LBP" \| "LKR" \| "LRD" \| "LSL" \| "LYD" \| "MAD" \| "MDL" \| "MGA" \| "MKD" \| "MMK" \| "MNT" \| "MOP" \| "MRU" \| "MUR" \| "MVR" \| "MWK" \| "MXN" \| "MYR" \| "MZN" \| "NAD" \| "NGN" \| "NIO" \| "NOK" \| "NPR" \| "NZD" \| "OMR" \| "PAB" \| "PEN" \| "PGK" \| "PHP" \| "PKR" \| "PLN" \| "PYG" \| "QAR" \| "RON" \| "RSD" \| "RUB" \| "RWF" \| "SAR" \| "SBD" \| "SCR" \| "SDG" \| "SEK" \| "SGD" \| "SHP" \| "SLE" \| "SLL" \| "SOS" \| "SRD" \| "SSP" \| "STN" \| "SVC" \| "SYP" \| "SZL" \| "THB" \| "TJS" \| "TMT" \| "TND" \| "TOP" \| "TRY" \| "TTD" \| "TWD" \| "TZS" \| "UAH" \| "UGX" \| "USD" \| "UYU" \| "UZS" \| "VES" \| "VND" \| "VUV" \| "WST" \| "XAF" \| "XCD" \| "XCG" \| "XDR" \| "XOF" \| "XPF" \| "XSU" \| "YER" \| "ZAR" \| "ZMW" \| "ZWG" \| "ZWL" \| null)` | yes |  |  |
 | `billedUnit` | `string` | yes |  |  |
-| `quantity` | `number` | yes |  |  |
-| `pricedQuantity` | `number` | yes |  |  |
-| `unpricedQuantity` | `number` | yes |  |  |
-| `returnedQuantity` | `number` | yes |  |  |
+| `quantity` | `number \| null` | yes |  |  |
+| `pricedQuantity` | `number \| null` | yes |  |  |
+| `unpricedQuantity` | `number \| null` | yes |  |  |
+| `returnedQuantity` | `number \| null` | yes |  |  |
 | `usageCharge` | `number \| null` | yes |  |  |
-| `coveredUsageCharge` | `number` | yes |  |  |
+| `coveredUsageCharge` | `number \| null` | yes |  |  |
 | `coveredNetCost` | `number \| null` | yes |  |  |
 | `coveredNetCostBasis` | `enum("priced_measured_usage_only")` | yes |  |  |
 | `dataCoverage` | `object` | yes |  |  |
@@ -7661,7 +7689,7 @@ Calculate an assignment-aware utility bill without caller-supplied rates. Full t
 | `dataCoverage.coveredFrom` | `string` | yes |  |  |
 | `dataCoverage.coveredTo` | `string` | yes |  |  |
 | `dataCoverage.fraction` | `number` | yes |  | min 0, max 1 |
-| `incompleteRanges` | `array<object>` | yes |  |  |
+| `incompleteRanges` | `array<object>` | yes |  | maxItems 200 |
 | `incompleteRanges[].device` | `string` | yes |  |  |
 | `incompleteRanges[].channel` | `integer` | yes |  |  |
 | `incompleteRanges[].kind` | `enum("missing_records" \| "counter_mismatch")` | yes |  |  |
@@ -7670,6 +7698,7 @@ Calculate an assignment-aware utility bill without caller-supplied rates. Full t
 | `incompleteRanges[].to` | `string` | yes |  |  |
 | `incompleteRanges[].expectedWh` | `number \| null` | yes |  |  |
 | `incompleteRanges[].storedWh` | `number \| null` | yes |  |  |
+| `incompleteRangeCount` | `integer` | yes |  | All open incomplete ranges found; more than incompleteRanges holds when the list was capped. — min 0 |
 | `standingCharge` | `number \| null` | yes |  |  |
 | `demandCharge` | `number \| null` | yes |  |  |
 | `demand` | `object \| null` | yes |  |  |
@@ -7794,6 +7823,50 @@ Calculate an assignment-aware utility bill without caller-supplied rates. Full t
 | `avoidedImportCost.warnings[].message` | `string` | yes |  |  |
 | `avoidedImportCost.missingConfigurationReasons` | `array<string>` | yes |  |  |
 | `gasConversions` | `array<object>` | no |  |  |
+| `counterEnergy` | `object` | no |  | The meter counter as the energy totals. Present only when a billed EM channel has counter readings. |
+| `counterEnergy.basis` | `enum("meter_counter")` | yes |  |  |
+| `counterEnergy.import` | `object \| null` | yes |  |  |
+| `counterEnergy.import.counterQuantity` | `number` | yes |  |  |
+| `counterEnergy.import.minuteQuantity` | `number` | yes |  |  |
+| `counterEnergy.import.edgeUncertaintyQuantity` | `number` | yes |  | min 0 |
+| `counterEnergy.import.lines` | `array<object>` | yes |  | maxItems 2 |
+| `counterEnergy.import.lines[].basis` | `enum("estimated_split" \| "reconciliation_difference")` | yes |  |  |
+| `counterEnergy.import.lines[].quantity` | `number` | yes |  |  |
+| `counterEnergy.import.lines[].amount` | `number \| null` | yes |  |  |
+| `counterEnergy.import.lines[].windows` | `array<object>` | yes |  |  |
+| `counterEnergy.import.lines[].windows[].band` | `string \| null` | yes |  |  |
+| `counterEnergy.import.lines[].windows[].price` | `number \| null` | yes |  |  |
+| `counterEnergy.import.lines[].windows[].quantity` | `number` | yes |  |  |
+| `counterEnergy.import.lines[].windows[].amount` | `number \| null` | yes |  |  |
+| `counterEnergy.import.channels` | `array<object>` | yes |  |  |
+| `counterEnergy.import.channels[].device` | `string` | yes |  |  |
+| `counterEnergy.import.channels[].channel` | `integer` | yes |  | min 0 |
+| `counterEnergy.import.channels[].status` | `enum("known" \| "start_unknown" \| "end_unknown" \| "edges_unknown" \| "break_unbridged" \| "minutes_above_counter" \| "counter_above_minutes")` | yes |  |  |
+| `counterEnergy.import.channels[].counterQuantity` | `number \| null` | yes |  |  |
+| `counterEnergy.import.channels[].minuteQuantity` | `number` | yes |  |  |
+| `counterEnergy.import.channels[].edgeUncertaintyQuantity` | `number` | yes |  | min 0 |
+| `counterEnergy.import.channels[].breaks` | `integer` | yes |  | min 0 |
+| `counterEnergy.export` | `object \| null` | yes |  |  |
+| `counterEnergy.export.counterQuantity` | `number` | yes |  |  |
+| `counterEnergy.export.minuteQuantity` | `number` | yes |  |  |
+| `counterEnergy.export.edgeUncertaintyQuantity` | `number` | yes |  | min 0 |
+| `counterEnergy.export.lines` | `array<object>` | yes |  | maxItems 2 |
+| `counterEnergy.export.lines[].basis` | `enum("estimated_split" \| "reconciliation_difference")` | yes |  |  |
+| `counterEnergy.export.lines[].quantity` | `number` | yes |  |  |
+| `counterEnergy.export.lines[].amount` | `number \| null` | yes |  |  |
+| `counterEnergy.export.lines[].windows` | `array<object>` | yes |  |  |
+| `counterEnergy.export.lines[].windows[].band` | `string \| null` | yes |  |  |
+| `counterEnergy.export.lines[].windows[].price` | `number \| null` | yes |  |  |
+| `counterEnergy.export.lines[].windows[].quantity` | `number` | yes |  |  |
+| `counterEnergy.export.lines[].windows[].amount` | `number \| null` | yes |  |  |
+| `counterEnergy.export.channels` | `array<object>` | yes |  |  |
+| `counterEnergy.export.channels[].device` | `string` | yes |  |  |
+| `counterEnergy.export.channels[].channel` | `integer` | yes |  | min 0 |
+| `counterEnergy.export.channels[].status` | `enum("known" \| "start_unknown" \| "end_unknown" \| "edges_unknown" \| "break_unbridged" \| "minutes_above_counter" \| "counter_above_minutes")` | yes |  |  |
+| `counterEnergy.export.channels[].counterQuantity` | `number \| null` | yes |  |  |
+| `counterEnergy.export.channels[].minuteQuantity` | `number` | yes |  |  |
+| `counterEnergy.export.channels[].edgeUncertaintyQuantity` | `number` | yes |  | min 0 |
+| `counterEnergy.export.channels[].breaks` | `integer` | yes |  | min 0 |
 | `warnings` | `array<object>` | yes |  |  |
 | `warnings[].code` | `string` | yes |  |  |
 | `warnings[].message` | `string` | yes |  |  |
@@ -7838,6 +7911,7 @@ Calculate an assignment-aware utility bill without caller-supplied rates. Full t
       "storedWh": 0
     }
   ],
+  "incompleteRangeCount": 0,
   "standingCharge": 0,
   "demandCharge": 0,
   "demand": {
@@ -8100,6 +8174,8 @@ Record (upsert) the actual bill for a billing period.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -8455,6 +8531,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -9045,6 +9123,8 @@ bluassist.Write — write a characteristic by handle or svc+chr UUID. data is he
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -9242,6 +9322,8 @@ BluGw.SetConfig — gateway config (e.g. sys_led_enable).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -9435,6 +9517,8 @@ Type: `object<any>`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -10072,6 +10156,8 @@ Branding.SetPolicy — write the draft label policy. Activate to publish.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -11307,6 +11393,8 @@ Start BTHome device discovery on a gateway.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -11539,6 +11627,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -11760,6 +11850,64 @@ Camera.GetStatus.
 #### Response
 
 Type: `object`
+
+<a id="camera-playsound"></a>
+### `camera.PlaySound`
+
+Play one built-in sound or an Opus file on device storage.
+
+**Permission**: devices / execute
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `shellyID` | `string` | yes |  | minLength 1, maxLength 120 |
+| `id` | `integer` | yes |  | min 0 |
+| `sound` | `enum("alert" \| "ding-dong" \| "notification")` | no |  |  |
+| `file` | `string` | no |  | minLength 1 |
+
+**Params example:**
+
+```json
+null
+```
+
+#### Response
+
+Type: `null`
+
+<a id="camera-set"></a>
+### `camera.Set`
+
+Arm or disarm the camera and change privacy mode.
+
+**Permission**: devices / execute
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `shellyID` | `string` | yes |  | minLength 1, maxLength 120 |
+| `id` | `integer` | yes |  | min 0 |
+| `arm` | `boolean` | no |  |  |
+| `privacy` | `boolean` | no |  |  |
+
+**Constraint**: must satisfy at least one of [arm] or [privacy].
+
+**Params example:**
+
+```json
+{
+  "shellyID": "string",
+  "id": 0,
+  "arm": false
+}
+```
+
+#### Response
+
+Type: `null`
 
 <a id="camera-setconfig"></a>
 ### `camera.SetConfig`
@@ -12069,6 +12217,51 @@ Streamer.Answer — complete WebRTC handshake.
 
 Type: `object`
 
+<a id="camera-streamer-getanswer"></a>
+### `camera.Streamer.GetAnswer`
+
+Accept a client SDP offer and return the camera SDP answer.
+
+**Permission**: devices / execute
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `shellyID` | `string` | yes |  | minLength 1, maxLength 120 |
+| `sdp` | `string` | yes |  | minLength 1 |
+| `ice_servers` | `array<string>` | yes |  |  |
+| `stream_id` | `integer` | no |  | min 0 |
+| `session_id` | `string` | no |  | minLength 1 |
+
+**Params example:**
+
+```json
+{
+  "shellyID": "string",
+  "sdp": "string",
+  "ice_servers": [
+    "string"
+  ]
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `session_id` | `string` | yes |  |  |
+| `sdp` | `string` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "session_id": "string",
+  "sdp": "string"
+}
+```
+
 <a id="camera-streamer-offer"></a>
 ### `camera.Streamer.Offer`
 
@@ -12313,6 +12506,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -12583,6 +12778,16 @@ Calculate location-based Scope 2 electricity emissions from Fleet energy history
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
+| `incompleteRanges` | `array<object>` | yes |  | Open incomplete meter history ranges in the energy behind these totals. Their energy is missing, not zero. — maxItems 200 |
+| `incompleteRanges[].device` | `string` | yes |  |  |
+| `incompleteRanges[].channel` | `integer` | yes |  |  |
+| `incompleteRanges[].kind` | `enum("missing_records" \| "counter_mismatch")` | yes |  |  |
+| `incompleteRanges[].tag` | `string` | yes |  |  |
+| `incompleteRanges[].from` | `string` | yes |  |  |
+| `incompleteRanges[].to` | `string` | yes |  |  |
+| `incompleteRanges[].expectedWh` | `number \| null` | yes |  |  |
+| `incompleteRanges[].storedWh` | `number \| null` | yes |  |  |
+| `incompleteRangeCount` | `integer` | yes |  | All open incomplete ranges found; more than incompleteRanges holds when the list was capped. — min 0 |
 | `from` | `string` | yes |  |  |
 | `to` | `string` | yes |  |  |
 | `granularity` | `enum("15 minutes" \| "1 hour" \| "1 day" \| "1 month")` | yes |  |  |
@@ -12658,6 +12863,19 @@ Calculate location-based Scope 2 electricity emissions from Fleet energy history
 
 ```json
 {
+  "incompleteRanges": [
+    {
+      "device": "string",
+      "channel": 0,
+      "kind": "missing_records",
+      "tag": "string",
+      "from": "string",
+      "to": "string",
+      "expectedWh": 0,
+      "storedWh": 0
+    }
+  ],
+  "incompleteRangeCount": 0,
   "from": "1970-01-01T00:00:00.000Z",
   "to": "1970-01-01T00:00:00.000Z",
   "granularity": "15 minutes",
@@ -12972,6 +13190,8 @@ Return the carbon namespace contract (methods, schemas, permissions, errors).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -13222,6 +13442,8 @@ Type: `object<any>`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -13525,6 +13747,8 @@ CCT.Toggle.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -14653,6 +14877,8 @@ Update mutable cert fields (name only). PEM is immutable after import.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -14704,7 +14930,7 @@ Create a channel. Secret fields are stored separately and encrypted.
 | `config` | `object<any>` | yes |  |  |
 | `secretState` | `object` | yes |  |  |
 | `secretState.hasSecretFields` | `boolean` | yes |  |  |
-| `secretState.maskedFields` | `object<string>` | no |  | Stored secrets masked to first/last 4 characters, keyed by config path. Never the full value. |
+| `secretState.maskedFields` | `object<string>` | no |  | Constant mask for each stored secret, keyed by config path. No part of the value. |
 | `lastTestAt` | `string \| null` | yes |  |  |
 | `lastTestStatus` | `enum("success" \| "failed" \| null)` | yes |  |  |
 | `lastDeliveryAt` | `string \| null` | yes |  |  |
@@ -14867,7 +15093,7 @@ Return one channel in full. Needs a grant on the channel.
 | `config` | `object<any>` | yes |  |  |
 | `secretState` | `object` | yes |  |  |
 | `secretState.hasSecretFields` | `boolean` | yes |  |  |
-| `secretState.maskedFields` | `object<string>` | no |  | Stored secrets masked to first/last 4 characters, keyed by config path. Never the full value. |
+| `secretState.maskedFields` | `object<string>` | no |  | Constant mask for each stored secret, keyed by config path. No part of the value. |
 | `lastTestAt` | `string \| null` | yes |  |  |
 | `lastTestStatus` | `enum("success" \| "failed" \| null)` | yes |  |  |
 | `lastDeliveryAt` | `string \| null` | yes |  |  |
@@ -15101,7 +15327,7 @@ Clear consecutive_failures + auto_disabled_at and (by default) re-enable after a
 | `config` | `object<any>` | yes |  |  |
 | `secretState` | `object` | yes |  |  |
 | `secretState.hasSecretFields` | `boolean` | yes |  |  |
-| `secretState.maskedFields` | `object<string>` | no |  | Stored secrets masked to first/last 4 characters, keyed by config path. Never the full value. |
+| `secretState.maskedFields` | `object<string>` | no |  | Constant mask for each stored secret, keyed by config path. No part of the value. |
 | `lastTestAt` | `string \| null` | yes |  |  |
 | `lastTestStatus` | `enum("success" \| "failed" \| null)` | yes |  |  |
 | `lastDeliveryAt` | `string \| null` | yes |  |  |
@@ -15244,7 +15470,7 @@ Update a channel. Omitted secret fields are preserved.
 | `config` | `object<any>` | yes |  |  |
 | `secretState` | `object` | yes |  |  |
 | `secretState.hasSecretFields` | `boolean` | yes |  |  |
-| `secretState.maskedFields` | `object<string>` | no |  | Stored secrets masked to first/last 4 characters, keyed by config path. Never the full value. |
+| `secretState.maskedFields` | `object<string>` | no |  | Constant mask for each stored secret, keyed by config path. No part of the value. |
 | `lastTestAt` | `string \| null` | yes |  |  |
 | `lastTestStatus` | `enum("success" \| "failed" \| null)` | yes |  |  |
 | `lastDeliveryAt` | `string \| null` | yes |  |  |
@@ -15363,6 +15589,8 @@ Update a channel. Omitted secret fields are preserved.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -15507,6 +15735,8 @@ Client.SetSubscription — narrow the current socket session feed to specific ev
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -15706,6 +15936,8 @@ Cloud.SetConfig — toggle Shelly cloud connection.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -16033,6 +16265,8 @@ Cover.Stop.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -16771,6 +17005,8 @@ Set a specific password on a single device. Plaintext returned once in response.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -17166,6 +17402,8 @@ Cury.StopBoost — cancel active boost on slot.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -17526,6 +17764,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -17757,6 +17997,7 @@ Deep-copy a dashboard within the same org. Optional scope override.
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -17818,7 +18059,8 @@ Deep-copy a dashboard within the same org. Optional scope override.
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -17922,6 +18164,7 @@ Create a dashboard. dashboardType: classic / analytics / overview / energy / env
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -17983,7 +18226,8 @@ Create a dashboard. dashboardType: classic / analytics / overview / energy / env
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -18229,6 +18473,7 @@ Fetch a single dashboard by id.
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -18290,7 +18535,8 @@ Fetch a single dashboard by id.
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -18518,6 +18764,7 @@ Import a dashboard. format: 'fm' (default) accepts the Dashboard shape; 'grafana
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -18579,7 +18826,8 @@ Import a dashboard. format: 'fm' (default) accepts the Dashboard shape; 'grafana
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -18693,6 +18941,7 @@ Add a single item by {kind, deviceId|groupId|locationId|tagId|actionId|widgetKin
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -18754,7 +19003,8 @@ Add a single item by {kind, deviceId|groupId|locationId|tagId|actionId|widgetKin
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -18873,6 +19123,7 @@ Insert N items in one call. Returns the updated dashboard.
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -18934,7 +19185,8 @@ Insert N items in one call. Returns the updated dashboard.
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -19093,6 +19345,7 @@ Remove a single item. Returns updated dashboard.
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -19154,7 +19407,8 @@ Remove a single item. Returns updated dashboard.
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -19255,6 +19509,7 @@ Atomically set item order from the supplied id sequence. Returns updated dashboa
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -19316,14 +19571,15 @@ Atomically set item order from the supplied id sequence. Returns updated dashboa
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
 <a id="dashboard-item-setall"></a>
 ### `dashboard.Item.SetAll`
 
-Replace all items in one transaction. Returns updated dashboard.
+Replace all items in one transaction. With expectedRevision, refuses with ResourceConflict when the dashboard changed since that revision. Returns updated dashboard.
 
 **Permission**: dashboards / update
 
@@ -19349,6 +19605,7 @@ Replace all items in one transaction. Returns updated dashboard.
 | `items[].gridY` | `integer \| null` | no |  |  |
 | `items[].gridW` | `integer \| null` | no |  |  |
 | `items[].gridH` | `integer \| null` | no |  |  |
+| `expectedRevision` | `integer` | no |  | The dashboard revision this layout was edited from. A different current revision is refused with ResourceConflict; omit it to replace unconditionally. — min 1 |
 
 **Params example:**
 
@@ -19435,6 +19692,7 @@ Replace all items in one transaction. Returns updated dashboard.
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -19496,7 +19754,8 @@ Replace all items in one transaction. Returns updated dashboard.
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -19600,6 +19859,7 @@ Patch size / entitySubId / widgetConfig / order / mobileLayout. Returns updated 
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -19661,7 +19921,8 @@ Patch size / entitySubId / widgetConfig / order / mobileLayout. Returns updated 
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -19757,6 +20018,7 @@ List dashboards scoped to the caller organization. Trusted senders may pass orga
 | `items[].items[].gridH` | `integer \| null` | no |  |  |
 | `items[].createdAt` | `string` | yes |  |  |
 | `items[].updatedAt` | `string \| null` | yes |  |  |
+| `items[].revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 | `total` | `integer` | yes |  |  |
 
 **Response example:**
@@ -19821,7 +20083,8 @@ List dashboards scoped to the caller organization. Trusted senders may pass orga
         }
       ],
       "createdAt": "string",
-      "updatedAt": "string"
+      "updatedAt": "string",
+      "revision": 1
     }
   ],
   "total": 0
@@ -21033,6 +21296,7 @@ Patch name / dashboardType / scope. scope: null clears every axis; scope: { loca
 | `items[].gridH` | `integer \| null` | no |  |  |
 | `createdAt` | `string` | yes |  |  |
 | `updatedAt` | `string \| null` | yes |  |  |
+| `revision` | `integer` | yes |  | Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision. — min 1 |
 
 **Response example:**
 
@@ -21094,7 +21358,8 @@ Patch name / dashboardType / scope. scope: null clears every axis; scope: { loca
     }
   ],
   "createdAt": "string",
-  "updatedAt": "string"
+  "updatedAt": "string",
+  "revision": 1
 }
 ```
 
@@ -21205,6 +21470,8 @@ Resize a widget in-place.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -21228,6 +21495,7 @@ Raw device RPC escape hatch for advanced/admin integrations. Prefer semantic Fle
 | `shellyID` | `string` | yes |  | Target Shelly device identifier — minLength 1, maxLength 120 |
 | `method` | `string` | yes |  | Shelly device RPC method, for example Shelly.GetDeviceInfo — minLength 1, maxLength 160 |
 | `params` | `object<any>` | no |  | Shelly device RPC params object, limited to 64 KiB serialized — ≤ 65536 B JSON |
+| `actionId` | `string` | no |  | Saved action this call belongs to. Written to the audit row only; never used for permissions. — maxLength 32 |
 
 **Params example:**
 
@@ -21256,6 +21524,7 @@ Run one device RPC across several devices as a SINGLE action, so an operator app
 | `shellyIDs` | `array<string>` | yes |  | Every device to run the method on. Each is permission-checked separately. — minItems 1 |
 | `method` | `string` | yes |  | Shelly device RPC method, for example Shelly.GetDeviceInfo — minLength 1, maxLength 160 |
 | `params` | `object<any>` | no |  | Shelly device RPC params object, limited to 64 KiB serialized — ≤ 65536 B JSON |
+| `actionId` | `string` | no |  | Saved action this call belongs to. Written to the audit row only; never used for permissions. — maxLength 32 |
 
 **Params example:**
 
@@ -21562,7 +21831,7 @@ Check whether a newly admitted Shelly can replace an existing Fleet device witho
 <a id="device-delete"></a>
 ### `device.Delete`
 
-Permanently purge a device and all its history. Irreversible — the everyday delete should use Retire.
+Permanently delete a device. It is removed at once; its data is deleted in the background. Irreversible — the everyday delete should use Retire.
 
 **Permission**: devices / delete
 
@@ -21715,6 +21984,78 @@ Full device object by shellyID.
   ],
   "kind": "string",
   "costCenter": "string"
+}
+```
+
+<a id="device-getconfigurationcatalog"></a>
+### `device.GetConfigurationCatalog`
+
+Reviewed configuration field definitions. Actual device firmware decides support and device-specific limits.
+
+**Permission**: configurations / read
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+
+**Params example:**
+
+```json
+{}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `version` | `integer` | yes |  |  |
+| `components` | `array<object>` | yes |  |  |
+| `components[].key` | `string` | yes |  |  |
+| `components[].namespace` | `string` | yes |  |  |
+| `components[].indexed` | `boolean` | yes |  |  |
+| `components[].label` | `string` | yes |  |  |
+| `components[].category` | `string` | yes |  |  |
+| `components[].source` | `string` | yes |  |  |
+| `components[].reviewed` | `boolean` | yes |  |  |
+| `components[].configurable` | `boolean` | no |  |  |
+| `components[].aliases` | `array<string>` | yes |  |  |
+| `components[].fields` | `array<object>` | yes |  |  |
+| `components[].fields[].path` | `string` | yes |  |  |
+| `components[].fields[].label` | `string` | yes |  |  |
+| `components[].fields[].section` | `string` | yes |  |  |
+| `components[].fields[].description` | `string` | yes |  |  |
+| `components[].fields[].resetLabel` | `string` | no |  |  |
+| `components[].fields[].schema` | `object<any>` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "version": 0,
+  "components": [
+    {
+      "key": "string",
+      "namespace": "string",
+      "indexed": false,
+      "label": "string",
+      "category": "string",
+      "source": "string",
+      "reviewed": false,
+      "aliases": [
+        "string"
+      ],
+      "fields": [
+        {
+          "path": "string",
+          "label": "string",
+          "section": "string",
+          "description": "string",
+          "schema": {}
+        }
+      ]
+    }
+  ]
 }
 ```
 
@@ -21959,6 +22300,9 @@ Device configuration profiles.
 |-------|------|----------|---------|-------------|
 | `shellyID` | `string` | no |  | Ignored compatibility field for older clients — minLength 1, maxLength 120 |
 | `mode` | `enum("json" \| "rpc")` | no | `"json"` |  |
+| `profileKey` | `string` | no |  | Select one readable profile for mode=rpc; ignored for mode=json. — minLength 1, maxLength 256 |
+| `configName` | `string` | no |  | Select one configuration within profileKey for mode=rpc. — minLength 1, maxLength 256 |
+| `expectedConfig` | `object<any>` | no |  | Require the selected RPC configuration to match this reviewed snapshot; ignored for mode=json. — ≤ 65536 B JSON |
 
 **Params example:**
 
@@ -21973,7 +22317,7 @@ Type: `object<object<object<any> | array<string>>>`
 <a id="device-getstatushistory"></a>
 ### `device.GetStatusHistory`
 
-Device status chart time-series.
+Device status chart time-series. Energy meter fields (em, em1, em1data, emdata channel totals) are read from the energy store; channel totals return the cumulative meter counter at 15-minute steps. Sensor reading fields (temperature, humidity, illuminance, bthomesensor) are rejected with invalid params; use Sensor.Query.
 
 **Permission**: devices / read
 
@@ -22028,7 +22372,7 @@ Device status chart time-series.
 <a id="device-getstatustimeline"></a>
 ### `device.GetStatusTimeline`
 
-Device online/offline timeline over a time range.
+Device status field timeline over a time range. Energy meter fields (em, em1, em1data, emdata channel totals) are read from the energy store; channel totals return the cumulative meter counter at 15-minute steps. Sensor reading fields (temperature, humidity, illuminance, bthomesensor) are rejected with invalid params; use Sensor.Query.
 
 **Permission**: devices / read
 
@@ -22699,6 +23043,52 @@ Cytoscape-shaped {nodes, edges} for visualization. Edges come from BT-mesh bthom
 }
 ```
 
+<a id="device-validateconfiguration"></a>
+### `device.ValidateConfiguration`
+
+Validate a native configuration patch without saving it or sending device commands.
+
+**Permission**: configurations / read
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `config` | `object<any>` | yes |  | ≤ 65536 B JSON |
+
+**Params example:**
+
+```json
+{
+  "config": {}
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `valid` | `boolean` | yes |  |  |
+| `issues` | `array<object>` | yes |  |  |
+| `issues[].field` | `string` | yes |  |  |
+| `issues[].code` | `string` | yes |  |  |
+| `issues[].error` | `string` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "valid": false,
+  "issues": [
+    {
+      "field": "string",
+      "code": "string",
+      "error": "string"
+    }
+  ]
+}
+```
+
 ### Error kinds
 
 | Kind | Code | Message |
@@ -22765,6 +23155,8 @@ Cytoscape-shaped {nodes, edges} for visualization. Edges come from BT-mesh bthom
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -22940,6 +23332,8 @@ Search the device change journal by time range, device IDs, component, and kind.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -23049,6 +23443,42 @@ Disconnect a live ingress connection and mark history.
     "disconnectedAt": "1970-01-01T00:00:00.000Z",
     "disconnectReason": "string"
   }
+}
+```
+
+<a id="deviceingress-connection-disconnectsession"></a>
+### `deviceIngress.Connection.DisconnectSession`
+
+Close the live socket of a device in this organization by its device id. Relief when a socket that never proved itself holds the id.
+
+**Permission**: devices / update
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `shellyID` | `string` | yes |  | minLength 1, maxLength 128 |
+| `reason` | `string` | no |  | minLength 1, maxLength 160 |
+
+**Params example:**
+
+```json
+{
+  "shellyID": "string"
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `success` | `boolean` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "success": false
 }
 ```
 
@@ -23185,6 +23615,41 @@ List ingress connection history and live connection rows.
   "limit": 0,
   "offset": 0,
   "has_more": false
+}
+```
+
+<a id="deviceingress-connection-releasecontestedid"></a>
+### `deviceIngress.Connection.ReleaseContestedId`
+
+Platform admin: take a contested device id away from the organization that holds it, close its socket, so the real owner can bind it.
+
+**Permission**: platform administrator only
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `shellyID` | `string` | yes |  | minLength 1, maxLength 128 |
+
+**Params example:**
+
+```json
+{
+  "shellyID": "string"
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `success` | `boolean` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "success": false
 }
 ```
 
@@ -24417,7 +24882,7 @@ Cancel a queued or waiting rotation job and revoke its pending key. The device k
 | `job.oldCredentialId` | `string` | yes |  |  |
 | `job.newCredentialId` | `string \| null` | yes |  |  |
 | `job.state` | `enum("queued" \| "sent" \| "waiting" \| "finalized" \| "failed" \| "cancelled")` | yes |  |  |
-| `job.errorCode` | `enum("offline" \| "not_applied" \| "send_failed" \| "cancelled_by_operator" \| null)` | yes |  |  |
+| `job.errorCode` | `enum("offline" \| "not_applied" \| "send_failed" \| "cancelled_by_operator" \| "session_unproven" \| null)` | yes |  |  |
 | `job.sentAt` | `string \| null` | yes |  |  |
 | `job.createdBy` | `string` | yes |  |  |
 | `job.createdAt` | `string` | yes |  |  |
@@ -24481,7 +24946,7 @@ List rotation jobs by batch or state.
 | `items[].oldCredentialId` | `string` | yes |  |  |
 | `items[].newCredentialId` | `string \| null` | yes |  |  |
 | `items[].state` | `enum("queued" \| "sent" \| "waiting" \| "finalized" \| "failed" \| "cancelled")` | yes |  |  |
-| `items[].errorCode` | `enum("offline" \| "not_applied" \| "send_failed" \| "cancelled_by_operator" \| null)` | yes |  |  |
+| `items[].errorCode` | `enum("offline" \| "not_applied" \| "send_failed" \| "cancelled_by_operator" \| "session_unproven" \| null)` | yes |  |  |
 | `items[].sentAt` | `string \| null` | yes |  |  |
 | `items[].createdBy` | `string` | yes |  |  |
 | `items[].createdAt` | `string` | yes |  |  |
@@ -24556,7 +25021,7 @@ Queue a token rotation for each identity. Every device in the batch restarts onc
 | `jobs[].oldCredentialId` | `string` | yes |  |  |
 | `jobs[].newCredentialId` | `string \| null` | yes |  |  |
 | `jobs[].state` | `enum("queued" \| "sent" \| "waiting" \| "finalized" \| "failed" \| "cancelled")` | yes |  |  |
-| `jobs[].errorCode` | `enum("offline" \| "not_applied" \| "send_failed" \| "cancelled_by_operator" \| null)` | yes |  |  |
+| `jobs[].errorCode` | `enum("offline" \| "not_applied" \| "send_failed" \| "cancelled_by_operator" \| "session_unproven" \| null)` | yes |  |  |
 | `jobs[].sentAt` | `string \| null` | yes |  |  |
 | `jobs[].createdBy` | `string` | yes |  |  |
 | `jobs[].createdAt` | `string` | yes |  |  |
@@ -25032,6 +25497,8 @@ Report mobile/local provisioning apply result.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -25225,6 +25692,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -25494,6 +25963,8 @@ Active mDNS sweep for Shelly devices on the local network, cross-referenced with
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -25590,7 +26061,7 @@ Type: `object<any>`
 
 domain_policy.Reset — drop org override; instance default applies.
 
-**Permission**: admin-only; tenant-scoped via requireOrganizationId
+**Permission**: SaaS: use Zitadel Console; OSS: organization settings permission
 
 #### Params
 
@@ -25660,7 +26131,7 @@ domain_policy.SetInstance — instance-wide default policy.
 
 domain_policy.SetPolicy — write per-org domain policy override.
 
-**Permission**: admin-only; tenant-scoped via requireOrganizationId
+**Permission**: SaaS: use Zitadel Console; OSS: organization settings permission
 
 #### Params
 
@@ -25759,6 +26230,8 @@ domain_policy.SetPolicy — write per-org domain policy override.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -26061,6 +26534,8 @@ EM.SetConfig — triphase energy meter config.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -26379,6 +26854,8 @@ EM1.SetConfig — monophase energy meter config.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -26728,6 +27205,8 @@ EM1Data.SetConfig.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -27077,6 +27556,8 @@ EMData.SetConfig.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -27084,7 +27565,7 @@ EMData.SetConfig.
 <a id="energy-namespace"></a>
 ## `energy` namespace
 
-**Tags:** `total_act_energy`, `total_act_ret_energy`, `volume_l`, `volume_m3`, `volume_returned_m3`, `thermal_energy_kwh`, `power`, `volume_flow_m3h`, `volume_storage_l`, `voltage`, `current`, `min_voltage`, `max_voltage`, `min_current`, `max_current`, `max_power`, `min_power`, `fund_act_energy`, `fund_act_ret_energy`, `lag_react_energy`, `lead_react_energy`, `max_apparent_power`, `min_apparent_power`, `max_neutral_current`, `min_neutral_current`, `apparent_power`, `power_factor`, `frequency`, `total_power`, `total_apparent_power`, `total_current`, `neutral_current`, `soc`, `soh`, `cycles`, `charge_ah`, `discharge_ah`, `temperature`, `humidity`, `luminance`, `pressure`, `dewpoint`, `co2`, `tvoc`, `pm25`, `pm10`, `moisture`, `uv`, `conductivity`, `wind_direction`, `precipitation`, `battery`, `distance`
+**Tags:** `total_act_energy`, `total_act_ret_energy`, `volume_l`, `volume_m3`, `volume_returned_m3`, `thermal_energy_kwh`, `power`, `volume_flow_m3h`, `volume_storage_l`, `voltage`, `current`, `min_voltage`, `max_voltage`, `min_current`, `max_current`, `max_power`, `min_power`, `fund_act_energy`, `fund_act_ret_energy`, `lag_react_energy`, `lead_react_energy`, `max_apparent_power`, `min_apparent_power`, `max_neutral_current`, `min_neutral_current`, `apparent_power`, `power_factor`, `frequency`, `total_power`, `total_apparent_power`, `total_current`, `neutral_current`, `soc`, `soh`, `cycles`, `charge_ah`, `discharge_ah`
 
 <a id="energy-applycommodityrepair"></a>
 ### `energy.ApplyCommodityRepair`
@@ -27196,7 +27677,7 @@ The learned normal for one device or channel and one tag: the median value and i
 | `organizationId` | `string` | no |  | minLength 1 |
 | `shellyID` | `string` | yes |  | minLength 1 |
 | `channel` | `number` | no |  | min 0, max 31 |
-| `tag` | `enum("total_act_energy" \| "total_act_ret_energy" \| "volume_l" \| "volume_m3" \| "thermal_energy_kwh" \| "power" \| "temperature" \| "humidity" \| "co2" \| "luminance" \| "pressure" \| "moisture")` | yes |  |  |
+| `tag` | `enum("total_act_energy" \| "total_act_ret_energy" \| "volume_l" \| "volume_m3" \| "thermal_energy_kwh" \| "power" \| "temperature" \| "humidity" \| "co2" \| "illuminance" \| "pressure" \| "moisture")` | yes |  |  |
 | `minWeeks` | `number` | no |  | distinct local weeks a cell needs; server default 3 — min 2, max 26 |
 | `temperatureBand` | `enum("cool" \| "mid" \| "warm")` | no |  | return the temperature-banded profile for this band instead of the plain one; bands are terciles of the window own temperature series, so they carry no absolute meaning |
 
@@ -27217,7 +27698,7 @@ The learned normal for one device or channel and one tag: the median value and i
 | `deviceId` | `number` | yes |  |  |
 | `scopeType` | `enum("device" \| "device_channel")` | yes |  |  |
 | `channel` | `number` | yes |  |  |
-| `tag` | `enum("total_act_energy" \| "total_act_ret_energy" \| "volume_l" \| "volume_m3" \| "thermal_energy_kwh" \| "power" \| "temperature" \| "humidity" \| "co2" \| "luminance" \| "pressure" \| "moisture")` | yes |  |  |
+| `tag` | `enum("total_act_energy" \| "total_act_ret_energy" \| "volume_l" \| "volume_m3" \| "thermal_energy_kwh" \| "power" \| "temperature" \| "humidity" \| "co2" \| "illuminance" \| "pressure" \| "moisture")` | yes |  |  |
 | `binScheme` | `enum("day_type_hour" \| "hour_of_week" \| null)` | yes |  | day_type_hour pools working days into 48 bins until the series has enough weeks for the full 168 |
 | `timezone` | `string \| null` | yes |  |  |
 | `firstSeenDay` | `string \| null` | yes |  |  |
@@ -28222,6 +28703,16 @@ End-of-period run rate for the selected scope, measured from whole observed days
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
+| `incompleteRanges` | `array<object>` | yes |  | Open incomplete meter history ranges in the observed days. Their energy is missing from the pace, not zero. — maxItems 200 |
+| `incompleteRanges[].device` | `string` | yes |  |  |
+| `incompleteRanges[].channel` | `integer` | yes |  |  |
+| `incompleteRanges[].kind` | `enum("missing_records" \| "counter_mismatch")` | yes |  |  |
+| `incompleteRanges[].tag` | `string` | yes |  |  |
+| `incompleteRanges[].from` | `string` | yes |  |  |
+| `incompleteRanges[].to` | `string` | yes |  |  |
+| `incompleteRanges[].expectedWh` | `number \| null` | yes |  |  |
+| `incompleteRanges[].storedWh` | `number \| null` | yes |  |  |
+| `incompleteRangeCount` | `integer` | yes |  | All open incomplete ranges found; more than incompleteRanges holds when the list was capped. — min 0 |
 | `projectedKWh` | `number` | yes |  |  |
 | `projectedCost` | `number` | yes |  |  |
 | `confidenceBand` | `number \| null` | yes |  |  |
@@ -28234,6 +28725,19 @@ End-of-period run rate for the selected scope, measured from whole observed days
 
 ```json
 {
+  "incompleteRanges": [
+    {
+      "device": "string",
+      "channel": 0,
+      "kind": "missing_records",
+      "tag": "string",
+      "from": "string",
+      "to": "string",
+      "expectedWh": 0,
+      "storedWh": 0
+    }
+  ],
+  "incompleteRangeCount": 0,
   "projectedKWh": 0,
   "projectedCost": 0,
   "confidenceBand": 0,
@@ -28247,7 +28751,7 @@ End-of-period run rate for the selected scope, measured from whole observed days
 <a id="energy-query"></a>
 ### `energy.Query`
 
-Unified time-series read for energy (device_em.stats) and sensor (device_sensor) tags. Group / devices / fleet scope selected by params. Mixed tag sets fan out in parallel. Values are scaled to display units (kWh / kvarh / V / A / W / VA / °C / % / lux). Optional pricing uses stored tariffs and device/channel assignments over the same commodity/electricalSource slice; it is limited to 30 days and reports partial/unconfigured coverage explicitly. Omit limit to return the full set (up to the server OOM ceiling); set limit to paginate. total is a lower bound, not exact — has_more is the authoritative "more data exists" signal.
+Time-series read for energy (device_em.stats) tags. Sensor history is read with Sensor.Query. Group / devices / fleet scope selected by params. Values are scaled to display units (kWh / kvarh / V / A / W / VA). Optional pricing uses stored tariffs and device/channel assignments over the same commodity/electricalSource slice; it is limited to 30 days and reports partial/unconfigured coverage explicitly. Omit limit to return the full set (up to the server OOM ceiling); set limit to paginate. total is a lower bound, not exact — has_more is the authoritative "more data exists" signal.
 
 **Permission**: Scope-dependent: groupId→groups:read, devices→devices:read per device, fleet→dashboards:read. pricing additionally requires reports:read.
 
@@ -28257,7 +28761,7 @@ Unified time-series read for energy (device_em.stats) and sensor (device_sensor)
 |-------|------|----------|---------|-------------|
 | `from` | `string` | yes |  | ISO-8601 start — minLength 1 |
 | `to` | `string` | yes |  | ISO-8601 end — minLength 1 |
-| `tags` | `array<enum("total_act_energy" \| "total_act_ret_energy" \| "volume_l" \| "volume_m3" \| "volume_returned_m3" \| "thermal_energy_kwh" \| "power" \| "volume_flow_m3h" \| "volume_storage_l" \| "voltage" \| "current" \| "min_voltage" \| "max_voltage" \| "min_current" \| "max_current" \| "max_power" \| "min_power" \| "fund_act_energy" \| "fund_act_ret_energy" \| "lag_react_energy" \| "lead_react_energy" \| "max_apparent_power" \| "min_apparent_power" \| "max_neutral_current" \| "min_neutral_current" \| "apparent_power" \| "power_factor" \| "frequency" \| "total_power" \| "total_apparent_power" \| "total_current" \| "neutral_current" \| "soc" \| "soh" \| "cycles" \| "charge_ah" \| "discharge_ah" \| "temperature" \| "humidity" \| "luminance" \| "pressure" \| "dewpoint" \| "co2" \| "tvoc" \| "pm25" \| "pm10" \| "moisture" \| "uv" \| "conductivity" \| "wind_direction" \| "precipitation" \| "battery" \| "distance")>` | yes |  | minItems 1 |
+| `tags` | `array<enum("total_act_energy" \| "total_act_ret_energy" \| "volume_l" \| "volume_m3" \| "volume_returned_m3" \| "thermal_energy_kwh" \| "power" \| "volume_flow_m3h" \| "volume_storage_l" \| "voltage" \| "current" \| "min_voltage" \| "max_voltage" \| "min_current" \| "max_current" \| "max_power" \| "min_power" \| "fund_act_energy" \| "fund_act_ret_energy" \| "lag_react_energy" \| "lead_react_energy" \| "max_apparent_power" \| "min_apparent_power" \| "max_neutral_current" \| "min_neutral_current" \| "apparent_power" \| "power_factor" \| "frequency" \| "total_power" \| "total_apparent_power" \| "total_current" \| "neutral_current" \| "soc" \| "soh" \| "cycles" \| "charge_ah" \| "discharge_ah")>` | yes |  | minItems 1 |
 | `commodity` | `enum("electricity" \| "water" \| "gas" \| "heat")` | no |  | Commodity filter (electricity / water / gas / heat). Omitted returns all. |
 | `electricalSource` | `enum("ac_mains" \| "dc_pv" \| "dc_battery" \| "dc_bus")` | no |  | Electrical-source filter (ac_mains / dc_*). Omitted returns all. |
 | `bucket` | `enum("1 minute" \| "5 minutes" \| "15 minutes" \| "30 minutes" \| "1 hour" \| "6 hours" \| "12 hours" \| "1 day" \| "1 week" \| "1 month")` | no |  | Bucket interval — defaults to 1 day |
@@ -28277,6 +28781,7 @@ Unified time-series read for energy (device_em.stats) and sensor (device_sensor)
 | `pricing` | `object` | no |  | Server-side stored-tariff pricing. Device/channel assignments apply automatically; tariffId supplies an optional fallback. |
 | `pricing.tariffId` | `integer` | no |  | min 1, max 2147483647 |
 | `pricing.exportTariffId` | `integer` | no |  | min 1, max 2147483647 |
+| `pricing.summaryOnly` | `boolean` | no |  | Return only the pricing summary: items stay empty and the energy rows are not read. Incomplete ranges are read as in the full answer. |
 
 **Params example:**
 
@@ -28294,6 +28799,16 @@ Unified time-series read for energy (device_em.stats) and sensor (device_sensor)
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
+| `incompleteRanges` | `array<object>` | yes |  | Open incomplete meter history ranges that overlap the queried devices and window. Their energy is missing, not zero. — maxItems 200 |
+| `incompleteRanges[].device` | `string` | yes |  |  |
+| `incompleteRanges[].channel` | `integer` | yes |  |  |
+| `incompleteRanges[].kind` | `enum("missing_records" \| "counter_mismatch")` | yes |  |  |
+| `incompleteRanges[].tag` | `string` | yes |  |  |
+| `incompleteRanges[].from` | `string` | yes |  |  |
+| `incompleteRanges[].to` | `string` | yes |  |  |
+| `incompleteRanges[].expectedWh` | `number \| null` | yes |  |  |
+| `incompleteRanges[].storedWh` | `number \| null` | yes |  |  |
+| `incompleteRangeCount` | `integer` | yes |  | All open incomplete ranges found; more than incompleteRanges holds when the list was capped. — min 0 |
 | `items` | `array<object>` | yes |  |  |
 | `items[].bucket` | `string` | yes |  |  |
 | `items[].meterId` | `number` | no |  |  |
@@ -28303,10 +28818,8 @@ Unified time-series read for energy (device_em.stats) and sensor (device_sensor)
 | `items[].tag` | `string` | yes |  |  |
 | `items[].domain` | `string` | yes |  |  |
 | `items[].value` | `number` | yes |  |  |
-| `items[].min` | `number \| null` | no |  |  |
-| `items[].max` | `number \| null` | no |  |  |
 | `items[].phase` | `enum("a" \| "b" \| "c")` | no |  |  |
-| `items[].source` | `string` | no |  |  |
+| `items[].completeness` | `enum("tracked" \| "untracked")` | no |  |  |
 | `groups` | `array<object>` | no |  | Grouped series — present only when groupBy is set; items is empty. |
 | `groups[].bucket` | `string` | yes |  |  |
 | `groups[].groupBy` | `enum("meter" \| "role" \| "kind" \| "utility")` | yes |  |  |
@@ -28314,6 +28827,7 @@ Unified time-series read for energy (device_em.stats) and sensor (device_sensor)
 | `groups[].label` | `string` | yes |  |  |
 | `groups[].unit` | `string` | yes |  |  |
 | `groups[].value` | `number` | yes |  |  |
+| `groups[].completeness` | `enum("tracked" \| "untracked")` | no |  |  |
 | `total` | `number` | yes |  | Lower bound on total rows (offset + returned + 1 when more exist), not exact — has_more is authoritative. |
 | `limit` | `number` | yes |  |  |
 | `offset` | `number` | yes |  |  |
@@ -28363,6 +28877,19 @@ Unified time-series read for energy (device_em.stats) and sensor (device_sensor)
 
 ```json
 {
+  "incompleteRanges": [
+    {
+      "device": "string",
+      "channel": 0,
+      "kind": "missing_records",
+      "tag": "string",
+      "from": "string",
+      "to": "string",
+      "expectedWh": 0,
+      "storedWh": 0
+    }
+  ],
+  "incompleteRangeCount": 0,
   "items": [
     {
       "bucket": "string",
@@ -28892,6 +29419,8 @@ Show EM history catch-up and report-rollup progress for the selected devices. Pr
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -29219,6 +29748,8 @@ Paginated list of entities the caller can read, filtered against device-level ac
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -29450,6 +29981,8 @@ Eth.SetConfig — wired interface config. ipv4mode/IP/gateway/dhcp_start_ip/dhcp
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -29672,6 +30205,8 @@ Type: `object<any>`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -30071,6 +30606,8 @@ Write one canonical base64 chunk at the required offset.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -30669,6 +31206,7 @@ Bulk enable/disable auto-update.
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
 | `updated` | `array<string>` | yes |  |  |
+| `denied` | `array<string>` | no |  |  |
 
 **Response example:**
 
@@ -30782,6 +31320,7 @@ Bulk set the auto-update mode for a list of devices.
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
 | `updated` | `array<string>` | yes |  |  |
+| `denied` | `array<string>` | no |  |  |
 
 **Response example:**
 
@@ -31076,6 +31615,8 @@ Patch metadata on a library entry.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -31201,7 +31742,7 @@ Aggregate live in-memory device metrics for a slice (group / location / tag / fl
 | `devices[].online` | `boolean` | yes |  |  |
 | `devices[].hasEmChannels` | `boolean` | yes |  |  |
 | `devices[].hasEm1Channels` | `boolean` | yes |  |  |
-| `metrics` | `object<any>` | yes |  | Live-status metric buckets keyed by name: power, voltage, current, consumption, returned_energy, uptime, temperature, humidity, luminance. |
+| `metrics` | `object<any>` | yes |  | Live-status metric buckets keyed by name: power, voltage, current, consumption, returned_energy, uptime, temperature, humidity, illuminance. |
 | `phaseMetrics` | `object \| null` | yes |  | Three-phase balance summary when available. |
 | `<additional>` | `any` | no |  | Additional unspecified keys are accepted with any value. |
 
@@ -31292,6 +31833,8 @@ Aggregate live in-memory device metrics for a slice (group / location / tag / fl
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -31536,6 +32079,8 @@ Per-location avg signal health (0..100) + device count for the Signal map overla
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -31685,6 +32230,8 @@ Org-wide live load + cumulative energy delivered/generated today. Cached server-
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -31888,6 +32435,8 @@ Flood.SetConfig — name / alarm_mode (disabled|normal|intense|rain) / report_ho
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -32324,6 +32873,8 @@ Return the gasConversion namespace contract (methods, schemas, permissions, erro
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -32505,6 +33056,8 @@ Return a single dashboard entry filtered by slug.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -33560,6 +34113,8 @@ Partial-update a group. Cycle-safe parent changes.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -33765,6 +34320,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -33968,6 +34525,8 @@ Humidity.SetConfig — name / report_thr / offset.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -34464,6 +35023,8 @@ Identity.TestSmtpSettings — ask Zitadel to send a test email through draft ide
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -34667,6 +35228,8 @@ Illuminance.SetConfig — name / dark_thr / bright_thr.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -34924,6 +35487,8 @@ Input.Trigger — synthesize an input event.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -35163,6 +35728,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -35377,6 +35944,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -35626,6 +36195,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -36255,6 +36826,8 @@ Partial-update an entry. Null clears brand/deviceType/protocol; source is immuta
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -36686,6 +37259,8 @@ Resume only stopped work known not to have been dispatched.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -37024,6 +37599,8 @@ Update a custom kind owned by this org.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -37317,6 +37894,8 @@ KNX.SetConfig — global enable / individual address / routing. Pro line only.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -37566,6 +38145,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -38061,6 +38642,8 @@ LedStrip.SetConfig — protocol, num_leds, effects allow-list.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -38445,6 +39028,8 @@ Light.Toggle.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -38693,6 +39278,8 @@ Type: `object<any>`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -40293,6 +40880,8 @@ Partial-update a location. Cycle-safe parent changes. kindFields and customField
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -40342,7 +40931,7 @@ Return the login_text namespace contract (methods, schemas, permissions, errors)
 
 login_text.GetDefault — Zitadel factory-default UI strings.
 
-**Permission**: admin-only — proxies Zitadel /text/login/<lang>
+**Permission**: SaaS: use Zitadel Console; OSS: organization settings permission
 
 #### Params
 
@@ -40367,7 +40956,7 @@ Type: `object<any>`
 
 login_text.GetText — current login UI strings per language.
 
-**Permission**: admin-only — proxies Zitadel /text/login/<lang>
+**Permission**: SaaS: use Zitadel Console; OSS: organization settings permission
 
 #### Params
 
@@ -40394,7 +40983,7 @@ Type: `object<any>`
 
 login_text.Reset — drop org login-text overrides for a language.
 
-**Permission**: admin-only — proxies Zitadel /text/login/<lang>
+**Permission**: SaaS: use Zitadel Console; OSS: organization settings permission
 
 #### Params
 
@@ -40431,7 +41020,7 @@ login_text.Reset — drop org login-text overrides for a language.
 
 login_text.SetText — override login UI strings (any of ~30 screen blocks).
 
-**Permission**: admin-only — proxies Zitadel /text/login/<lang>
+**Permission**: SaaS: use Zitadel Console; OSS: organization settings permission
 
 #### Params
 
@@ -40531,6 +41120,8 @@ login_text.SetText — override login UI strings (any of ~30 screen blocks).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -40673,6 +41264,8 @@ Type: `object<any>`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -40924,6 +41517,8 @@ Matter.SetConfig.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -41362,6 +41957,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -41403,6 +42000,59 @@ Return the mcp_approval namespace contract (methods, schemas, permissions, error
 {
   "namespace": "string",
   "methods": {}
+}
+```
+
+<a id="mcp-approval-getroutinemode"></a>
+### `mcp_approval.GetRoutineMode`
+
+Whether routine mode is on for one AI key, until when, and its limits.
+
+**Permission**: the key owner, or an organization-settings manager; never an AI key
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `keyId` | `string` | yes |  | minLength 1, maxLength 256 |
+
+**Params example:**
+
+```json
+{
+  "keyId": "string"
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `enabled` | `boolean` | yes |  |  |
+| `blocked` | `boolean` | yes |  |  |
+| `startedAt` | `string` | no |  |  |
+| `expiresAt` | `string` | no |  |  |
+| `declines` | `integer` | yes |  | min 0 |
+| `maxDeclines` | `integer` | yes |  | min 1 |
+| `maxMinutes` | `integer` | yes |  | min 1 |
+| `isOwner` | `boolean` | yes |  |  |
+| `canEnable` | `boolean` | yes |  |  |
+| `canDisable` | `boolean` | yes |  |  |
+| `canBlock` | `boolean` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "enabled": false,
+  "blocked": false,
+  "declines": 0,
+  "maxDeclines": 1,
+  "maxMinutes": 1,
+  "isOwner": false,
+  "canEnable": false,
+  "canDisable": false,
+  "canBlock": false
 }
 ```
 
@@ -41503,6 +42153,62 @@ Revoke one remembered approval, so the next matching AI action asks a person aga
 }
 ```
 
+<a id="mcp-approval-setroutinemode"></a>
+### `mcp_approval.SetRoutineMode`
+
+Routine mode lets one AI key run a fixed list of writes without a prompt for a limited time: device on, off, level and position controls, and name and layout edits. Only a person's own session can set it, never a key. It never covers other device methods (settings, scripts, firmware, network) or sensitive, credential or automation writes. It ends at its deadline, after repeated declined prompts, or when switched off. A block by an organization manager stops the owner from switching it on again.
+
+**Permission**: enable: the key owner. disable: the owner or an organization-settings manager. block and unblock: an organization-settings manager. Only in a person's own session, never with a key.
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `keyId` | `string` | yes |  | minLength 1, maxLength 256 |
+| `action` | `enum("enable" \| "disable" \| "block" \| "unblock")` | yes |  |  |
+| `durationMin` | `integer` | no |  | min 1, max 100000 |
+
+**Params example:**
+
+```json
+{
+  "keyId": "string",
+  "action": "enable"
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `enabled` | `boolean` | yes |  |  |
+| `blocked` | `boolean` | yes |  |  |
+| `startedAt` | `string` | no |  |  |
+| `expiresAt` | `string` | no |  |  |
+| `declines` | `integer` | yes |  | min 0 |
+| `maxDeclines` | `integer` | yes |  | min 1 |
+| `maxMinutes` | `integer` | yes |  | min 1 |
+| `isOwner` | `boolean` | yes |  |  |
+| `canEnable` | `boolean` | yes |  |  |
+| `canDisable` | `boolean` | yes |  |  |
+| `canBlock` | `boolean` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "enabled": false,
+  "blocked": false,
+  "declines": 0,
+  "maxDeclines": 1,
+  "maxMinutes": 1,
+  "isOwner": false,
+  "canEnable": false,
+  "canDisable": false,
+  "canBlock": false
+}
+```
+
 ### Error kinds
 
 | Kind | Code | Message |
@@ -41569,6 +42275,8 @@ Revoke one remembered approval, so the next matching AI action asks a person aga
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -41753,6 +42461,8 @@ Type: `object<any>`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -42782,6 +43492,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -43033,6 +43745,8 @@ message_text.SetText — override message text for type+language.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -43093,6 +43807,7 @@ Composite endpoint for mobile app launch — returns slim device list, waiting-r
 | `permissions` | `object<any>` | yes |  |  |
 | `uiCapabilities` | `object` | yes |  |  |
 | `uiCapabilities.components` | `object<any>` | yes |  |  |
+| `uiCapabilities.manageOrganizationSettings` | `boolean` | no |  |  |
 | `devices` | `object` | yes |  |  |
 | `devices.visible` | `boolean` | yes |  |  |
 | `devices.items` | `array<object<any>>` | yes |  |  |
@@ -43268,6 +43983,8 @@ Returns devices changed since the given timestamp + current waiting-room count. 
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -43466,6 +44183,8 @@ Modbus.SetConfig — Modbus TCP/RTU enable toggle.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -43663,6 +44382,8 @@ Mqtt.SetConfig — device-side MQTT client config.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -43675,7 +44396,7 @@ Mqtt.SetConfig — device-side MQTT client config.
 
 Apply safe notification bundle resources. Routing policies and on-call schedules are written; secret-bearing channels are skipped until secret mapping is supplied.
 
-**Permission**: notifications / update
+**Permission**: tenant-wide notifications:update and integrations:update
 
 #### Params
 
@@ -43707,6 +44428,7 @@ Apply safe notification bundle resources. Routing policies and on-call schedules
 | `operations[].conflicts` | `array<object>` | yes |  |  |
 | `operations[].conflicts[].path` | `string` | yes |  |  |
 | `operations[].conflicts[].message` | `string` | yes |  |  |
+| `operations[].conflicts[].code` | `string` | no |  |  |
 | `operations[].requiresSecretMapping` | `boolean` | yes |  |  |
 | `operations[].mappingKeys` | `array<string>` | yes |  |  |
 | `applied` | `array<object>` | yes |  |  |
@@ -43717,6 +44439,7 @@ Apply safe notification bundle resources. Routing policies and on-call schedules
 | `applied[].conflicts` | `array<object>` | yes |  |  |
 | `applied[].conflicts[].path` | `string` | yes |  |  |
 | `applied[].conflicts[].message` | `string` | yes |  |  |
+| `applied[].conflicts[].code` | `string` | no |  |  |
 | `applied[].requiresSecretMapping` | `boolean` | yes |  |  |
 | `applied[].mappingKeys` | `array<string>` | yes |  |  |
 | `skipped` | `array<object>` | yes |  |  |
@@ -43727,14 +44450,17 @@ Apply safe notification bundle resources. Routing policies and on-call schedules
 | `skipped[].conflicts` | `array<object>` | yes |  |  |
 | `skipped[].conflicts[].path` | `string` | yes |  |  |
 | `skipped[].conflicts[].message` | `string` | yes |  |  |
+| `skipped[].conflicts[].code` | `string` | no |  |  |
 | `skipped[].requiresSecretMapping` | `boolean` | yes |  |  |
 | `skipped[].mappingKeys` | `array<string>` | yes |  |  |
 | `warnings` | `array<object>` | yes |  |  |
 | `warnings[].path` | `string` | yes |  |  |
 | `warnings[].message` | `string` | yes |  |  |
+| `warnings[].code` | `string` | no |  |  |
 | `conflicts` | `array<object>` | yes |  |  |
 | `conflicts[].path` | `string` | yes |  |  |
 | `conflicts[].message` | `string` | yes |  |  |
+| `conflicts[].code` | `string` | no |  |  |
 
 **Response example:**
 
@@ -43816,7 +44542,7 @@ Apply safe notification bundle resources. Routing policies and on-call schedules
 
 Export the native FM notification bundle for the caller org. Secrets are never exported.
 
-**Permission**: notifications / read
+**Permission**: tenant-wide notifications:read and integrations:read
 
 #### Params
 
@@ -43839,6 +44565,7 @@ Export the native FM notification bundle for the caller org. Secrets are never e
 | `warnings` | `array<object>` | yes |  |  |
 | `warnings[].path` | `string` | yes |  |  |
 | `warnings[].message` | `string` | yes |  |  |
+| `warnings[].code` | `string` | no |  |  |
 
 **Response example:**
 
@@ -43887,6 +44614,7 @@ Convert an FM notification bundle into Prometheus Alertmanager JSON-style config
 | `warnings` | `array<object>` | yes |  |  |
 | `warnings[].path` | `string` | yes |  |  |
 | `warnings[].message` | `string` | yes |  |  |
+| `warnings[].code` | `string` | no |  |  |
 
 **Response example:**
 
@@ -43935,6 +44663,7 @@ Convert an FM notification bundle into Grafana provisioning JSON. Dry-run only; 
 | `warnings` | `array<object>` | yes |  |  |
 | `warnings[].path` | `string` | yes |  |  |
 | `warnings[].message` | `string` | yes |  |  |
+| `warnings[].code` | `string` | no |  |  |
 
 **Response example:**
 
@@ -43982,6 +44711,7 @@ Convert Prometheus Alertmanager JSON-style config into an FM notification bundle
 | `warnings` | `array<object>` | yes |  |  |
 | `warnings[].path` | `string` | yes |  |  |
 | `warnings[].message` | `string` | yes |  |  |
+| `warnings[].code` | `string` | no |  |  |
 
 **Response example:**
 
@@ -44029,6 +44759,7 @@ Convert Grafana provisioning JSON into an FM notification bundle candidate. Dry-
 | `warnings` | `array<object>` | yes |  |  |
 | `warnings[].path` | `string` | yes |  |  |
 | `warnings[].message` | `string` | yes |  |  |
+| `warnings[].code` | `string` | no |  |  |
 
 **Response example:**
 
@@ -44050,7 +44781,7 @@ Convert Grafana provisioning JSON into an FM notification bundle candidate. Dry-
 
 Validate a Fleet Manager notification bundle and return create/update/unsupported operations. No data is written.
 
-**Permission**: notifications / read
+**Permission**: tenant-wide notifications:read and integrations:read
 
 #### Params
 
@@ -44082,14 +44813,17 @@ Validate a Fleet Manager notification bundle and return create/update/unsupporte
 | `operations[].conflicts` | `array<object>` | yes |  |  |
 | `operations[].conflicts[].path` | `string` | yes |  |  |
 | `operations[].conflicts[].message` | `string` | yes |  |  |
+| `operations[].conflicts[].code` | `string` | no |  |  |
 | `operations[].requiresSecretMapping` | `boolean` | yes |  |  |
 | `operations[].mappingKeys` | `array<string>` | yes |  |  |
 | `warnings` | `array<object>` | yes |  |  |
 | `warnings[].path` | `string` | yes |  |  |
 | `warnings[].message` | `string` | yes |  |  |
+| `warnings[].code` | `string` | no |  |  |
 | `conflicts` | `array<object>` | yes |  |  |
 | `conflicts[].path` | `string` | yes |  |  |
 | `conflicts[].message` | `string` | yes |  |  |
+| `conflicts[].code` | `string` | no |  |  |
 
 **Response example:**
 
@@ -44162,6 +44896,7 @@ Validate a Fleet Manager notification bundle. Secrets are rejected by default; n
 | `warnings` | `array<object>` | yes |  |  |
 | `warnings[].path` | `string` | yes |  |  |
 | `warnings[].message` | `string` | yes |  |  |
+| `warnings[].code` | `string` | no |  |  |
 
 **Response example:**
 
@@ -44739,7 +45474,7 @@ Mint a short-lived ticket for POST /api/notifications/email-assets.
 
 Delete an email asset. Templates / endpoints still referencing the assetId will fail to send; audit before deleting.
 
-**Permission**: notifications / delete
+**Permission**: tenant-wide notifications:delete
 
 #### Params
 
@@ -44775,7 +45510,7 @@ Delete an email asset. Templates / endpoints still referencing the assetId will 
 
 Return metadata for a single email asset by id.
 
-**Permission**: notifications / read
+**Permission**: tenant-wide notifications:read
 
 #### Params
 
@@ -44956,7 +45691,7 @@ Save a named email template (subject/html/text). Any email_smtp endpoint can ref
 
 Delete a saved email template by id.
 
-**Permission**: notifications / delete
+**Permission**: tenant-wide notifications:delete
 
 #### Params
 
@@ -44992,7 +45727,7 @@ Delete a saved email template by id.
 
 Return one saved email template.
 
-**Permission**: notifications / read
+**Permission**: tenant-wide notifications:read
 
 #### Params
 
@@ -45130,7 +45865,7 @@ List saved email templates for this organization.
 
 Patch a saved email template. Pass null for any body field to clear it.
 
-**Permission**: notifications / update
+**Permission**: tenant-wide notifications:update
 
 #### Params
 
@@ -45204,7 +45939,7 @@ Patch a saved email template. Pass null for any body field to clear it.
 
 Fetch one delivery job with its attempt history (newest first).
 
-**Permission**: notifications / read
+**Permission**: tenant-wide notifications:read
 
 #### Params
 
@@ -45280,7 +46015,7 @@ Fetch one delivery job with its attempt history (newest first).
 
 List delivery jobs. Filter by channel, state, provider, alert, and time window.
 
-**Permission**: notifications / read
+**Permission**: tenant-wide notifications:read
 
 #### Params
 
@@ -45350,7 +46085,7 @@ List delivery jobs. Filter by channel, state, provider, alert, and time window.
 
 Re-enqueue a terminally-failed delivery job. Rejected unless state=failed/dead_letter and the backing alert still exists.
 
-**Permission**: notifications / update
+**Permission**: tenant-wide notifications:update
 
 #### Params
 
@@ -45854,7 +46589,7 @@ Begin in-app OAuth2 consent for an email_smtp endpoint. Returns an authUrl the U
 
 Delete one organization-scoped on-call schedule.
 
-**Permission**: notifications / delete
+**Permission**: tenant-wide notifications:delete
 
 #### Params
 
@@ -45890,7 +46625,7 @@ Delete one organization-scoped on-call schedule.
 
 List on-call schedules for the caller organization.
 
-**Permission**: notifications / read
+**Permission**: tenant-wide notifications:read
 
 #### Params
 
@@ -45951,7 +46686,7 @@ List on-call schedules for the caller organization.
 
 Resolve the active on-call users for one schedule at a specific time.
 
-**Permission**: notifications / read
+**Permission**: tenant-wide notifications:read
 
 #### Params
 
@@ -45994,7 +46729,7 @@ Resolve the active on-call users for one schedule at a specific time.
 
 Create or update one organization-scoped on-call schedule.
 
-**Permission**: notifications / update
+**Permission**: tenant-wide notifications:update
 
 #### Params
 
@@ -46407,7 +47142,7 @@ Dry-run routing policies against alert labels, severity, and optional resource.
 
 List notification routing policies for the caller org.
 
-**Permission**: notifications / read
+**Permission**: notifications:read; a scoped grant lists only policies whose selectors fall inside its reach
 
 #### Params
 
@@ -46730,7 +47465,7 @@ Create a message template (per-channel bodies + required fallback text). Slack/T
 
 Delete a message template. Blocked while any rule or endpoint still references it.
 
-**Permission**: notifications / delete
+**Permission**: tenant-wide notifications:delete
 
 #### Params
 
@@ -46766,7 +47501,7 @@ Delete a message template. Blocked while any rule or endpoint still references i
 
 Fetch one message template by id.
 
-**Permission**: notifications / read
+**Permission**: tenant-wide notifications:read
 
 #### Params
 
@@ -46884,7 +47619,7 @@ List reusable multi-channel message templates in the caller organization. A rule
 
 Update a message template.
 
-**Permission**: notifications / update
+**Permission**: tenant-wide notifications:update
 
 #### Params
 
@@ -47017,6 +47752,8 @@ Update a message template.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -47223,6 +47960,8 @@ notification_policy.SetPolicy — toggle "notify user on password change".
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -47445,6 +48184,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -50498,12 +51239,104 @@ Create or replace one refrigeration peer-energy policy with explicit source grou
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
 
 <a id="organization-namespace"></a>
 ## `organization` namespace
+
+<a id="organization-assigndeletionowner"></a>
+### `organization.AssignDeletionOwner`
+
+Explicitly assign the initial organization owner to a current human member.
+
+**Permission**: freshly verified platform administrator; initial explicit assignment only
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `userId` | `string` | yes |  | minLength 1, maxLength 120 |
+
+**Params example:**
+
+```json
+{
+  "userId": "string"
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `ownerUserId` | `string` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "ownerUserId": "string"
+}
+```
+
+<a id="organization-canceldeletionrequest"></a>
+### `organization.CancelDeletionRequest`
+
+Cancel legacy manual pending intent only. Automatic irreversible deletion cannot be cancelled.
+
+**Permission**: designated human owner with current tenant-wide settings grant; legacy manual requests only
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `requestId` | `string` | yes |  |  |
+
+**Params example:**
+
+```json
+{
+  "requestId": "11111111-1111-4111-8111-111111111111"
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `id` | `string` | yes |  |  |
+| `organizationId` | `string` | yes |  |  |
+| `kind` | `enum("organization_deletion")` | yes |  |  |
+| `scopeVersion` | `enum(1 \| 2)` | yes |  |  |
+| `state` | `enum("pending" \| "cancelled" \| "deleting" \| "awaiting_handlers" \| "active_data_deleted")` | yes |  |  |
+| `stage` | `enum("pending_sql" \| "sql_core_deleted" \| "active_data_deleted")` | no |  |  |
+| `backupDisposition` | `enum("pending_policy")` | no |  |  |
+| `failureCode` | `string \| null` | no |  |  |
+| `waitingFor` | `enum("journal" \| "writers" \| "archives" \| "provider" \| "redis" \| null)` | no |  |  |
+| `requestedBy` | `string` | yes |  |  |
+| `requestedAt` | `string` | yes |  |  |
+| `cancelledBy` | `string \| null` | yes |  |  |
+| `cancelledAt` | `string \| null` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "id": "11111111-1111-4111-8111-111111111111",
+  "organizationId": "string",
+  "kind": "organization_deletion",
+  "scopeVersion": 1,
+  "state": "pending",
+  "requestedBy": "string",
+  "requestedAt": "1970-01-01T00:00:00.000Z",
+  "cancelledBy": "string",
+  "cancelledAt": "1970-01-01T00:00:00.000Z"
+}
+```
 
 <a id="organization-describe"></a>
 ### `organization.Describe`
@@ -50576,6 +51409,75 @@ Return the caller organization's default timezone + locale.
 }
 ```
 
+<a id="organization-getdeletioneligibility"></a>
+### `organization.GetDeletionEligibility`
+
+Read designated owner eligibility and closure readiness without requesting deletion.
+
+**Permission**: organizations / update
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+
+**Params example:**
+
+```json
+{}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `eligible` | `boolean` | yes |  |  |
+| `reason` | `string` | yes |  |  |
+| `ownerUserId` | `string \| null` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "eligible": false,
+  "reason": "string",
+  "ownerUserId": "string"
+}
+```
+
+<a id="organization-getexport"></a>
+### `organization.GetExport`
+
+Read the requested export or the latest export owned by the current caller.
+
+**Permission**: current original requester only
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `exportId` | `string` | no |  |  |
+
+**Params example:**
+
+```json
+{}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `job` | `object \| null` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "job": null
+}
+```
+
 <a id="organization-getprofile"></a>
 ### `organization.GetProfile`
 
@@ -50601,6 +51503,7 @@ Return the caller's organization profile.
 | `id` | `string` | yes |  |  |
 | `name` | `string \| null` | yes |  |  |
 | `displayName` | `string \| null` | yes |  |  |
+| `countryCode` | `string \| null` | yes |  |  |
 | `timezoneDefault` | `string` | yes |  | minLength 1 |
 | `localeDefault` | `string` | yes |  | minLength 1 |
 | `currencyDefault` | `string \| null` | yes |  |  |
@@ -50616,6 +51519,7 @@ Return the caller's organization profile.
   "id": "string",
   "name": "string",
   "displayName": "string",
+  "countryCode": "BG",
   "timezoneDefault": "string",
   "localeDefault": "string",
   "currencyDefault": "string",
@@ -50733,6 +51637,171 @@ Single source of truth for frontend form construction — location kinds, group 
 }
 ```
 
+<a id="organization-listdeletionrequests"></a>
+### `organization.ListDeletionRequests`
+
+List automatic operations and legacy manual requests in the caller organization, newest first. SQL-stage completion is not full erasure. Cursor is the last returned ID; default limit 20, maximum 100.
+
+**Permission**: designated human owner with current tenant-wide settings grant; no PAT/service/system callers
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `limit` | `integer` | no |  | min 1, max 100 |
+| `cursor` | `string` | no |  |  |
+
+**Params example:**
+
+```json
+{}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `requests` | `array<object>` | yes |  | maxItems 100 |
+| `requests[].id` | `string` | yes |  |  |
+| `requests[].organizationId` | `string` | yes |  |  |
+| `requests[].kind` | `enum("organization_deletion")` | yes |  |  |
+| `requests[].scopeVersion` | `enum(1 \| 2)` | yes |  |  |
+| `requests[].state` | `enum("pending" \| "cancelled" \| "deleting" \| "awaiting_handlers" \| "active_data_deleted")` | yes |  |  |
+| `requests[].stage` | `enum("pending_sql" \| "sql_core_deleted" \| "active_data_deleted")` | no |  |  |
+| `requests[].backupDisposition` | `enum("pending_policy")` | no |  |  |
+| `requests[].failureCode` | `string \| null` | no |  |  |
+| `requests[].waitingFor` | `enum("journal" \| "writers" \| "archives" \| "provider" \| "redis" \| null)` | no |  |  |
+| `requests[].requestedBy` | `string` | yes |  |  |
+| `requests[].requestedAt` | `string` | yes |  |  |
+| `requests[].cancelledBy` | `string \| null` | yes |  |  |
+| `requests[].cancelledAt` | `string \| null` | yes |  |  |
+| `nextCursor` | `string \| null` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "requests": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "organizationId": "string",
+      "kind": "organization_deletion",
+      "scopeVersion": 1,
+      "state": "pending",
+      "requestedBy": "string",
+      "requestedAt": "1970-01-01T00:00:00.000Z",
+      "cancelledBy": "string",
+      "cancelledAt": "1970-01-01T00:00:00.000Z"
+    }
+  ],
+  "nextCursor": "11111111-1111-4111-8111-111111111111"
+}
+```
+
+<a id="organization-requestdeletion"></a>
+### `organization.RequestDeletion`
+
+Confirm irreversible automatic deletion using the exact current organization name. Requires a designated owner with current tenant-wide authority. Admission fails closed until all activation integrations are verified. SQL-stage acknowledgment is not full erasure.
+
+**Permission**: designated human owner with current tenant-wide settings grant; activation gated; no PAT/service/system callers
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `idempotencyKey` | `string` | yes |  | minLength 8, maxLength 128 |
+| `confirmation` | `enum("DELETE_ORGANIZATION_IRREVERSIBLY")` | yes |  |  |
+| `organizationName` | `string` | yes |  | minLength 1, maxLength 300 |
+| `scopeVersion` | `enum(2)` | yes |  |  |
+
+**Params example:**
+
+```json
+{
+  "idempotencyKey": "deletion-request-example",
+  "confirmation": "DELETE_ORGANIZATION_IRREVERSIBLY",
+  "organizationName": "string",
+  "scopeVersion": 2
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `id` | `string` | yes |  |  |
+| `organizationId` | `string` | yes |  |  |
+| `kind` | `enum("organization_deletion")` | yes |  |  |
+| `scopeVersion` | `enum(1 \| 2)` | yes |  |  |
+| `state` | `enum("pending" \| "cancelled" \| "deleting" \| "awaiting_handlers" \| "active_data_deleted")` | yes |  |  |
+| `stage` | `enum("pending_sql" \| "sql_core_deleted" \| "active_data_deleted")` | no |  |  |
+| `backupDisposition` | `enum("pending_policy")` | no |  |  |
+| `failureCode` | `string \| null` | no |  |  |
+| `waitingFor` | `enum("journal" \| "writers" \| "archives" \| "provider" \| "redis" \| null)` | no |  |  |
+| `requestedBy` | `string` | yes |  |  |
+| `requestedAt` | `string` | yes |  |  |
+| `cancelledBy` | `string \| null` | yes |  |  |
+| `cancelledAt` | `string \| null` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "id": "11111111-1111-4111-8111-111111111111",
+  "organizationId": "string",
+  "kind": "organization_deletion",
+  "scopeVersion": 1,
+  "state": "pending",
+  "requestedBy": "string",
+  "requestedAt": "1970-01-01T00:00:00.000Z",
+  "cancelledBy": "string",
+  "cancelledAt": "1970-01-01T00:00:00.000Z"
+}
+```
+
+<a id="organization-requestexport"></a>
+### `organization.RequestExport`
+
+Prepare an organization ZIP in the background. Only the requester can download it; prepared copies expire after seven days.
+
+**Permission**: current human tenant settings manager
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `idempotencyKey` | `string` | yes |  | minLength 8, maxLength 128 |
+
+**Params example:**
+
+```json
+{
+  "idempotencyKey": "export-request-example"
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `id` | `string` | yes |  |  |
+| `state` | `enum("queued" \| "preparing" \| "ready" \| "failed" \| "expired" \| "revoked")` | yes |  |  |
+| `requestedAt` | `string` | yes |  |  |
+| `expiresAt` | `string \| null` | yes |  |  |
+| `failureCode` | `string \| null` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "id": "string",
+  "state": "queued",
+  "requestedAt": "1970-01-01T00:00:00.000Z",
+  "expiresAt": "1970-01-01T00:00:00.000Z",
+  "failureCode": "string"
+}
+```
+
 <a id="organization-setprofile"></a>
 ### `organization.SetProfile`
 
@@ -50746,6 +51815,7 @@ Partial-update the caller organization profile. Null field = clear.
 |-------|------|----------|---------|-------------|
 | `patch` | `object` | yes |  |  |
 | `patch.displayName` | `string \| null` | no |  | maxLength 300 |
+| `patch.countryCode` | `string \| null` | no |  |  |
 | `patch.timezoneDefault` | `string \| null` | no |  | maxLength 120 |
 | `patch.localeDefault` | `string \| null` | no |  | maxLength 32 |
 | `patch.currencyDefault` | `string \| null` | no |  |  |
@@ -50769,6 +51839,7 @@ Partial-update the caller organization profile. Null field = clear.
 | `id` | `string` | yes |  |  |
 | `name` | `string \| null` | yes |  |  |
 | `displayName` | `string \| null` | yes |  |  |
+| `countryCode` | `string \| null` | yes |  |  |
 | `timezoneDefault` | `string` | yes |  | minLength 1 |
 | `localeDefault` | `string` | yes |  | minLength 1 |
 | `currencyDefault` | `string \| null` | yes |  |  |
@@ -50784,6 +51855,7 @@ Partial-update the caller organization profile. Null field = clear.
   "id": "string",
   "name": "string",
   "displayName": "string",
+  "countryCode": "BG",
   "timezoneDefault": "string",
   "localeDefault": "string",
   "currencyDefault": "string",
@@ -50791,6 +51863,41 @@ Partial-update the caller organization profile. Null field = clear.
   "brandInitials": "string",
   "brandColor": "string",
   "metadata": {}
+}
+```
+
+<a id="organization-transferdeletionowner"></a>
+### `organization.TransferDeletionOwner`
+
+Transfer organization ownership to another current human member.
+
+**Permission**: current designated human owner
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `userId` | `string` | yes |  | minLength 1, maxLength 120 |
+
+**Params example:**
+
+```json
+{
+  "userId": "string"
+}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `ownerUserId` | `string` | yes |  |  |
+
+**Response example:**
+
+```json
+{
+  "ownerUserId": "string"
 }
 ```
 
@@ -50860,6 +51967,8 @@ Partial-update the caller organization profile. Null field = clear.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -51155,6 +52264,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -51243,90 +52354,6 @@ permission.GetIdentityPolicies — read Zitadel identity (login/lockout/password
 }
 ```
 
-<a id="permission-getroles"></a>
-### `permission.GetRoles`
-
-permission.GetRoles — return Zitadel built-in role keys held by a user.
-
-**Permission**: admin-only
-
-#### Params
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `userId` | `string` | yes |  | minLength 1 |
-
-**Params example:**
-
-```json
-{
-  "userId": "string"
-}
-```
-
-#### Response
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `userId` | `string` | yes |  | minLength 1 |
-| `roleKeys` | `array<enum("admin" \| "manager" \| "editor" \| "installer" \| "operator" \| "automation_admin" \| "auditor" \| "viewer")>` | yes |  |  |
-
-**Response example:**
-
-```json
-{
-  "userId": "string",
-  "roleKeys": [
-    "admin"
-  ]
-}
-```
-
-<a id="permission-grantroles"></a>
-### `permission.GrantRoles`
-
-permission.GrantRoles — grant one or more Zitadel built-in roles to a user.
-
-**Permission**: admin-only
-
-#### Params
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `userId` | `string` | yes |  | minLength 1 |
-| `roles` | `array<enum("admin" \| "manager" \| "editor" \| "installer" \| "operator" \| "automation_admin" \| "auditor" \| "viewer")>` | yes |  | minItems 1 |
-
-**Params example:**
-
-```json
-{
-  "userId": "string",
-  "roles": [
-    "admin"
-  ]
-}
-```
-
-#### Response
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `success` | `boolean` | yes |  |  |
-| `userId` | `string` | yes |  | minLength 1 |
-| `roles` | `array<enum("admin" \| "manager" \| "editor" \| "installer" \| "operator" \| "automation_admin" \| "auditor" \| "viewer")>` | yes |  |  |
-
-**Response example:**
-
-```json
-{
-  "success": false,
-  "userId": "string",
-  "roles": [
-    "admin"
-  ]
-}
-```
-
 <a id="permission-listadministrators"></a>
 ### `permission.ListAdministrators`
 
@@ -51377,51 +52404,6 @@ permission.ListAdministrators — list users with administrator role on the reso
   "limit": 0,
   "offset": 0,
   "has_more": false
-}
-```
-
-<a id="permission-revokeroles"></a>
-### `permission.RevokeRoles`
-
-permission.RevokeRoles — remove one or more Zitadel built-in roles from a user. Deletes the project authorization entirely when no roles remain.
-
-**Permission**: admin-only
-
-#### Params
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `userId` | `string` | yes |  | minLength 1 |
-| `roles` | `array<enum("admin" \| "manager" \| "editor" \| "installer" \| "operator" \| "automation_admin" \| "auditor" \| "viewer")>` | yes |  | minItems 1 |
-
-**Params example:**
-
-```json
-{
-  "userId": "string",
-  "roles": [
-    "admin"
-  ]
-}
-```
-
-#### Response
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `success` | `boolean` | yes |  |  |
-| `userId` | `string` | yes |  | minLength 1 |
-| `roles` | `array<enum("admin" \| "manager" \| "editor" \| "installer" \| "operator" \| "automation_admin" \| "auditor" \| "viewer")>` | yes |  |  |
-
-**Response example:**
-
-```json
-{
-  "success": false,
-  "userId": "string",
-  "roles": [
-    "admin"
-  ]
 }
 ```
 
@@ -51491,6 +52473,8 @@ permission.RevokeRoles — remove one or more Zitadel built-in roles from a user
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -51574,6 +52558,7 @@ Create a custom persona.
 | `statements[].condition.time.window.start` | `string` | yes |  | minLength 1, maxLength 32 |
 | `statements[].condition.time.window.end` | `string` | yes |  | minLength 1, maxLength 32 |
 | `scope_types` | `array<enum("tenant" \| "action" \| "dashboard" \| "device" \| "device_group" \| "location" \| "tag" \| "waiting_room" \| "configuration" \| "plugin" \| "report" \| "organization" \| "alert" \| "notification" \| "integration" \| "automation")>` | yes |  |  |
+| `tenant_wide_grant_needs_reason` | `boolean` | yes |  |  |
 | `version` | `integer` | yes |  |  |
 | `created_at` | `string` | yes |  |  |
 | `updated_at` | `string` | yes |  |  |
@@ -51602,6 +52587,7 @@ Create a custom persona.
   "scope_types": [
     "tenant"
   ],
+  "tenant_wide_grant_needs_reason": false,
   "version": 0,
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z"
@@ -51712,6 +52698,7 @@ Fetch a persona by id.
 | `statements[].condition.time.window.start` | `string` | yes |  | minLength 1, maxLength 32 |
 | `statements[].condition.time.window.end` | `string` | yes |  | minLength 1, maxLength 32 |
 | `scope_types` | `array<enum("tenant" \| "action" \| "dashboard" \| "device" \| "device_group" \| "location" \| "tag" \| "waiting_room" \| "configuration" \| "plugin" \| "report" \| "organization" \| "alert" \| "notification" \| "integration" \| "automation")>` | yes |  |  |
+| `tenant_wide_grant_needs_reason` | `boolean` | yes |  |  |
 | `version` | `integer` | yes |  |  |
 | `created_at` | `string` | yes |  |  |
 | `updated_at` | `string` | yes |  |  |
@@ -51740,6 +52727,7 @@ Fetch a persona by id.
   "scope_types": [
     "tenant"
   ],
+  "tenant_wide_grant_needs_reason": false,
   "version": 0,
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z"
@@ -51792,6 +52780,7 @@ List personas (system + custom).
 | `items[].statements[].condition.time.window.start` | `string` | yes |  | minLength 1, maxLength 32 |
 | `items[].statements[].condition.time.window.end` | `string` | yes |  | minLength 1, maxLength 32 |
 | `items[].scope_types` | `array<enum("tenant" \| "action" \| "dashboard" \| "device" \| "device_group" \| "location" \| "tag" \| "waiting_room" \| "configuration" \| "plugin" \| "report" \| "organization" \| "alert" \| "notification" \| "integration" \| "automation")>` | yes |  |  |
+| `items[].tenant_wide_grant_needs_reason` | `boolean` | yes |  |  |
 | `items[].version` | `integer` | yes |  |  |
 | `items[].created_at` | `string` | yes |  |  |
 | `items[].updated_at` | `string` | yes |  |  |
@@ -51826,6 +52815,7 @@ List personas (system + custom).
       "scope_types": [
         "tenant"
       ],
+      "tenant_wide_grant_needs_reason": false,
       "version": 0,
       "created_at": "1970-01-01T00:00:00.000Z",
       "updated_at": "1970-01-01T00:00:00.000Z"
@@ -51902,6 +52892,7 @@ Update a custom persona.
 | `statements[].condition.time.window.start` | `string` | yes |  | minLength 1, maxLength 32 |
 | `statements[].condition.time.window.end` | `string` | yes |  | minLength 1, maxLength 32 |
 | `scope_types` | `array<enum("tenant" \| "action" \| "dashboard" \| "device" \| "device_group" \| "location" \| "tag" \| "waiting_room" \| "configuration" \| "plugin" \| "report" \| "organization" \| "alert" \| "notification" \| "integration" \| "automation")>` | yes |  |  |
+| `tenant_wide_grant_needs_reason` | `boolean` | yes |  |  |
 | `version` | `integer` | yes |  |  |
 | `created_at` | `string` | yes |  |  |
 | `updated_at` | `string` | yes |  |  |
@@ -51930,6 +52921,7 @@ Update a custom persona.
   "scope_types": [
     "tenant"
   ],
+  "tenant_wide_grant_needs_reason": false,
   "version": 0,
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z"
@@ -52002,6 +52994,8 @@ Update a custom persona.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -52199,6 +53193,8 @@ Pill.SetConfig (not publicly documented).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -52392,6 +53388,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -52610,6 +53608,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -52841,6 +53841,8 @@ PM1.SetConfig — name / reverse / alarms.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -53195,6 +54197,8 @@ provider-support-only partial update of one groupType row. null clears (falls th
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -53542,6 +54546,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -53745,6 +54751,8 @@ PresenceZone.SetConfig — name / enable / color / area (zone polygon).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -53957,6 +54965,8 @@ Privacy.SetPolicy — ToS / privacy / support / help links.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -54141,6 +55151,7 @@ Fetch a report started by Report.Generate. Owner-checked: a caller only sees the
 | `expiresAt` | `string \| null` | no |  |  |
 | `bytes` | `integer \| null` | no |  |  |
 | `error` | `string \| null` | no |  |  |
+| `errorCode` | `integer \| null` | no |  |  |
 
 **Response example:**
 
@@ -54297,6 +55308,8 @@ Suggest the single best hour-to-hour load shift for the given device scope + win
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -54682,6 +55695,8 @@ Patch a report template (name/description/params/sections).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -54848,6 +55863,8 @@ Restrictions.Set — disallow public org registration / cap allowed UI languages
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -55151,6 +56168,8 @@ RGB.Toggle.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -55456,6 +56475,8 @@ RGBCCT.Toggle.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -55760,6 +56781,8 @@ RGBW.Toggle.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -56090,6 +57113,8 @@ Partial-update an existing schedule job by id.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -56576,6 +57601,8 @@ Replace an owned automation with revision protection.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -57022,6 +58049,8 @@ Script.Stop — halt execution. Returns {was_running}.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -57348,6 +58377,8 @@ Upload or delete the device user CA via Shelly.PutUserCA.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -57395,7 +58426,7 @@ Return the sensor namespace contract (methods, schemas, permissions, errors).
 <a id="sensor-events"></a>
 ### `sensor.Events`
 
-Discrete event history from device_sensor.events (append-only: binary sensors record on state change, buttons record every push). devices is a required shellyID allowlist — no group/location/tag/fleet scope yet. kind narrows to one event kind; omit for all kinds. Paged newest-first by limit (default 5000, max 20000) + offset; unlike Energy.Query an omitted limit still pages at the default. total is a lower bound — has_more is authoritative.
+Discrete event history from device_sensor.events (append-only: binary sensors record on state change, buttons record every push). Flood and Smoke reconnect readings also appear, marked observation=reconnect; their timestamp is when the state was observed. devices is a required shellyID allowlist — no group/location/tag/fleet scope yet. kind narrows to one event kind; omit for all kinds. Paged newest-first by limit (default 5000, max 20000) + offset; unlike Energy.Query an omitted limit still pages at the default. total is a lower bound — has_more is authoritative.
 
 **Permission**: devices:read per requested device — same devices-allowlist model as Energy.Query
 
@@ -57434,6 +58465,7 @@ Discrete event history from device_sensor.events (append-only: binary sensors re
 | `items[].kind` | `string` | yes |  |  |
 | `items[].channel` | `number \| null` | yes |  |  |
 | `items[].state` | `number` | yes |  |  |
+| `items[].observation` | `enum("reconnect")` | no |  | Alarm state observed at reconnect; ts is the observation time, not the time the alarm changed. |
 | `items[].roleKey` | `string` | no |  |  |
 | `total` | `number` | yes |  | Lower bound on total rows (offset + returned + 1 when more exist) — has_more is authoritative. |
 | `limit` | `number` | yes |  |  |
@@ -57482,7 +58514,7 @@ Numeric sensor history from device_sensor.numeric_15min (the forever 15-minute r
 | `scope.locationId` | `integer` | no |  | min 1 |
 | `scope.tagId` | `integer` | no |  | min 1 |
 | `devices` | `array<string>` | no |  | shellyID allowlist — mutually exclusive with scope — maxItems 500 |
-| `bucket` | `enum("1 minute" \| "5 minutes" \| "15 minutes" \| "30 minutes" \| "1 hour" \| "6 hours" \| "12 hours" \| "1 day" \| "1 week" \| "1 month")` | no |  | Bucket interval — defaults to 1 hour |
+| `bucket` | `enum("15 minutes" \| "30 minutes" \| "1 hour" \| "6 hours" \| "12 hours" \| "1 day" \| "1 week" \| "1 month")` | no |  | Bucket interval, 15 minutes or coarser (sensor rows are stored in 15-minute steps) — defaults to 1 hour |
 | `limit` | `integer` | no |  | Page size. Omit to return the full set (up to the server row ceiling); set to paginate. — min 1, max 50000 |
 | `offset` | `integer` | no |  | min 0 |
 
@@ -57621,6 +58653,8 @@ Numeric sensor history from device_sensor.numeric_15min (the forever 15-minute r
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -57797,6 +58831,8 @@ Serial.SetConfig — port mode + serial params + Modbus RTU server config.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -58128,6 +59164,8 @@ Remove one link, all links for one target, or all links for a source.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -58429,6 +59467,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -58985,6 +60025,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -59113,7 +60155,7 @@ Type: `object`
 <a id="smoke-setconfig"></a>
 ### `smoke.SetConfig`
 
-Smoke.SetConfig — alarm config (mute, thresholds, name).
+Smoke.SetConfig updates the sensor name. Use Smoke.Mute to silence the alarm.
 
 **Permission**: devices / update
 
@@ -59215,6 +60257,8 @@ Smoke.SetConfig — alarm config (mute, thresholds, name).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -59388,6 +60432,7 @@ Delete a value by key.
 |-------|------|----------|---------|-------------|
 | `registry` | `string` | no |  | minLength 1 |
 | `key` | `string` | yes |  | minLength 1 |
+| `expectedValue` | `any` | no |  | For configs only: reject a write if the stored profile differs from this reviewed snapshot. null requires a new key. |
 
 **Params example:**
 
@@ -59425,6 +60470,7 @@ Upsert a value under a registry key.
 | `registry` | `string` | no |  | minLength 1 |
 | `key` | `string` | yes |  | minLength 1 |
 | `value` | `any` | yes |  |  |
+| `expectedValue` | `any` | no |  | For configs only: reject a write if the stored profile differs from this reviewed snapshot. null requires a new key. |
 
 **Params example:**
 
@@ -59515,6 +60561,8 @@ Upsert a value under a registry key.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -59770,6 +60818,8 @@ Switch.Toggle.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -60162,6 +61212,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -60261,7 +61313,7 @@ Return backend-owned runtime facts for frontend startup.
 
 Return whether diagnostic DB writes are disabled.
 
-**Permission**: authenticated
+**Permission**: operator-only
 
 #### Params
 
@@ -60364,12 +61416,115 @@ Return aggregate runtime contract discovery across public namespaces.
 }
 ```
 
+<a id="system-getbrowserresources"></a>
+### `system.GetBrowserResources`
+
+Read latest browser resource reports for live connections in the caller organization on this process. Reports are diagnostic claims, not authorization or fleet-wide history.
+
+**Permission**: tenant-admin
+
+#### Params
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `limit` | `integer` | no |  | min 1, max 100 |
+
+**Params example:**
+
+```json
+{}
+```
+
+#### Response
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `enabled` | `boolean` | yes |  |  |
+| `collectedAt` | `number` | yes |  | min 0, max 9007199254740991 |
+| `total` | `integer` | yes |  | min 0, max 9007199254740991 |
+| `truncated` | `boolean` | yes |  |  |
+| `reports` | `array<object>` | yes |  | maxItems 100 |
+| `reports[].connectionId` | `string` | yes |  |  |
+| `reports[].receivedAt` | `number` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot` | `object` | yes |  |  |
+| `reports[].snapshot.ui` | `string` | yes |  | maxLength 73 |
+| `reports[].snapshot.enabled` | `boolean` | yes |  |  |
+| `reports[].snapshot.startedAt` | `number \| null` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.sampledAt` | `number` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.availability` | `object` | yes |  |  |
+| `reports[].snapshot.availability.resource` | `enum("off" \| "active" \| "unsupported" \| "failed")` | yes |  |  |
+| `reports[].snapshot.availability.longtask` | `enum("off" \| "active" \| "unsupported" \| "failed")` | yes |  |  |
+| `reports[].snapshot.availability.event` | `enum("off" \| "active" \| "unsupported" \| "failed")` | yes |  |  |
+| `reports[].snapshot.memory` | `object` | yes |  |  |
+| `reports[].snapshot.memory.status` | `enum("unsupported" \| "idle" \| "pending" \| "measured" \| "failed")` | yes |  |  |
+| `reports[].snapshot.memory.bytes` | `number` | no |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.memory.measuredAt` | `number` | no |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages` | `array<object>` | yes |  | maxItems 30 |
+| `reports[].snapshot.pages[].page` | `enum("overview" \| "devices" \| "organize" \| "dash" \| "settings" \| "alerts" \| "energy" \| "reports" \| "operations" \| "map" \| "billing" \| "parking" \| "bookings" \| "login" \| "other")` | yes |  |  |
+| `reports[].snapshot.pages[].visibility` | `enum("visible" \| "hidden")` | yes |  |  |
+| `reports[].snapshot.pages[].observedMs` | `number` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].resources` | `integer` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].transferBytes` | `number` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].zeroTransferResources` | `integer` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].longTasks` | `integer` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].longTaskMs` | `number` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].slowEvents` | `integer` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].slowEventMaxMs` | `number` | yes |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].navigations` | `integer` | no |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].navigationMaxMs` | `number` | no |  | min 0, max 9007199254740991 |
+| `reports[].snapshot.pages[].navigationP75Ms` | `number` | no |  | min 0, max 9007199254740991 |
+
+**Response example:**
+
+```json
+{
+  "enabled": false,
+  "collectedAt": 0,
+  "total": 0,
+  "truncated": false,
+  "reports": [
+    {
+      "connectionId": "string",
+      "receivedAt": 0,
+      "snapshot": {
+        "ui": "string",
+        "enabled": false,
+        "startedAt": 0,
+        "sampledAt": 0,
+        "availability": {
+          "resource": "off",
+          "longtask": "off",
+          "event": "off"
+        },
+        "memory": {
+          "status": "unsupported"
+        },
+        "pages": [
+          {
+            "page": "overview",
+            "visibility": "visible",
+            "observedMs": 0,
+            "resources": 0,
+            "transferBytes": 0,
+            "zeroTransferResources": 0,
+            "longTasks": 0,
+            "longTaskMs": 0,
+            "slowEvents": 0,
+            "slowEventMaxMs": 0
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
 <a id="system-getconnectioninspector"></a>
 ### `system.GetConnectionInspector`
 
 Return recent events and metadata for a single WebSocket connection.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -60425,7 +61580,7 @@ Return recent events and metadata for a single WebSocket connection.
 
 Return per-module stats samples within the requested time window.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -60468,7 +61623,7 @@ Return per-module stats samples within the requested time window.
 
 Return slow device builds (probe + compose) with their per-stage breakdown in the requested window.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -60522,7 +61677,7 @@ Return slow device builds (probe + compose) with their per-stage breakdown in th
 
 Return browser WS clients that hit send backpressure (paused or dropped) in the requested window.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -60567,7 +61722,7 @@ Return browser WS clients that hit send backpressure (paused or dropped) in the 
 
 Return slow device commands (FM→device RPCs) with method and round-trip ms in the requested window.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -60614,7 +61769,7 @@ Return slow device commands (FM→device RPCs) with method and round-trip ms in 
 
 Return slow RPC calls (above P95 + 100ms) in the requested time window.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -60665,7 +61820,7 @@ Return slow RPC calls (above P95 + 100ms) in the requested time window.
 
 Return the auto-derived module topology for the monitoring diagram.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -60838,7 +61993,7 @@ Return the auto-derived module topology for the monitoring diagram.
 
 Return notable edge throughput + node status changes over the requested window.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -60955,7 +62110,7 @@ Compatibility runtime variables for clients that have not moved to System.Bootst
 
 Return the current in-memory debug report.
 
-**Permission**: authenticated
+**Permission**: operator-only
 
 #### Params
 
@@ -61031,7 +62186,7 @@ Return the current in-memory debug report.
 
 Return rich instance health and authz runtime status.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -61072,12 +62227,14 @@ Return rich instance health and authz runtime status.
 
 Return recent in-memory runtime metric history.
 
-**Permission**: authenticated
+**Permission**: operator-only
 
 #### Params
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
+| `range` | `enum("15m" \| "1h" \| "24h")` | no |  |  |
+| `points` | `integer` | no |  | min 10, max 1440 |
 
 **Params example:**
 
@@ -61111,7 +62268,7 @@ Return recent in-memory runtime metric history.
 
 Return Redis stream and ingest overflow health.
 
-**Permission**: authenticated
+**Permission**: operator-only
 
 #### Params
 
@@ -61155,7 +62312,7 @@ Return Redis stream and ingest overflow health.
 
 Return active WebSocket connection summaries.
 
-**Permission**: admin-only
+**Permission**: operator-only
 
 #### Params
 
@@ -61200,7 +62357,7 @@ Return active WebSocket connection summaries.
 
 Return runtime log levels for known categories.
 
-**Permission**: authenticated
+**Permission**: operator-only
 
 #### Params
 
@@ -61337,7 +62494,7 @@ Set runtime observability level.
 <a id="system-submittelemetry"></a>
 ### `system.SubmitTelemetry`
 
-Submit frontend interaction counters for observability.
+Submit frontend counters and an optional latest browser resource snapshot. Browser snapshots require a live authenticated WebSocket; null clears the report.
 
 **Permission**: authenticated
 
@@ -61345,6 +62502,33 @@ Submit frontend interaction counters for observability.
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
+| `browserResources` | `object \| null` | no |  |  |
+| `browserResources.ui` | `string` | yes |  | maxLength 73 |
+| `browserResources.enabled` | `boolean` | yes |  |  |
+| `browserResources.startedAt` | `number \| null` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.sampledAt` | `number` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.availability` | `object` | yes |  |  |
+| `browserResources.availability.resource` | `enum("off" \| "active" \| "unsupported" \| "failed")` | yes |  |  |
+| `browserResources.availability.longtask` | `enum("off" \| "active" \| "unsupported" \| "failed")` | yes |  |  |
+| `browserResources.availability.event` | `enum("off" \| "active" \| "unsupported" \| "failed")` | yes |  |  |
+| `browserResources.memory` | `object` | yes |  |  |
+| `browserResources.memory.status` | `enum("unsupported" \| "idle" \| "pending" \| "measured" \| "failed")` | yes |  |  |
+| `browserResources.memory.bytes` | `number` | no |  | min 0, max 9007199254740991 |
+| `browserResources.memory.measuredAt` | `number` | no |  | min 0, max 9007199254740991 |
+| `browserResources.pages` | `array<object>` | yes |  | maxItems 30 |
+| `browserResources.pages[].page` | `enum("overview" \| "devices" \| "organize" \| "dash" \| "settings" \| "alerts" \| "energy" \| "reports" \| "operations" \| "map" \| "billing" \| "parking" \| "bookings" \| "login" \| "other")` | yes |  |  |
+| `browserResources.pages[].visibility` | `enum("visible" \| "hidden")` | yes |  |  |
+| `browserResources.pages[].observedMs` | `number` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].resources` | `integer` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].transferBytes` | `number` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].zeroTransferResources` | `integer` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].longTasks` | `integer` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].longTaskMs` | `number` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].slowEvents` | `integer` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].slowEventMaxMs` | `number` | yes |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].navigations` | `integer` | no |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].navigationMaxMs` | `number` | no |  | min 0, max 9007199254740991 |
+| `browserResources.pages[].navigationP75Ms` | `number` | no |  | min 0, max 9007199254740991 |
 | `counts` | `object<number>` | no |  |  |
 | `clicks` | `integer` | no |  | min 1 |
 | `wsTelemetry` | `object` | no |  |  |
@@ -61500,6 +62684,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -62109,6 +63295,8 @@ Partial-update a tag. Key is immutable in phase 1.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -62157,8 +63345,8 @@ Create a new tariff in the caller org.
 | `demand.seasons[].endMonthDay` | `string` | yes |  |  |
 | `demand.seasons[].windows` | `array<object>` | yes |  |  |
 | `demand.seasons[].windows[].daysMask` | `integer` | yes |  | min 1, max 127 |
-| `demand.seasons[].windows[].startTime` | `string` | yes |  |  |
-| `demand.seasons[].windows[].endTime` | `string` | yes |  |  |
+| `demand.seasons[].windows[].startTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
+| `demand.seasons[].windows[].endTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
 | `blocks` | `object \| null` | no |  |  |
 | `blocks.unit` | `enum("kWh" \| "m3" \| "l" \| "therm" \| "MMBtu" \| "GJ")` | yes |  |  |
 | `blocks.steps` | `array<object>` | yes |  | minItems 1, maxItems 20 |
@@ -62186,8 +63374,8 @@ Create a new tariff in the caller org.
 | `seasons[].endMonthDay` | `string` | yes |  |  |
 | `seasons[].windows` | `array<object>` | yes |  |  |
 | `seasons[].windows[].daysMask` | `integer` | yes |  | min 1, max 127 |
-| `seasons[].windows[].startTime` | `string` | yes |  |  |
-| `seasons[].windows[].endTime` | `string` | yes |  |  |
+| `seasons[].windows[].startTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
+| `seasons[].windows[].endTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
 | `seasons[].windows[].price` | `number` | yes |  | min 0 |
 | `seasons[].windows[].band` | `enum("peak" \| "shoulder" \| "off_peak")` | no |  |  |
 
@@ -62508,8 +63696,8 @@ Fetch one tariff with nested seasons and windows.
 | `tariff.demand.seasons[].endMonthDay` | `string` | yes |  |  |
 | `tariff.demand.seasons[].windows` | `array<object>` | yes |  |  |
 | `tariff.demand.seasons[].windows[].daysMask` | `integer` | yes |  | min 1, max 127 |
-| `tariff.demand.seasons[].windows[].startTime` | `string` | yes |  |  |
-| `tariff.demand.seasons[].windows[].endTime` | `string` | yes |  |  |
+| `tariff.demand.seasons[].windows[].startTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
+| `tariff.demand.seasons[].windows[].endTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
 | `tariff.blocks` | `object \| null` | no |  |  |
 | `tariff.blocks.unit` | `enum("kWh" \| "m3" \| "l" \| "therm" \| "MMBtu" \| "GJ")` | yes |  |  |
 | `tariff.blocks.steps` | `array<object>` | yes |  | minItems 1, maxItems 20 |
@@ -62537,8 +63725,8 @@ Fetch one tariff with nested seasons and windows.
 | `tariff.seasons[].endMonthDay` | `string` | yes |  |  |
 | `tariff.seasons[].windows` | `array<object>` | yes |  |  |
 | `tariff.seasons[].windows[].daysMask` | `integer` | yes |  | min 1, max 127 |
-| `tariff.seasons[].windows[].startTime` | `string` | yes |  |  |
-| `tariff.seasons[].windows[].endTime` | `string` | yes |  |  |
+| `tariff.seasons[].windows[].startTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
+| `tariff.seasons[].windows[].endTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
 | `tariff.seasons[].windows[].price` | `number` | yes |  | min 0 |
 | `tariff.seasons[].windows[].band` | `enum("peak" \| "shoulder" \| "off_peak")` | no |  |  |
 | `tariff.id` | `integer` | yes |  |  |
@@ -62879,8 +64067,8 @@ Replace a tariff definition including its seasons and windows.
 | `demand.seasons[].endMonthDay` | `string` | yes |  |  |
 | `demand.seasons[].windows` | `array<object>` | yes |  |  |
 | `demand.seasons[].windows[].daysMask` | `integer` | yes |  | min 1, max 127 |
-| `demand.seasons[].windows[].startTime` | `string` | yes |  |  |
-| `demand.seasons[].windows[].endTime` | `string` | yes |  |  |
+| `demand.seasons[].windows[].startTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
+| `demand.seasons[].windows[].endTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
 | `blocks` | `object \| null` | no |  |  |
 | `blocks.unit` | `enum("kWh" \| "m3" \| "l" \| "therm" \| "MMBtu" \| "GJ")` | yes |  |  |
 | `blocks.steps` | `array<object>` | yes |  | minItems 1, maxItems 20 |
@@ -62908,8 +64096,8 @@ Replace a tariff definition including its seasons and windows.
 | `seasons[].endMonthDay` | `string` | yes |  |  |
 | `seasons[].windows` | `array<object>` | yes |  |  |
 | `seasons[].windows[].daysMask` | `integer` | yes |  | min 1, max 127 |
-| `seasons[].windows[].startTime` | `string` | yes |  |  |
-| `seasons[].windows[].endTime` | `string` | yes |  |  |
+| `seasons[].windows[].startTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
+| `seasons[].windows[].endTime` | `string` | yes |  | HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45 |
 | `seasons[].windows[].price` | `number` | yes |  | min 0 |
 | `seasons[].windows[].band` | `enum("peak" \| "shoulder" \| "off_peak")` | no |  |  |
 
@@ -63080,6 +64268,8 @@ Replace the ordered named price-component catalogue for a tariff.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -63283,6 +64473,8 @@ Temperature.SetConfig — name / report_thr_C / offset_C.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -64018,6 +65210,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -64975,6 +66169,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -65305,6 +66501,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -65607,7 +66805,7 @@ Mint an FM-issued scoped PAT. boundaryScope narrows the user effective shape at 
 <a id="user-createserviceuser"></a>
 ### `user.CreateServiceUser`
 
-Create a Zitadel service user. Role is optional; users without a role or FM assignment have no FM access.
+Create a Zitadel service user. Optional role is recorded as an assignment of that persona at whole-organization scope; without an assignment the user has no FM access.
 
 **Permission**: admin-only
 
@@ -65677,7 +66875,7 @@ Create a Zitadel service user. Role is optional; users without a role or FM assi
 <a id="user-createzitadeluser"></a>
 ### `user.CreateZitadelUser`
 
-Provision a Zitadel user with a persona. The persona is required: it resolves to the project role the user needs to sign in, and without that grant the user authenticates but is refused at token issue. The persona is also attached as an FM assignment, which is what the permission resolver reads, and any persona may be narrowed with scope.
+Provision a Zitadel user with a persona. The persona is required and is attached as an FM assignment, the only source of rights; any persona may be narrowed with scope. No Zitadel role is granted.
 
 **Permission**: admin-only
 
@@ -65963,7 +67161,7 @@ Read authentication method types, passkeys and linked identity providers for a t
 <a id="user-geteffectivepermissionsv2"></a>
 ### `user.GetEffectivePermissionsV2`
 
-Return the resolved effective shape from the new authz resolver — built-in roles + group + direct assignments unioned, with provenance.
+Return the resolved effective shape, with provenance. Rights are the user's direct and group assignments; a Zitadel login role carries none.
 
 **Permission**: admin or self
 
@@ -66071,9 +67269,13 @@ Return the caller: identity (user, email, organization, actor kind, scoped-key s
 | `canWrite` | `boolean` | yes |  |  |
 | `isAdmin` | `boolean` | yes |  |  |
 | `isPlatformAdmin` | `boolean` | yes |  |  |
+| `canReadIdentityInstanceSettings` | `boolean` | no |  |  |
+| `canManageIdentityInstanceSettings` | `boolean` | no |  |  |
 | `isViewer` | `boolean` | yes |  |  |
 | `effectiveShape` | `object<any>` | yes |  |  |
 | `uiCapabilities` | `object<any>` | yes |  |  |
+| `canViewServerLogs` | `boolean` | yes |  |  |
+| `canViewServerHealth` | `boolean` | yes |  |  |
 | `userId` | `string \| null` | yes |  |  |
 | `username` | `string \| null` | yes |  |  |
 | `displayName` | `string \| null` | yes |  |  |
@@ -66098,6 +67300,8 @@ Return the caller: identity (user, email, organization, actor kind, scoped-key s
   "isViewer": false,
   "effectiveShape": {},
   "uiCapabilities": {},
+  "canViewServerLogs": false,
+  "canViewServerHealth": false,
   "userId": "string",
   "username": "string",
   "displayName": "string",
@@ -67038,7 +68242,6 @@ Simulate an authz decision for a user via the new resolver. Returns decision + m
 | `action` | `string` | yes |  | minLength 1 |
 | `resourceType` | `string` | yes |  | minLength 1 |
 | `resourceId` | `string \| integer` | no |  |  |
-| `builtInRoles` | `array<string>` | no |  |  |
 
 **Params example:**
 
@@ -67213,6 +68416,8 @@ Report whether Zitadel integration is configured.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -67686,6 +68891,8 @@ Update user group metadata.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -67954,6 +69161,8 @@ Upsert an action variable. Idempotent per (key).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -68887,6 +70096,8 @@ Type: `null`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -69233,6 +70444,8 @@ virtual_meta.Set — upsert decoration for a virtual component.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -72730,6 +73943,8 @@ virtualdevice.Update — update metadata with revision check.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -72964,6 +74179,8 @@ Voltmeter.SetConfig — name / report_thr / range / xvoltage transform.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -73751,6 +74968,8 @@ Reject pending devices by numeric id (polite close — reversible).
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -73935,6 +75154,8 @@ Type: `object<any>`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -74248,6 +75469,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -74602,6 +75825,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -74799,6 +76024,8 @@ WS.SetConfig — device outbound WebSocket client config.
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -74986,6 +76213,8 @@ Type: `object`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 
 
 ---
@@ -75173,4 +76402,6 @@ Type: `object<any>`
 | `HostNotAllowed` | 3406 | host resolves to a reserved address range and cannot be admitted; set FM_DISCOVERY_ALLOW_PRIVATE=true for office-LAN installs |
 | `IngressRejected` | 3500 | Device ingress connection was rejected |
 | `UserAlreadyExists` | 3600 | A user with this email address already exists |
+| `AssignmentPersonaScopeNotAllowed` | 3700 | This persona cannot be assigned on that scope type |
+| `AssignmentLastTenantAdmin` | 3701 | The organization must keep at least one administrator |
 

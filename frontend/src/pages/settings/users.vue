@@ -263,6 +263,7 @@ import {
     ref,
     watch
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
@@ -295,7 +296,6 @@ import apiClient from '@/helpers/axios';
 import {profilePictureFormData} from '@/helpers/profilePictureUpload';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useRpcPermissions} from '@/helpers/rpcPermissions';
-import type {ScopeSelection} from '@/helpers/scopeDimensions';
 import {
     buildPatCreatePlan,
     type McpKeyLevel,
@@ -322,6 +322,8 @@ import {useToastStore} from '@/stores/toast';
 import {useUsersStore, type ZitadelUser } from '@/stores/users';
 import {createUploadTicket} from '@/tools/uploadTickets';
 import {sendRPC} from '@/tools/websocket';
+
+import type {ScopeSelection} from '@/helpers/scopeDimensions';
 import type {RouteTab} from '@/types/page-template';
 
 import '@/styles/device-page.css';
@@ -364,8 +366,8 @@ const humanColumns: DataColumn<ZitadelUser>[] = [
     {key: 'actions', label: '', role: 'action', align: 'right'}
 ];
 
-// A user with no project role authenticates and is then refused a token, so
-// the list names that state instead of rendering a blank cell.
+// The server lists the personas of each user's Fleet assignments; none means
+// the user can sign in but has no rights.
 function accessLabel(user: ZitadelUser): string {
     const roles = user.roles ?? [];
     return roles.length > 0 ? roles.join(', ') : 'No access';

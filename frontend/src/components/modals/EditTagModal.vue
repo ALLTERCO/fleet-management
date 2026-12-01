@@ -276,12 +276,8 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    Tag as ApiTag,
-    TagAssignmentRef,
-    TagSubjectType
-} from '@api/tag';
 import {computed, ref, watch} from 'vue';
+
 import AccentTokenPicker from '@/components/core/AccentTokenPicker.vue';
 import Button from '@/components/core/Button.vue';
 import FilterModal, {
@@ -300,8 +296,15 @@ import {resolveDeviceLogo} from '@/helpers/deviceLogo';
 import {NAME_MAX_LENGTH} from '@/helpers/validation-limits';
 import {useDevicesStore} from '@/stores/devices';
 import {useTagsStore} from '@/stores/tags';
+
 import ConfirmationModal from './ConfirmationModal.vue';
 import Modal from './Modal.vue';
+
+import type {
+    Tag as ApiTag,
+    TagAssignmentRef,
+    TagSubjectType
+} from '@api/tag';
 
 const KEY_PATTERN = /^[a-z0-9][a-z0-9._-]{1,63}$/;
 // Mirrors the backend tag DESCRIPTION_SCHEMA maxLength.

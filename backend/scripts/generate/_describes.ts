@@ -3,8 +3,10 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type {DescribeOutput} from '../../src/rpc/describe';
+
 import {REPO_ROOT} from './_shared.js';
+
+import type {DescribeOutput} from '../../src/platform/rpc/types/describe';
 
 export const TYPES_DIR = path.join(REPO_ROOT, 'backend/src/types/api');
 

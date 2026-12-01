@@ -114,6 +114,8 @@
 
 <script setup lang="ts">
 import {computed, h, ref, watch} from 'vue';
+
+import {useSensorActivationsToday} from '@/composables/useSensorHistory';
 import {
     getBThomeBinaryStateWords,
     getBThomeIcon,
@@ -129,12 +131,13 @@ import {
 } from '@/helpers/deviceReadings';
 import {presentStats} from '@/helpers/powerMetrics';
 import {allowedSizesForEntity} from '@/helpers/widgetCatalog';
-import {useSensorActivationsToday} from '@/composables/useSensorHistory';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
+
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

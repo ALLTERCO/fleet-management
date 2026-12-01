@@ -4,13 +4,14 @@
 // write switch, observability and log levels — sit under `admin`, so a template
 // author can see the boundary rather than discover it by flipping one.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type SystemMethod = Extract<HostMethod, `system.${string}`>;
 

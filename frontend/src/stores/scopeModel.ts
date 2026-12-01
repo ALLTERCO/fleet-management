@@ -1,10 +1,12 @@
 // Backend-owned form vocabulary. Fetched once, cleared on ws teardown.
 
-import type {OrganizationScopeModel} from '@api/organization';
 import {defineStore} from 'pinia';
 import {computed, ref} from 'vue';
+
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import * as ws from '@/tools/websocket';
+
+import type {OrganizationScopeModel} from '@api/organization';
 
 export const useScopeModelStore = defineStore('scopeModel', () => {
     const model = ref<OrganizationScopeModel | null>(null);

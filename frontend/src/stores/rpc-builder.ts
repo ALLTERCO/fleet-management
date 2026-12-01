@@ -1,5 +1,6 @@
 import {defineStore} from 'pinia';
 import {computed, ref} from 'vue';
+
 import default_rpc from '@/data/default_rpc.json';
 
 const ALLOWED_COMPONENT_NAMES = Object.keys(default_rpc);

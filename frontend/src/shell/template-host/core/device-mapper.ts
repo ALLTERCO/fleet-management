@@ -1,7 +1,9 @@
 import {DEVICE_SOURCE_VALUES, type DeviceSource} from '@api/deviceSource';
+
 import {deriveDomainCapabilities} from './device-capabilities';
 import {resolveHostDeviceLogo} from './device-logo';
-import type {DeviceControlCapabilities, HostDevice} from './types';
+
+import type {DeviceControlCapabilities, HostDevice} from './device-types';
 
 function logoField(rawDevice: unknown): {logo?: HostDevice['logo']} {
     const logo = resolveHostDeviceLogo(rawDevice);
@@ -209,7 +211,10 @@ export function mergeHostDeviceStatusPatch(
             previous &&
             typeof previous === 'object' &&
             !Array.isArray(previous)
-                ? mergeHostDeviceStatusPatch(asRecord(previous), asRecord(value))
+                ? mergeHostDeviceStatusPatch(
+                      asRecord(previous),
+                      asRecord(value)
+                  )
                 : value;
     }
     return merged;

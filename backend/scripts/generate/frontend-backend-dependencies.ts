@@ -16,6 +16,7 @@
  */
 
 import ts from 'typescript';
+
 import {
     lineOf,
     nodeText,

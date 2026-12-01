@@ -240,6 +240,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {useAccordion} from '@/composables/useAccordion';
 import {useEntityStore} from '@/stores/entities';
 import {sendRPC} from '@/tools/websocket';

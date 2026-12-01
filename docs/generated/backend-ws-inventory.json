@@ -8,44 +8,44 @@
   "paths": [
     {
       "pathname": "/",
-      "authRequired": false,
+      "authRequired": true,
       "handler": "unknown",
-      "sourceFile": "backend/src/modules/web/ws/WebsocketController.ts",
-      "sourceLine": 127
+      "sourceFile": "backend/src/platform/web/services/ws/webWebsocketController.service.ts",
+      "sourceLine": 167
     },
     {
       "pathname": "/node-red",
       "authRequired": false,
       "handler": "unknown",
-      "sourceFile": "backend/src/modules/web/ws/WebsocketController.ts",
-      "sourceLine": 78
+      "sourceFile": "backend/src/platform/web/services/ws/webWebsocketController.service.ts",
+      "sourceLine": 105
     },
     {
       "pathname": "/shelly",
       "authRequired": false,
       "handler": "unknown",
-      "sourceFile": "backend/src/modules/web/ws/WebsocketController.ts",
-      "sourceLine": 102
+      "sourceFile": "backend/src/platform/web/services/ws/webWebsocketController.service.ts",
+      "sourceLine": 132
     }
   ],
   "handlers": [
     {
       "className": "AbstractWebsocketHandler",
-      "sourceFile": "backend/src/modules/web/ws/handlers/AbstractWebsocketHandler.ts",
-      "sourceLine": 122,
+      "sourceFile": "backend/src/platform/web/services/ws/handlers/webAbstractWebsocketHandler.service.ts",
+      "sourceLine": 46,
       "maxPayload": 5242880,
       "notes": []
     },
     {
       "className": "ClientWebsocketHandler",
-      "sourceFile": "backend/src/modules/web/ws/handlers/ClientWebsocketHandler.ts",
-      "sourceLine": 21,
+      "sourceFile": "backend/src/platform/web/services/ws/handlers/webClientWebsocketHandler.service.ts",
+      "sourceLine": 34,
       "notes": []
     },
     {
       "className": "ShellyWebsocketHandler",
-      "sourceFile": "backend/src/modules/web/ws/handlers/ShellyWebsocketHandler.ts",
-      "sourceLine": 363,
+      "sourceFile": "backend/src/modules/device-connection/application/services/web/ws/handlers/ShellyWebsocketHandler.ts",
+      "sourceLine": 366,
       "notes": []
     }
   ]

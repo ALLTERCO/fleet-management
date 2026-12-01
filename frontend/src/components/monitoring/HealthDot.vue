@@ -17,6 +17,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import type {FlowStatus} from '@/stores/monitoring';
 
 const props = defineProps<{

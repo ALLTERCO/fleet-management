@@ -11,6 +11,7 @@
 import {execSync, spawnSync} from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
 import ts from 'typescript';
 
 export const BACKEND_ROOT = path.resolve(__dirname, '../..');
@@ -243,6 +244,17 @@ export function gitSha(): string {
     } catch {
         return 'unknown';
     }
+}
+
+/** The deepest folder holding every one of these repo-relative files. */
+export function commonFolder(files: string[]): string {
+    const parts = files.map((f) => f.split('/').slice(0, -1));
+    const common: string[] = [];
+    for (let i = 0; i < (parts[0]?.length ?? 0); i++) {
+        if (parts.some((p) => p[i] !== parts[0][i])) break;
+        common.push(parts[0][i]);
+    }
+    return common.join('/');
 }
 
 export function provenanceHeader(title: string, sources: string[]): string {

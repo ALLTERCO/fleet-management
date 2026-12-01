@@ -55,14 +55,16 @@
 </template>
 
 <script setup lang="ts">
-import type {ChannelProvider} from '@api/channel';
 import {computed} from 'vue';
+
 import PreviewChrome_Email from '@/components/core/PreviewChrome_Email.vue';
 import PreviewChrome_Slack from '@/components/core/PreviewChrome_Slack.vue';
 import PreviewChrome_Teams from '@/components/core/PreviewChrome_Teams.vue';
 import PreviewChrome_Telegram from '@/components/core/PreviewChrome_Telegram.vue';
 import PreviewChrome_Webhook from '@/components/core/PreviewChrome_Webhook.vue';
 import PreviewSkeleton from '@/components/core/PreviewSkeleton.vue';
+
+import type {ChannelProvider} from '@api/channel';
 import type {ProbedAttachment} from '@/stores/notifications';
 
 const props = defineProps<{

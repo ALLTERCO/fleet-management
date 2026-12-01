@@ -289,6 +289,7 @@ import {
     onUnmounted,
     ref
 } from 'vue';
+
 import CardValue_Variable from '@/components/cards/CardValue_Variable.vue';
 import Button from '@/components/core/Button.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
@@ -306,6 +307,7 @@ import {usePermissions} from '@/composables/usePermissions';
 import useRegistry from '@/composables/useRegistry';
 import {useVariables} from '@/composables/useVariables';
 import {useToastStore} from '@/stores/toast';
+
 import type {action_t} from '@/types';
 import type {RouteTab, StatItem} from '@/types/page-template';
 

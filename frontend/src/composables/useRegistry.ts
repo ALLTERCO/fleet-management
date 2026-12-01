@@ -1,5 +1,7 @@
 import {type Ref, ref} from 'vue';
+
 import {getPreloadedData} from '@/tools/websocket';
+
 import * as ws from '../tools/websocket';
 
 const REGISTRY_CACHE_SUFFIX = '-registry-cache:';

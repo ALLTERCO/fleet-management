@@ -7,6 +7,7 @@
 // persists only what the user accepted.
 
 import {buildPlacement} from '@/helpers/floor-plan-placement';
+
 import type {SvgDevice} from '@/helpers/svg-floorplan';
 import type {DevicePlacementMap} from '@/types/floor-plan';
 

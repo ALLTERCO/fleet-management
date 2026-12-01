@@ -4,11 +4,6 @@
 
 import type {JsonSchema} from './_schema';
 
-export interface DeviceKindAssignment {
-    shellyID: string;
-    kind: string | null;
-}
-
 export interface DeviceKindSetParams {
     shellyID: string;
     /** Catalog kind id, or null to clear the classification. */

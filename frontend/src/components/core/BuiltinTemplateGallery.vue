@@ -59,12 +59,14 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertRuleTemplate} from '@api/alert';
-import {describeRuleKind} from '@/helpers/ruleKinds';
 import {computed, onMounted, ref} from 'vue';
+
 import AlertSeverityBadge from '@/components/core/AlertSeverityBadge.vue';
 import {groupTemplatesByCategory} from '@/helpers/alertTemplateGrouping';
+import {describeRuleKind} from '@/helpers/ruleKinds';
 import {useAlertsStore} from '@/stores/alerts';
+
+import type {AlertRuleTemplate} from '@api/alert';
 
 // Search text is owned by the parent so one bar drives both pickers.
 const props = withDefaults(defineProps<{query?: string}>(), {query: ''});

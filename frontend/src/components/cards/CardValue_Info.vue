@@ -89,13 +89,16 @@
 </template>
 
 <script setup lang="ts">
-import type {ScheduleListResponse} from '@api/schedule';
 import {computed, onMounted, ref, watch} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
 import {sendRPC} from '@/tools/websocket';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
+
+import type {ScheduleListResponse} from '@api/schedule';
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

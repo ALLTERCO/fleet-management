@@ -3,6 +3,7 @@
 // physical sensor — sourced from the promoted device when it exists.
 
 import {normalizeMac} from '@/helpers/device';
+
 import type {shelly_device_t} from '@/types';
 
 // Re-export so BLU-dedup consumers keep one import; the MAC helper's home is device.ts.

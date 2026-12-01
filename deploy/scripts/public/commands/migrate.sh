@@ -5,9 +5,18 @@
 
 # shellcheck source=/dev/null
 source "$DEPLOY_DIR/scripts/common/migrate.sh"
+# shellcheck source=deploy/scripts/common/recovery.sh
+source "$DEPLOY_DIR/scripts/common/recovery.sh"
 
 mg_kdf_salt_preflight() {
-    public_kdf_salt_preflight
+    public_kdf_salt_preflight || return 1
+    upd_acquire_lock || return 1
+    export DB_SERVICE=fleet-db DB_NAME="${POSTGRES_DB:-fleet}" DB_USER="${POSTGRES_USER:-postgres}"
+    if [ -z "${UPDATE_RECOVERY_REF:-}" ]; then
+        UPDATE_RECOVERY_REF="$(recovery_capture fleet_manager "$(hc_container_name fleet-manager)")" || return 1
+        export UPDATE_RECOVERY_REF
+    fi
+    public_tls_key_group_readable
 }
 
 cmd_migrate() {
@@ -16,8 +25,6 @@ cmd_migrate() {
     load_state_env
     load_deploy_meta
     load_deploy_env_overrides
-    # Migrate recreates Traefik, which reads the TLS key through its group.
-    public_tls_key_group_readable || return 1
 
     ENV_NAME="${DEPLOY_ENV:-public}"
     export ENV_NAME
@@ -85,7 +92,8 @@ mg_on_migration_success() {
     public_tag_rollback_image "$MG_ROLLBACK_FM_IMAGE_ID" || return 1
     fm_container="$(compat_service_container_id "$COMPOSE_PROJECT_NAME" fleet-manager)"
     public_record_rollback_point "$MG_ROLLBACK_FM_IMAGE_REF" \
-        "$(compat_container_image "$fm_container")" "$dump"
+        "$(compat_container_image "$fm_container")" "$dump" || return 1
+    recovery_deactivate fleet_manager
 }
 
 log_info() { info "$@"; }
@@ -100,13 +108,27 @@ compute_fm_url() {
     printf 'http://localhost:%s' "${FLEET_MANAGER_PORT:-7011}"
 }
 
-# Public compose names the image by FM_VERSION, so select the recorded tag.
+# Restore the recorded image even when an enclosing upgrade pins a different target.
 mg_start_fm_at_image() {
-    local image_ref="$1"
-    public_resolve_build_identity "${image_ref##*:}"
-    FM_VERSION="${image_ref##*:}" \
-        compose_cmd up -d --no-deps --no-build --force-recreate fleet-manager >/dev/null || return 1
+    local image_ref="$1" retained_image
+    [ -n "${UPDATE_RECOVERY_REF:-}" ] || return 1
+    retained_image="$(printf '%s' "$UPDATE_RECOVERY_REF" | jq -er '.image')" || return 1
+    [ "$image_ref" = "${MG_ROLLBACK_FM_IMAGE_REF:-}" ] &&
+        [ "$retained_image" = "${MG_ROLLBACK_FM_IMAGE_ID:-}" ] || return 1
+    public_kdf_salt_preflight || return 1
+    recovery_restore fleet_manager "$UPDATE_RECOVERY_REF" || return 1
+    public_kdf_salt_preflight || return 1
+    recovery_compose fleet_manager "$UPDATE_RECOVERY_REF" up -d --no-deps --no-build --force-recreate fleet-manager || return 1
     public_kdf_salt_confirm_container
+}
+
+mg_on_fleet_recovery_success() {
+    [ -n "${UPDATE_RECOVERY_REF:-}" ] || return 0
+    local rollback_image backup_path image_only=0
+    rollback_image="$(printf '%s' "$UPDATE_RECOVERY_REF" | jq -er '.image')" || return 1
+    backup_path="$(manifest_get_field '.recovery_points.fleet_manager.backup')" || return 1
+    recovery_activate fleet_manager "$UPDATE_RECOVERY_REF" || return 1
+    _cmd_rollback_record_manifest "$rollback_image" "$backup_path" "$image_only"
 }
 
 mg_step_fm_rebuild() {

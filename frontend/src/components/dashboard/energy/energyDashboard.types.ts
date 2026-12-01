@@ -78,8 +78,8 @@ interface OverviewData {
     alwaysOnKwh: number;
     voltagePass: boolean;
     voltageAvgV: number;
-    /** Share of devices online right now — uptime, not bucket coverage. */
-    devicesOnlinePct: number;
+    /** Share of devices online right now — uptime, not bucket coverage; null = unknown. */
+    devicesOnlinePct: number | null;
     /** Consumption / cost change vs the mirror prior window; null = no baseline. */
     consumptionDeltaPct: number | null;
     costDeltaPct: number | null;
@@ -246,8 +246,8 @@ export interface EnergyDashboardData {
     meta: {
         rangeLabel: string;
         rangeHours: number;
-        deviceCount: number;
-        onlineCount: number;
+        deviceCount: number | null;
+        onlineCount: number | null;
         currency: string;
         currencyFractionDigits?: number;
     };

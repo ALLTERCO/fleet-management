@@ -1,4 +1,5 @@
 import {onMounted, onUnmounted, type Ref, ref, watch} from 'vue';
+
 import echarts from '@/tools/echarts';
 
 type ChartOption = Record<string, any>;

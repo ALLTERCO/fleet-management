@@ -28,9 +28,11 @@
 
 <script setup lang="ts">
 import {nextTick, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useToastStore} from '@/stores/toast';
+
 import {
     type Assignment,
     assignmentScope,

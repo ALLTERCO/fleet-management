@@ -1,4 +1,5 @@
 import {type Ref, ref, watch} from 'vue';
+
 import {formatRpcError} from '@/helpers/domainErrors';
 import * as ws from '@/tools/websocket';
 

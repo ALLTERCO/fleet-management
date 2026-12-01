@@ -188,6 +188,11 @@ restore <path> --yes   Stop Fleet Manager, restore the dump, start it, wait for 
 
 Dumps go to `deploy/state/backups/`. The database is `fleet`, the user is `postgres`.
 
+A restored dump has no planner statistics. When Fleet Manager starts after a
+restore it analyzes the device, group, place and tag tables that hold rows but
+have no statistics, so the first access checks are not slow. No step is needed
+from you. See [FM_DB_ANALYZE_AFTER_BULK_ROWS](tuning.md#fm_db_analyze_after_bulk_rows-and-fm_authz_rebuild_slow_ms).
+
 ### `down`
 
 ```text
@@ -249,7 +254,7 @@ STATUS_RETENTION        Device telemetry retention window
 EM_STATS_RETENTION      Raw energy meter retention (public.env: 7 days; 1 year if empty)
 EM_ROLLUP_RETENTION     15-minute energy rollup retention (default: empty = kept forever)
 UPDATE_SOAK_POLL_INTERVAL   Soak monitor poll cadence (default 10s)
-FM_STARTUP_TIMEOUT      Health-gate timeout (default 180s)
+FM_STARTUP_TIMEOUT      Health-gate boot time (default 180s); the wait adds the migration lock reruns (325s at the default FM_MIGRATION_LOCK_* values)
 ```
 
 The canonical tunable file is `deploy/env/public.env`.
@@ -335,6 +340,13 @@ This is why `backup-state` matters: keep a recent archive off this machine.
 ```
 
 Requires DNS pointing at the host + port 443 open (TLS-ALPN-01). Port 80 only adds an HTTP to HTTPS redirect and need not be reachable from outside, but Traefik still binds it, so it must be free on the host.
+
+The generated TLS routes use the shared TLS profile: TLS 1.2 minimum and
+AEAD cipher suites. Let's Encrypt routes require matching SNI; self-signed
+and custom-certificate routes retain LAN IP access. Login and OIDC discovery
+remain public. The Zitadel console and `/debug/` endpoints are not routed to
+Zitadel through the public proxy. Administration requires private access;
+readiness checks use the host's loopback API port.
 
 ### Local development mode
 

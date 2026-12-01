@@ -73,13 +73,16 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {deviceBatteryPercent, deviceLastSeen} from '@/helpers/deviceReadings';
 import {allowedSizesForEntity} from '@/helpers/widgetCatalog';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
+
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

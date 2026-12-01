@@ -24,6 +24,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import DCCard from '@/components/core/DCCard.vue';
 import DeviceCardStatus from '@/components/devices/DeviceCardStatus.vue';
 import {

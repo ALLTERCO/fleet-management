@@ -157,10 +157,12 @@
 
 <script setup lang="ts">
 import {ref} from 'vue';
+
 import {useDeviceConfigPanel} from '@/composables/useDeviceConfigPanel';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import CardToggle from '../cards/CardToggle.vue';
 import Button from './Button.vue';
 import Collapse from './Collapse.vue';

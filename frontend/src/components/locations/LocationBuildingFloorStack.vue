@@ -49,6 +49,7 @@ import {
 } from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import FloorNavDropdown, {
     type FloorNavItem,
     type FloorNavSection
@@ -69,8 +70,9 @@ import {
     selectFloorsOfBuilding
 } from '@/helpers/buildingFloorStack';
 import {hasWebGL} from '@/helpers/webgl';
-import type {ApiLocation} from '@/stores/locations';
 import {useLocationsStore} from '@/stores/locations';
+
+import type {ApiLocation} from '@/stores/locations';
 
 const STACK_OPTIONS = {
     gapY: FLOOR_STACK_GAP_Y,

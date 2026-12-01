@@ -36,10 +36,12 @@
 
 <script setup lang="ts">
 import {computed, nextTick, onUnmounted, ref, watch} from 'vue';
+
 import Skeleton from '@/components/core/Skeleton.vue';
 import {useChartData} from '@/composables/useChartData';
 import {useDashboardContext} from '@/composables/useDashboardContext';
 import {chartColors} from '@/helpers/chartUtils';
+
 import CardShell from './CardShell.vue';
 
 export interface ActivityHeatmapWidgetConfig {

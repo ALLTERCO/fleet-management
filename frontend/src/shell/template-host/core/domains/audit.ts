@@ -1,10 +1,11 @@
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 export type FleetAuditDomain = ReturnType<typeof createAuditDomain>;
 

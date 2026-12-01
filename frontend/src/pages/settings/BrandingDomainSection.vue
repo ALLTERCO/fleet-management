@@ -1,19 +1,20 @@
 <template>
-    <BasicBlock darker title="Domain policy">
-        <div v-if="policy" class="br-form">
+    <section class="br-section flex flex-col">
+        <h3 class="br-section-title">Domains</h3>
+        <div v-if="policy" class="br-form grid">
             <label class="br-form-checkbox">
                 <input
                     v-model="policy.userLoginMustBeDomain"
                     type="checkbox"
                 />
-                User login must include org domain suffix
+                Require organization domain suffix
             </label>
             <label class="br-form-checkbox">
                 <input
                     v-model="policy.validateOrgDomains"
                     type="checkbox"
                 />
-                Validate org domains
+                Validate organization domains
             </label>
             <label class="br-form-checkbox">
                 <input
@@ -22,30 +23,32 @@
                 />
                 SMTP sender must match instance domain
             </label>
-            <div class="br-actions">
-                <button
-                    type="button"
-                    class="br-btn"
+            <div class="br-actions flex flex-wrap">
+                <Button
+                    type="green"
+
                     :disabled="busy"
                     @click="$emit('save')"
                 >
                     Save
-                </button>
-                <button
-                    type="button"
-                    class="br-btn br-btn--danger"
+                </Button>
+                <Button
+                    type="blue-hollow"
+
                     :disabled="busy"
                     @click="$emit('reset')"
                 >
-                    Reset
-                </button>
+                    Restore defaults
+                </Button>
             </div>
         </div>
-    </BasicBlock>
+        <FormFeedback :feedback="feedback" />
+    </section>
 </template>
 
 <script setup lang="ts">
-import BasicBlock from '@/components/core/BasicBlock.vue';
+import Button from '@/components/core/Button.vue';
+import FormFeedback, {type Feedback} from '@/components/core/FormFeedback.vue';
 
 export interface DomainPolicyForm {
     userLoginMustBeDomain?: boolean;
@@ -56,6 +59,7 @@ export interface DomainPolicyForm {
 defineProps<{
     policy: DomainPolicyForm | null;
     busy: boolean;
+    feedback?: Feedback;
 }>();
 
 defineEmits<{save: []; reset: []}>();

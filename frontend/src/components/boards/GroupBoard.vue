@@ -81,13 +81,14 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue';
+
 import GroupKindBadge from '@/components/core/GroupKindBadge.vue';
 import JSONViewer from '@/components/core/JSONViewer.vue';
-import {DeviceBoard, GroupBoard as GroupBoardAsync} from '@/helpers/components';
 import {getDeviceName, getLogo} from '@/helpers/device';
 import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';
 import {useRightSideMenuStore} from '@/stores/right-side';
+
 import EditGroupModal from '../modals/EditGroupModal.vue';
 import BoardTabs from './BoardTabs.vue';
 
@@ -125,7 +126,7 @@ const resolvedDevices = computed(() => {
 });
 
 function openSubgroup(id: number) {
-    rightSideStore.showInspector(GroupBoardAsync, {groupId: id});
+    rightSideStore.showBoard('group', {groupId: id});
 }
 
 async function onGroupSaved() {
@@ -134,7 +135,7 @@ async function onGroupSaved() {
 }
 
 function openDevice(shellyID: string) {
-    rightSideStore.showInspector(DeviceBoard, {shellyID});
+    rightSideStore.showBoard('device', {shellyID});
 }
 
 onMounted(() => {

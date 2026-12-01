@@ -4,7 +4,7 @@ This directory is the **single source of truth** for every public RPC
 namespace's contract. Each file builds the namespace's
 `DescribeOutput` — methods, param/response schemas, permissions, and
 errors — using `DescribeBuilder` from
-[`backend/src/rpc/describe.ts`](../../rpc/describe.ts).
+[`backend/src/modules/rpc-core/types/describe.ts`](../../modules/rpc-core/types/describe.ts).
 
 The output is what `<Component>.Describe` returns at runtime, what
 gets committed as a golden fixture under
@@ -31,13 +31,13 @@ what feeds the auto-generated
    firmware doesn't.
 6. Re-export the `<NAMESPACE>_DESCRIBE` symbol from this directory's
    [`index.ts`](./index.ts) and add it to
-   [`backend/test/apiDescribeGoldenCoverage.test.ts`](../../../test/apiDescribeGoldenCoverage.test.ts).
+   [`backend/test/apiDescribeGoldenCoverage.spec.ts`](../../../test/apiDescribeGoldenCoverage.spec.ts).
 
 ## File template
 
 ```ts
-import {DescribeBuilder, type DescribeOutput} from '../../rpc/describe';
-import type {JsonSchema} from '../../rpc/validation';
+import {DescribeBuilder, type DescribeOutput} from '../../modules/rpc-core/types/describe';
+import type {JsonSchema} from '../../modules/rpc-core/utils/validation';
 import {SHELLY_ID_SCHEMA} from './_shared';
 
 const CHANNEL_ID: JsonSchema = {type: 'integer', minimum: 0};
@@ -83,7 +83,7 @@ export const <NAMESPACE>_DESCRIBE: DescribeOutput = b.build();
 
 ```ts
 // backend/src/model/component/<Namespace>Component.ts
-import type {DescribeOutput} from '../../rpc/describe';
+import type {DescribeOutput} from '../../modules/rpc-core/types/describe';
 import {
     <NAMESPACE>_DESCRIBE,
     <NAMESPACE>_SET_CONFIG_PARAMS_SCHEMA,
@@ -145,7 +145,7 @@ Device wrappers use `passthroughRpc` — don't re-hand-roll device calls.
 
 | Helper | Purpose |
 | --- | --- |
-| `passthroughRpc(params, {namespace, method, paramsSchema, payload?})` | the one device-RPC wrapper: validate → resolve device → wrap errors → send. Default payload is the validated params minus `shellyID`. [`devicePassthrough.ts`](../../model/devicePassthrough.ts) |
+| `passthroughRpc(params, {namespace, method, paramsSchema, payload?})` | the one device-RPC wrapper: validate → resolve device → wrap errors → send. Default payload is the validated params minus `shellyID`. [`devicePassthrough.ts`](../../modules/rpc-core/utils/devicePassthrough.ts) |
 | `getDeviceOrThrow(shellyID)` | resolve a device or throw `DeviceNotFound`. [`deviceAdminRpc.ts`](../../model/deviceAdminRpc.ts) |
 | `wrapDeviceRpc(label, () => …)` | wrap any device call with `RpcError.DeviceFailed` mapping |
 | `isPlainObject(v)` | type-narrow validation helper |

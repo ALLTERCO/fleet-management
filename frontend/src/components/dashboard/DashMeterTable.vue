@@ -189,8 +189,10 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
-import type {EmChannel} from '@/helpers/liveMetrics';
+
 import {phaseLabel} from '@/helpers/liveMetrics';
+
+import type {EmChannel} from '@/helpers/liveMetrics';
 import type {DashColumnDef, DashDeviceRow} from '@/types/dashboard-components';
 
 const props = withDefaults(

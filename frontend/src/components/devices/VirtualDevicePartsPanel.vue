@@ -84,15 +84,17 @@
 </template>
 
 <script setup lang="ts">
-import type {SourceComponentRef} from '@host/virtualDevices';
-import {virtualDevices} from '@host/virtualDevices';
 import {ref} from 'vue';
+
+import {virtualDevices} from '@host/virtualDevices';
 import Button from '@/components/core/Button.vue';
 import PickRow from '@/components/core/wizard/PickRow.vue';
 import PickRowSkeleton from '@/components/core/wizard/PickRowSkeleton.vue';
 import WizardState from '@/components/core/wizard/WizardState.vue';
 import SourceComponentPicker from '@/components/devices/add/SourceComponentPicker.vue';
 import {actionableError} from '@/helpers/rpcError';
+
+import type {SourceComponentRef} from '@host/virtualDevices';
 
 interface RoleRow {
     id: string;

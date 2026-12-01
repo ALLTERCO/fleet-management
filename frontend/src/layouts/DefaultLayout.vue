@@ -54,6 +54,7 @@
 import {breakpointsTailwind, useBreakpoints} from '@vueuse/core';
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
 import {useRoute} from 'vue-router';
+
 import KeyboardShortcutsModal from '@/components/core/KeyboardShortcutsModal.vue';
 import OfflineBanner from '@/components/core/OfflineBanner.vue';
 import RightSideMenu from '@/components/core/RightSideMenu.vue';

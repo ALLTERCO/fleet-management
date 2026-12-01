@@ -31,8 +31,6 @@ const RESOURCE_ROLES: ReadonlyArray<EnergyAssignmentRoleOption> = [
     {label: 'Other / auxiliary', role: 'aux'}
 ];
 
-export const ENERGY_ASSIGNMENT_ROLES = ELECTRIC_ROLES;
-
 export const ENERGY_ASSIGNMENT_ROLES_BY_UTILITY: Readonly<
     Record<EnergyUtilityType, ReadonlyArray<EnergyAssignmentRoleOption>>
 > = {

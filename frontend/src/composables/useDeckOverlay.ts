@@ -1,8 +1,9 @@
-import type {Layer} from '@deck.gl/core';
 import {MapLibreOverlay} from '@deck.gl/maplibre';
+import {onBeforeUnmount, shallowRef, watch} from 'vue';
+
+import type {Layer} from '@deck.gl/core';
 import type {Map as MapLibreMap} from 'maplibre-gl';
 import type {Ref} from 'vue';
-import {onBeforeUnmount, shallowRef, watch} from 'vue';
 
 export interface UseDeckOverlayOptions {
     // interleaved=true sorts deck layers with MapLibre layers (pins behind 3D buildings).

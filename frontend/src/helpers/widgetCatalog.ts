@@ -1,5 +1,6 @@
 import {useDevicesStore} from '@/stores/devices';
-import type {UiWidgetId} from '@/types/dashboard-entry';
+
+import type {CardSize, UiWidgetId} from '@/types/dashboard-entry';
 
 // Data tables shared by the widget catalog UI. Pulled out of AddWidgetModal
 // so the modal stays an orchestrator and the rules have one home + tests.
@@ -27,10 +28,9 @@ export const WIDGET_CATEGORIES: ReadonlyArray<WidgetCategoryOption> = [
     {id: 'widgets', label: 'Widgets', icon: 'fas fa-shapes'}
 ];
 
-// Single source of truth for dashboard card sizes: the vocabulary, the option
-// labels, the per-entity rule, and the cycle order all live here.
-// `types/dashboard-entry.ts` re-exports this type so the renderer keeps one name.
-export type CardSize = '1x1' | '2x1' | '2x2';
+// Single source of truth for dashboard card size options: the labels, the
+// per-entity rule, and the cycle order. The vocabulary is in types/dashboard-entry.
+export type {CardSize};
 
 export interface CardSizeOption {
     value: CardSize;

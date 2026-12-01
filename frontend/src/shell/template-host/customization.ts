@@ -12,7 +12,9 @@
 // makes the unwrap impossible to forget.
 
 import {type ComputedRef, computed} from 'vue';
+
 import {useCustomization} from '@/shell/customization';
+
 import type {ProjectOverrides} from '@/shell/customizationSchema';
 
 export {useCustomization};

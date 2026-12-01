@@ -7,6 +7,7 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 import type {EnergyCommodity} from './energy';
 
@@ -141,6 +142,11 @@ export interface TariffWindowSpec {
      * whose named peak is not its dearest window. */
     band?: TariffBand;
 }
+
+/** Stable per-field codes for tariff writes. Never repurpose a shipped code. */
+export const TARIFF_FIELD_ERROR_CODES = {
+    WindowTimeOffStep: 'TariffWindowTimeOffStep'
+} as const;
 
 /** One consumption block of a stepped tariff, in the tariff's billed unit. */
 export interface TariffBlockStepSpec {
@@ -294,13 +300,22 @@ export interface TariffCurrentPricing {
 
 // ---- JSON schemas -------------------------------------------------------
 
+// Any minute stays readable so stored tariffs load; writes refuse off-step
+// edges with TARIFF_FIELD_ERROR_CODES.WindowTimeOffStep.
+const TARIFF_WINDOW_TIME_SCHEMA: JsonSchema = {
+    type: 'string',
+    pattern: '^([01]\\d|2[0-3]):[0-5]\\d$',
+    description:
+        'HH:MM. tariff.add and tariff.update accept only :00, :15, :30 or :45'
+};
+
 const TARIFF_WINDOW_SCHEMA: JsonSchema = {
     type: 'object',
     required: ['daysMask', 'startTime', 'endTime', 'price'],
     properties: {
         daysMask: {type: 'integer', minimum: 1, maximum: 127},
-        startTime: {type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$'},
-        endTime: {type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$'},
+        startTime: TARIFF_WINDOW_TIME_SCHEMA,
+        endTime: TARIFF_WINDOW_TIME_SCHEMA,
         // Manual prices are non-negative; live tariffs carry no windows.
         price: {type: 'number', minimum: 0},
         band: {type: 'string', enum: [...TARIFF_BANDS]}
@@ -323,8 +338,8 @@ const TARIFF_DEMAND_WINDOW_SCHEMA: JsonSchema = {
     required: ['daysMask', 'startTime', 'endTime'],
     properties: {
         daysMask: {type: 'integer', minimum: 1, maximum: 127},
-        startTime: {type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$'},
-        endTime: {type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$'}
+        startTime: TARIFF_WINDOW_TIME_SCHEMA,
+        endTime: TARIFF_WINDOW_TIME_SCHEMA
     }
 };
 

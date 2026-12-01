@@ -1,5 +1,7 @@
 // Frontend API for device Energy assignment. One home for the RPC method names.
 
+import * as ws from '@/tools/websocket';
+
 import type {
     EnergyDeleteLogicalMeterResponse,
     EnergyListLogicalMetersResponse,
@@ -12,7 +14,6 @@ import type {
     EnergySetPointOverrideParams,
     EnergySetPointOverrideResponse
 } from '@api/energy';
-import * as ws from '@/tools/websocket';
 
 const DST = 'FLEET_MANAGER';
 

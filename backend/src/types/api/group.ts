@@ -1,7 +1,6 @@
 /** Public API types for the `group.*` namespace — logical collections over subjects. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {
     keysetListResponseSchema,
     LIST_CURSOR_SCHEMA,
@@ -18,6 +17,8 @@ import {
     type VisualDecoration
 } from './_visualMetadata';
 import {ALERT_SEVERITIES, type AlertSeverity} from './alert';
+
+import type {JsonSchema} from './_schema';
 
 const UUID_SCHEMA: JsonSchema = {
     type: 'string',

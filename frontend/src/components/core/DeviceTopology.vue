@@ -6,6 +6,7 @@
 import cytoscape, {type Core, type ElementDefinition} from 'cytoscape';
 import coseBilkent from 'cytoscape-cose-bilkent';
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import {
     TOPOLOGY_ANIMATION_DURATION_MS,
     TOPOLOGY_EDGE_ELASTICITY,

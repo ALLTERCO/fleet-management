@@ -46,10 +46,12 @@
         <template #modals>
             <QuickAlertModal v-model="quickVisible" />
             <EditAlertRuleModal
+                v-if="createMounted"
                 v-model="createVisible"
                 mode="create"
             />
             <AlertRulePreviewModal
+                v-if="previewMounted"
                 :visible="previewVisible"
                 :rule-id="previewRuleId"
                 @close="previewVisible = false"
@@ -69,8 +71,15 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertRule, AlertRuleKind, AlertScopeType} from '@api/alert';
-import {type ComputedRef, computed, inject, onMounted, ref} from 'vue';
+import {
+    type ComputedRef,
+    computed,
+    defineAsyncComponent,
+    inject,
+    onMounted,
+    ref
+} from 'vue';
+
 import AlertRuleCard from '@/components/cards/AlertRuleCard.vue';
 import Button from '@/components/core/Button.vue';
 import FilterModal from '@/components/core/FilterModal.vue';
@@ -78,10 +87,9 @@ import NewAlertMenu, {
     type NewAlertPath
 } from '@/components/core/NewAlertMenu.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
-import AlertRulePreviewModal from '@/components/modals/AlertRulePreviewModal.vue';
-import EditAlertRuleModal from '@/components/modals/EditAlertRuleModal.vue';
 import QuickAlertModal from '@/components/modals/QuickAlertModal.vue';
 import {useFuzzySearch} from '@/composables/useFuzzySearch';
+import {useMountOnFirstOpen} from '@/composables/useMountOnFirstOpen';
 import {usePermissions} from '@/composables/usePermissions';
 import {
     booleanSection,
@@ -90,7 +98,18 @@ import {
     severitySection
 } from '@/helpers/filter-sections';
 import {useAlertsStore} from '@/stores/alerts';
+
+import type {AlertRule, AlertRuleKind, AlertScopeType} from '@api/alert';
 import type {RouteTab} from '@/types/page-template';
+
+// The rule editor and preview bring the code and rich-text editors; load them
+// on first open.
+const EditAlertRuleModal = defineAsyncComponent(
+    () => import('@/components/modals/EditAlertRuleModal.vue')
+);
+const AlertRulePreviewModal = defineAsyncComponent(
+    () => import('@/components/modals/AlertRulePreviewModal.vue')
+);
 
 const tabs = inject<ComputedRef<RouteTab[]>>("alertTabs", computed(() => []));
 
@@ -99,6 +118,7 @@ const {canWrite} = usePermissions();
 
 const query = ref('');
 const createVisible = ref(false);
+const createMounted = useMountOnFirstOpen(createVisible);
 // Quick is the default way in — a built-in alert answers everything except
 // which devices and who to tell. Custom stays one click away for the rest.
 const quickVisible = ref(false);
@@ -108,6 +128,7 @@ function onNewAlert(path: NewAlertPath): void {
     else createVisible.value = true;
 }
 const previewVisible = ref(false);
+const previewMounted = useMountOnFirstOpen(previewVisible);
 const previewRuleId = ref<number | null>(null);
 
 const filterModalVisible = ref(false);

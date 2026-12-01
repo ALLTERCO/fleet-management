@@ -59,6 +59,7 @@
 
 <script setup lang="ts">
 import {ref, watch} from 'vue';
+
 import Spinner from '@/components/core/Spinner.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {sendRPC} from '@/tools/websocket';

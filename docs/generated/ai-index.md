@@ -32,7 +32,7 @@ Use Host SDK for UI/multi-UI work; use backend RPC/OpenAPI for backend/API contr
 | `host-sdk-index` | `docs/generated/host-sdk-index.json` | Use to find the right @host domain before touching UI/template code. |
 | `ai-and-mcp-reference` | `docs/reference/ai-and-mcp.md` | Use before UI, docs, or MCP work so agents follow the right contract layer. |
 | `deployment-guide` | `deploy/public/deployment.md` | Use for Fleet Manager install/deploy commands and deploy-public.sh parameters. |
-| `separate-ui-host-sdk-guide` | `docs/reference/separate-ui-host-sdk.md` | Use before building a separate UI, BM template UI, or Host SDK adapter. |
+| `separate-ui-host-sdk-guide` | `docs/reference/separate-ui-host-sdk.md` | Use before building a separate UI, a template UI, or a Host SDK adapter. |
 | `docs-readme` | `docs/public/README.md` | Use to find the right public guide or reference. |
 
 ## Generated Resources

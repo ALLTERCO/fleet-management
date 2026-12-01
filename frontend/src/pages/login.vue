@@ -113,7 +113,9 @@
 <script setup lang="ts">
 import {computed, onBeforeMount, ref} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import Spinner from '@/components/core/Spinner.vue';
+import {localReturnPath, templateReturnPath} from '@/helpers/authReturn';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {getZitadelAuth} from '@/helpers/zitadelAuth';
 import {useAuthStore} from '@/stores/auth';
@@ -127,12 +129,7 @@ const authStore = useAuthStore();
 // /?returnTo=/api/docs; we forward that path through OIDC state so the
 // callback resumes at /api/docs after sign-in.
 function returnToTarget(): string | undefined {
-    const raw = route.query.returnTo;
-    const candidate = Array.isArray(raw) ? raw[0] : raw;
-    if (typeof candidate !== 'string' || candidate.length === 0) return;
-    // Block off-site redirects: only same-origin paths survive.
-    if (!candidate.startsWith('/') || candidate.startsWith('//')) return;
-    return candidate;
+    return localReturnPath(route.query.returnTo) ?? templateReturnPath();
 }
 const year = new Date().getFullYear();
 
@@ -223,10 +220,10 @@ async function signIn() {
     ssoLoading.value = true;
     try {
         // A session Zitadel would reuse is the one that was just refused.
-        await authInstance.oidcAuth.signIn(
-            returnToTarget(),
-            isOrgMismatchReturn() ? {prompt: 'login'} : undefined
-        );
+        await authInstance.oidcAuth.signIn(returnToTarget(), {
+            prompt: isOrgMismatchReturn() ? 'login' : undefined,
+            operator: route.query.operator === '1'
+        });
     } catch (err: unknown) {
         console.error('OIDC sign-in start failed:', err);
         ssoError.value = interpretOidcError(err);

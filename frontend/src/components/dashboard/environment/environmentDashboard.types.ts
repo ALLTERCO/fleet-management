@@ -131,7 +131,7 @@ export interface EnvLiveReading {
 export interface EnvLiveMetrics {
     temperature: EnvLiveReading[];
     humidity: EnvLiveReading[];
-    luminance: EnvLiveReading[];
+    illuminance: EnvLiveReading[];
 }
 
 /** Per-sensor device facts for the Sensors tab. */
@@ -333,7 +333,7 @@ export interface EnvSensorRow extends DashDeviceRow {
     battery: number | null;
     temperature: number | null;
     humidity: number | null;
-    luminance: number | null;
+    illuminance: number | null;
 }
 
 export interface EnvironmentDashboardData {

@@ -12,6 +12,9 @@ export function countByStatus(
         critical: 0,
         unknown: 0
     };
-    for (const node of nodes) counts[node.status]++;
+    // Own-key check so missing or prototype-like statuses land in unknown, not NaN.
+    for (const node of nodes) {
+        counts[Object.hasOwn(counts, node.status) ? node.status : 'unknown']++;
+    }
     return counts;
 }

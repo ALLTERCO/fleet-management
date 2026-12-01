@@ -51,45 +51,6 @@
                         <Input v-model="resourceId" placeholder="* or specific id" />
                     </FormField>
 
-                    <FormField v-if="userId" label="User's JWT roles">
-                        <div class="sim-jwt-roles">
-                            <Spinner v-if="rolesLoading" />
-                            <span v-else-if="rolesError" class="sim-jwt-roles__error">
-                                {{ rolesError }}
-                            </span>
-                            <template v-else-if="actualRoles.length">
-                                <span
-                                    v-for="r in actualRoles"
-                                    :key="r"
-                                    class="sim-jwt-roles__chip"
-                                >
-                                    {{ r }}
-                                </span>
-                            </template>
-                            <span v-else class="sim-jwt-roles__empty">
-                                No built-in roles granted in Zitadel
-                            </span>
-                        </div>
-                    </FormField>
-
-                    <Collapse title="What-if: override JWT roles">
-                        <FormField
-                            label="Roles to use instead"
-                            hint="Leave empty to simulate a user with no JWT roles"
-                        >
-                            <ChipInput
-                                v-model="rolesOverride"
-                                :suggestions="AUTHZ_SYSTEM_PERSONA_KEYS"
-                                placeholder="admin, installer …"
-                            />
-                        </FormField>
-                        <Checkbox
-                            v-model="overrideEnabled"
-                            label="Use override instead of actual JWT roles"
-                            hint="Off = simulate with the user's real roles"
-                        />
-                    </Collapse>
-
                     <Collapse title="Request context (MFA, IP, time)">
                         <div class="sim-context">
                             <Checkbox
@@ -207,17 +168,13 @@
 </template>
 
 <script setup lang="ts">
-import {
-    AUTHZ_ACTIONS,
-    AUTHZ_RESOURCE_SUGGESTIONS,
-    AUTHZ_SYSTEM_PERSONA_KEYS
-} from '@api/authzCatalog';
 import {storeToRefs} from 'pinia';
-import {type ComputedRef, computed, inject, onMounted, ref, watch} from 'vue';
+import {type ComputedRef, computed, inject, onMounted, ref} from 'vue';
+
+import {AUTHZ_ACTIONS, AUTHZ_RESOURCE_SUGGESTIONS} from '@api/authzCatalog';
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
-import ChipInput from '@/components/core/ChipInput.vue';
 import Collapse from '@/components/core/Collapse.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
 import FormField from '@/components/core/FormField.vue';
@@ -228,6 +185,7 @@ import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useAuthStore} from '@/stores/auth';
 import {useUsersStore, type ZitadelUser } from '@/stores/users';
 import {sendRPC} from '@/tools/websocket';
+
 import type {RouteTab} from '@/types/page-template';
 
 interface SimulationMatch {
@@ -272,11 +230,6 @@ const userId = ref('');
 const action = ref('device:read');
 const resourceType = ref('device');
 const resourceId = ref('*');
-const actualRoles = ref<string[]>([]);
-const rolesLoading = ref(false);
-const rolesError = ref<string | null>(null);
-const overrideEnabled = ref(false);
-const rolesOverride = ref<string[]>([]);
 const mfaPresent = ref(false);
 const sourceIp = ref('');
 const nowLocal = ref('');
@@ -312,32 +265,6 @@ onMounted(() => {
     void fetchServiceUsers();
 });
 
-watch(userId, (id) => {
-    actualRoles.value = [];
-    rolesError.value = null;
-    if (!id) return;
-    void loadActualRoles(id);
-});
-
-async function loadActualRoles(id: string): Promise<void> {
-    rolesLoading.value = true;
-    rolesError.value = null;
-    try {
-        const res = await sendRPC<{userId: string; roleKeys: string[]}>(
-            'FLEET_MANAGER',
-            'permission.GetRoles',
-            {userId: id}
-        );
-        if (userId.value !== id) return;
-        actualRoles.value = res.roleKeys ?? [];
-    } catch (err) {
-        if (userId.value !== id) return;
-        rolesError.value = rpcErrorMessage(err);
-    } finally {
-        if (userId.value === id) rolesLoading.value = false;
-    }
-}
-
 function localToEpoch(local: string): number | null {
     if (!local) return null;
     const t = new Date(local).getTime();
@@ -357,7 +284,6 @@ async function run(): Promise<void> {
         };
         if (resourceId.value.trim())
             params.resourceId = resourceId.value.trim();
-        if (overrideEnabled.value) params.builtInRoles = rolesOverride.value;
 
         const ctx: Record<string, unknown> = {};
         if (mfaPresent.value) ctx.mfaPresent = true;
@@ -443,35 +369,6 @@ function formatScope(scope: Record<string, unknown>): string {
     border-color: var(--input-focus-ring);
     box-shadow: 0 0 0 var(--focus-ring-width)
         rgba(var(--color-primary-rgb), 0.25);
-}
-.sim-jwt-roles {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--touch-target-min);
-    padding: var(--input-padding) var(--space-3);
-    background-color: var(--input-bg);
-    border: 1px solid var(--input-border);
-    border-radius: var(--input-radius);
-}
-.sim-jwt-roles__chip {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--space-px) var(--space-2);
-    border-radius: var(--radius-full);
-    background-color: var(--color-primary-subtle);
-    color: var(--color-primary-text);
-    font-size: var(--type-caption);
-    font-family: var(--font-mono);
-}
-.sim-jwt-roles__empty {
-    color: var(--color-text-tertiary);
-    font-size: var(--type-caption);
-}
-.sim-jwt-roles__error {
-    color: var(--color-danger-text);
-    font-size: var(--type-caption);
 }
 .sim-actions {
     display: flex;

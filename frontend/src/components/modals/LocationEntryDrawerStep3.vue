@@ -175,12 +175,13 @@
 </template>
 
 <script setup lang="ts">
-import type {FloorPlanValue} from '@/components/core/FloorPlanScaleEditor.vue';
 import FloorPlanScaleEditor from '@/components/core/FloorPlanScaleEditor.vue';
 import LocationFieldRenderer from '@/components/core/LocationFieldRenderer.vue';
-import type {OperatingHoursValue} from '@/components/core/OperatingHoursGrid.vue';
 import OperatingHoursGrid from '@/components/core/OperatingHoursGrid.vue';
 import {MAX_NOTES_LENGTH} from '@/helpers/location-drawer-steps';
+
+import type {FloorPlanValue} from '@/components/core/FloorPlanScaleEditor.vue';
+import type {OperatingHoursValue} from '@/components/core/OperatingHoursGrid.vue';
 import type {
     LocationFieldDescriptor,
     LocationFieldGroup,

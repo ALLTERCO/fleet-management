@@ -123,7 +123,9 @@
 
 <script lang="ts" setup>
 import {computed, provide, reactive, ref} from 'vue';
+
 import {ACTIONS_LIST_KEY} from '@/composables/dashboardInjectionKeys';
+import {useWidgetDeviceList} from '@/composables/useWidgetDeviceList';
 import {
     getDeviceName,
     getLogo,
@@ -144,7 +146,6 @@ import {
     UI_WIDGET_META,
     WIDGET_SAMPLE_CONFIG
 } from '@/helpers/widgetSamples';
-import {useWidgetDeviceList} from '@/composables/useWidgetDeviceList';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useGroupsStore} from '@/stores/groups';
@@ -152,8 +153,7 @@ import {useLocationsStore} from '@/stores/locations';
 import {useTagsStore} from '@/stores/tags';
 import {useToastStore} from '@/stores/toast';
 import {getRegistry} from '@/tools/websocket';
-import type {action_t, entity_t, shelly_device_t} from '@/types';
-import type {DashboardEntry, UiWidgetId} from '@/types/dashboard-entry';
+
 import CardPreview from '../dashboard/CardPreview.vue';
 import AddWidgetCfgForm from './AddWidgetCfgForm.vue';
 import AddWidgetStage1ActionPicker from './AddWidgetStage1ActionPicker.vue';
@@ -165,6 +165,9 @@ import AddWidgetStage1WidgetCatalog from './AddWidgetStage1WidgetCatalog.vue';
 import AddWidgetStage2EntitySelector from './AddWidgetStage2EntitySelector.vue';
 import AddWidgetStage3SizePicker from './AddWidgetStage3SizePicker.vue';
 import SteppedModal from './SteppedModal.vue';
+
+import type {action_t, entity_t, shelly_device_t} from '@/types';
+import type {DashboardEntry, UiWidgetId} from '@/types/dashboard-entry';
 
 type CategoryId =
     | 'devices'
@@ -931,42 +934,30 @@ function resetState() {
     outline-offset: var(--focus-ring-offset);
 }
 
+.awm-pv {
+    --preview-scale: 0.5;
+    --preview-width: calc(var(--preview-w) * var(--grid-cell) + (var(--preview-w) - 1) * var(--card-grid-gap));
+    --preview-height: calc(var(--preview-h) * var(--grid-cell) + (var(--preview-h) - 1) * var(--card-grid-gap));
+}
+
 .awm-pv-inner {
     overflow: hidden;
     border-radius: var(--radius-lg);
+    width: calc(var(--preview-width) * var(--preview-scale));
+    height: calc(var(--preview-height) * var(--preview-scale));
 }
 
-/* ── 1x1 preview: 200px scaled to 100px (0.5) ── */
-.awm-pv--1x1 .awm-pv-inner {
-    width: 100px;
-    height: 100px;
-}
-
-.awm-pv--1x1 .awm-pv-grid {
-    transform: scale(0.5);
+.awm-pv-grid {
+    display: flex;
+    width: var(--preview-width);
+    height: var(--preview-height);
+    transform: scale(var(--preview-scale));
     transform-origin: top left;
 }
 
-/* ── 2x1 preview: 414px×200px scaled to 207px×100px (0.5) ── */
-.awm-pv--2x1 .awm-pv-inner {
-    width: 207px;
-    height: 100px;
-}
-
-.awm-pv--2x1 .awm-pv-grid {
-    transform: scale(0.5);
-    transform-origin: top left;
-}
-
-/* ── 2x2 preview: 414px×414px scaled to 186px×186px (0.45) ── */
-.awm-pv--2x2 .awm-pv-inner {
-    width: 186px;
-    height: 186px;
-}
-
-.awm-pv--2x2 .awm-pv-grid {
-    transform: scale(0.45);
-    transform-origin: top left;
+.awm-pv-grid > * {
+    width: 100%;
+    height: 100%;
 }
 
 .awm-pv-label {

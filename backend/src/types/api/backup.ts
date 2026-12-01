@@ -3,8 +3,9 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {listResponseSchema, SUCCESS_RESPONSE_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID: JsonSchema = {type: 'string', minLength: 1};
 const ID: JsonSchema = {
@@ -14,6 +15,11 @@ const ID: JsonSchema = {
     pattern: '^[\\w.-]+$'
 };
 const NAME: JsonSchema = {type: 'string', minLength: 1, maxLength: 200};
+const CONFIRM_LINKED_DEVICE: JsonSchema = {
+    type: 'boolean',
+    description:
+        'Set by a person with update rights to restore an imported backup that Fleet linked to a device by itself.'
+};
 
 // One stored backup record, as normalizeStoredBackup builds it. Every read and
 // every mutation answers with this; the file bytes come from GetFile.
@@ -128,6 +134,7 @@ export interface BackupStartRestoreJobParams {
     id: string;
     shellyID: string;
     restore?: Record<string, boolean>;
+    confirmLinkedDevice?: boolean;
     idempotencyKey?: string;
 }
 
@@ -169,7 +176,8 @@ export const BACKUP_RESTORE_PARAMS: JsonSchema = {
     properties: {
         id: ID,
         shellyID: SHELLY_ID,
-        restore: {type: 'object', additionalProperties: {type: 'boolean'}}
+        restore: {type: 'object', additionalProperties: {type: 'boolean'}},
+        confirmLinkedDevice: CONFIRM_LINKED_DEVICE
     }
 };
 
@@ -181,6 +189,7 @@ export const BACKUP_START_RESTORE_JOB_PARAMS: JsonSchema = {
         id: ID,
         shellyID: SHELLY_ID,
         restore: {type: 'object', additionalProperties: {type: 'boolean'}},
+        confirmLinkedDevice: CONFIRM_LINKED_DEVICE,
         idempotencyKey: {type: 'string', minLength: 8, maxLength: 128}
     }
 };
@@ -254,7 +263,7 @@ export const BACKUP_DESCRIBE: DescribeOutput = new DescribeBuilder('backup', {
     .registerMethod('GetFile', {
         params: BACKUP_GETFILE_PARAMS,
         response: BACKUP_GETFILE_RESPONSE,
-        permission: {component: 'devices', operation: 'read'},
+        permission: {component: 'devices', operation: 'update'},
         description: 'Return the raw backup payload (base64) and metadata.'
     })
     .build();

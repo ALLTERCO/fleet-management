@@ -34,16 +34,20 @@
 </template>
 
 <script setup lang="ts">
-import type {SensorSource} from '@api/sensor';
 import {computed, ref} from 'vue';
+
 import Skeleton from '@/components/core/Skeleton.vue';
-import type {ChartMetric, ChartRange} from '@/composables/useChartData';
 import {useChartData} from '@/composables/useChartData';
 import {useEChart} from '@/composables/useEChart';
 import {metricMeta} from '@/helpers/chartMetrics';
 import {hexToRgba} from '@/helpers/chartUtils';
+import {escapeHtml} from '@/helpers/texts';
 import echarts from '@/tools/echarts';
+
 import ChartRangeTabs from './ChartRangeTabs.vue';
+
+import type {SensorSource} from '@api/sensor';
+import type {ChartMetric, ChartRange} from '@/composables/useChartData';
 
 const props = withDefaults(
     defineProps<{
@@ -199,7 +203,7 @@ const option = computed(() => {
                     typeof p.value === 'number'
                         ? p.value.toFixed(meta.value.precision)
                         : p.value;
-                return `${p.name}<br/>${val} ${meta.value.unit}`;
+                return `${escapeHtml(String(p.name))}<br/>${escapeHtml(String(val))} ${escapeHtml(meta.value.unit)}`;
             }
         },
         series

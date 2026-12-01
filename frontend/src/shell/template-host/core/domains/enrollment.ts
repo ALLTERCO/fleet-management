@@ -12,13 +12,14 @@
 // `tokenOnce` is the whole reason for the name: the backend shows the secret
 // once and never again. A template that drops it has to mint another.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type EnrollmentMethod = Extract<HostMethod, `deviceingress.${string}`>;
 

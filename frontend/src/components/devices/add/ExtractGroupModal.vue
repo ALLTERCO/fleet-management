@@ -109,11 +109,12 @@
 </template>
 
 <script setup lang="ts">
+import {reactive, ref, useId, watch} from 'vue';
+
 import {
     type ExtractionPreview,
     virtualDevices
 } from '@host/virtualDevices';
-import {reactive, ref, useId, watch} from 'vue';
 import Button from '@/components/core/Button.vue';
 import FormField from '@/components/core/FormField.vue';
 import Input from '@/components/core/Input.vue';

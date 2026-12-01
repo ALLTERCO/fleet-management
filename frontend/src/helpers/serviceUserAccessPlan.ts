@@ -1,6 +1,8 @@
-import type {AssignmentScope} from '@api/assignment';
 import {authzGrantIsHighRisk} from '@api/authzCatalog';
+
 import {buildScope} from './scopeDimensions';
+
+import type {AssignmentScope} from '@api/assignment';
 import type {PickedScopedPatBoundary} from './scopedPatCreate';
 
 export interface ServiceUserAssignmentDraft {

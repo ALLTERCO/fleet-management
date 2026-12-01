@@ -262,6 +262,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue';
+
 import {useCardRpc} from '@/composables/useCardRpc';
 import {
     formatCurrent,
@@ -278,10 +279,12 @@ import {allowedSizesForEntity} from '@/helpers/widgetCatalog';
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
 import {loadDailyEnergy} from '@/tools/dailyEnergyLoader';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
 import CardToggle from './CardToggle.vue';
+
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

@@ -119,6 +119,7 @@
 <script setup lang="ts">
 import {computed, onUnmounted, ref, watch} from 'vue';
 import {useRouter} from 'vue-router';
+
 import WaitingRoomDeviceCard from '@/components/cards/WaitingRoomDeviceCard.vue';
 import Button from '@/components/core/Button.vue';
 import FilterModal from '@/components/core/FilterModal.vue';
@@ -135,6 +136,7 @@ import {
 } from '@/composables/useWaitingRoomList';
 import {WAITING_ROOM_PATH} from '@/constants';
 import {useAuthStore} from '@/stores/auth';
+
 import type {StatItem} from '@/types/page-template';
 
 // Shared list rendering for the Pending and Denied tabs of /waiting-room.

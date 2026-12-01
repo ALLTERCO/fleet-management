@@ -15,6 +15,7 @@
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import Checkbox from '../core/Checkbox.vue';
 
 const props = defineProps<{

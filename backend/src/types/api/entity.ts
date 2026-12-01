@@ -1,8 +1,9 @@
 // Public API types for the `Entity.*` namespace — typed per-entity ops.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 // --- GetCapabilities -----------------------------------------------------
 

@@ -36,10 +36,6 @@ export interface RollupInput {
     readonly descendantLocationIds: ReadonlySet<number>;
 }
 
-export interface MemoisedRollupInput extends RollupInput {
-    readonly devicesRevision: number;
-}
-
 function collectDevicesInSubtree(
     devicesIndex: Readonly<Record<string, RollupDevice>>,
     descendantLocationIds: ReadonlySet<number>

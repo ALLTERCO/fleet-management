@@ -15,7 +15,10 @@
         @drop="(e: DragEvent) => $emit('drop', e)"
     >
         <div class="ml">
-            <div v-if="!visibleItems.length" class="ml-empty">
+            <div v-if="locationScopeUnknown" class="ml-empty">
+                <span>—</span>
+            </div>
+            <div v-else-if="!visibleItems.length" class="ml-empty">
                 <i class="fas fa-circle-check" style="font-size:var(--type-caption);margin-bottom:var(--space-1);" />
                 <span>No issues</span>
             </div>
@@ -41,12 +44,11 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
-import {useDashboardContext} from '@/composables/useDashboardContext';
-import {useLocationDeviceScope} from '@/composables/useLocationDeviceScope';
-import {shellyIdsFromGroups} from '@/helpers/groupDevices';
+
+import {useWidgetDeviceScope} from '@/composables/useLocationDeviceScope';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
-import {useGroupsStore} from '@/stores/groups';
+
 import CardShell from './CardShell.vue';
 
 export interface MaintenanceListWidgetConfig {
@@ -83,14 +85,10 @@ defineEmits<{
     drop: [e: DragEvent];
 }>();
 
-const groupsStore = useGroupsStore();
 const devicesStore = useDevicesStore();
 const entityStore = useEntityStore();
-const context = useDashboardContext();
-const {allDeviceIds: contextLocationDeviceIds} = useLocationDeviceScope(
-    computed(() =>
-        context.value.locationId !== null ? [context.value.locationId] : []
-    )
+const {scopedShellyIds, locationScopeUnknown} = useWidgetDeviceScope(
+    () => props.config.groupIds
 );
 
 const allowedSeverities = computed(
@@ -101,16 +99,6 @@ const allowedSeverities = computed(
                 : ['critical', 'warning', 'info']
         )
 );
-
-const scopedShellyIds = computed<Set<string> | null>(() => {
-    if (props.config.groupIds?.length) {
-        return shellyIdsFromGroups(props.config.groupIds, groupsStore.groups);
-    }
-    if (context.value.locationId !== null) {
-        return new Set(contextLocationDeviceIds.value);
-    }
-    return null;
-});
 
 function inScope(shellyId: string): boolean {
     return (

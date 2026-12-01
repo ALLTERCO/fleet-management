@@ -1,22 +1,25 @@
 import {defineStore} from 'pinia';
-import {computed, ref, watch} from 'vue';
-import {toastRpcError} from '@/helpers/domainErrors';
+import {computed, ref} from 'vue';
+
+import {formatRpcError, toastRpcError} from '@/helpers/domainErrors';
 import {
     DB_AVG_CRITICAL_MS,
     DB_AVG_WARN_MS,
     DB_POOL_WAITING_CRITICAL,
     DB_POOL_WAITING_WARN,
-    EVENT_LISTENERS_CRITICAL,
-    EVENT_LISTENERS_WARN,
     RPC_AVG_CRITICAL_MS,
     RPC_AVG_WARN_MS,
     RPC_ERR_RATE_CRITICAL_PCT,
     RPC_ERR_RATE_WARN_PCT
 } from '@/helpers/monitoring-thresholds';
+import {browserResources} from '@/tools/browserResources';
 import {isDebugEnabled, setDebug} from '@/tools/debug';
 import {
+    counterFailurePercentagesBetween,
     counterRatesBetween,
+    type FailurePercentages,
     fetchBackendMetrics,
+    getCounterFailurePercentages,
     getCounterRates,
     getObsLevel,
     getPendingRpcCount,
@@ -30,8 +33,11 @@ import {
     setWsTelemetry
 } from '@/tools/observability';
 import {sendRPC} from '@/tools/websocket';
+
 import {createStaleGuard} from './staleGuard';
 import {useToastStore} from './toast';
+
+import type {SystemBrowserResourcesResponse} from '@api/system';
 
 export type FlowStatus = 'healthy' | 'warning' | 'critical' | 'unknown';
 
@@ -45,19 +51,19 @@ export interface MetricSnapshot {
     heapTrend: string;
     wsClients: number;
     // Module gauges
-    devicesTotal: number;
-    initActive: number;
-    initQueued: number;
-    initOldestHeldMs: number;
-    initOldestQueuedMs: number;
-    initReclaimedTotal: number;
-    buildSlowCount: number;
-    buildSlowestMs: number;
-    statusQueueSize: number;
-    statusFlushing: boolean;
-    dbPoolTotal: number;
-    dbPoolIdle: number;
-    dbPoolWaiting: number;
+    devicesTotal: number | null;
+    initActive: number | null;
+    initQueued: number | null;
+    initOldestHeldMs: number | null;
+    initOldestQueuedMs: number | null;
+    initReclaimedTotal: number | null;
+    buildSlowCount: number | null;
+    buildSlowestMs: number | null;
+    statusQueueSize: number | null;
+    statusFlushing: boolean | null;
+    dbPoolTotal: number | null;
+    dbPoolIdle: number | null;
+    dbPoolWaiting: number | null;
     dbRuntimeStatus: string;
     dbRuntimeStatusCode: number;
     dbRuntimeCheckedAt: string;
@@ -70,13 +76,15 @@ export interface MetricSnapshot {
     dbRuntimeExpectedTimescaleImage: string;
     dbRuntimeExpectedTimescaleVersion: string;
     dbRuntimeError: string;
-    auditQueueLength: number;
+    auditQueueLength: number | null;
     // Service gauges
-    waitingRoomPending: number;
-    emQueueSize: number;
-    emActiveSyncs: number;
-    emSyncOldestHeldMs: number;
-    emSyncStuck: number;
+    waitingRoomPending: number | null;
+    emQueueSize: number | null;
+    emActiveSyncs: number | null;
+    emMaxConcurrent: number | null;
+    emSlotLimit: number | null;
+    emSyncOldestHeldMs: number | null;
+    emSyncStuck: number | null;
     emSyncStreamDepth: number;
     emSyncStreamOldestAgeMs: number;
     emSyncStreamPending: number;
@@ -88,19 +96,21 @@ export interface MetricSnapshot {
     emSyncLastRpcRecords: number;
     emSyncLastPassBlocks: number;
     emSyncLastPassMs: number;
-    emSyncWorstChannelLagSec: number;
-    emSyncLaggedChannels: number;
+    emSyncWorstChannelLagSec: number | null;
+    emSyncLaggedChannels: number | null;
     emSyncWorstLagDeviceId: string;
-    emSyncWorstLagChannel: number;
-    pluginsLoaded: number;
-    pluginWorkers: number;
-    eventsListeners: number;
-    eventsTypes: number;
+    emSyncWorstLagChannel: number | null;
+    pluginsLoaded: number | null;
+    pluginWorkers: number | null;
+    eventsListeners: number | null;
+    // False when the events module sent no valid count (unknown, not zero).
+    eventsReported: boolean;
+    eventsTypes: number | null;
     eventsBroadcastRate: number;
-    commanderComponents: number;
-    mdnsRunning: number;
-    firmwareRunning: number;
-    registryCacheSize: number;
+    commanderComponents: number | null;
+    mdnsRunning: number | null;
+    firmwareRunning: number | null;
+    registryCacheSize: number | null;
     // System metrics
     cpuUserPct: number;
     cpuSystemPct: number;
@@ -119,24 +129,34 @@ export interface MetricSnapshot {
     arrayBuffersM: number;
     activeHandles: number;
     // Bottleneck isolation gauges
-    lastFlushMs: number;
-    lastFlushBatchSize: number;
-    statusCacheEntries: number;
-    broadcastMaxMs: number;
-    serializeMaxMs: number;
+    lastFlushMs: number | null;
+    lastFlushBatchSize: number | null;
+    statusCacheEntries: number | null;
+    broadcastMaxMs: number | null;
+    serializeMaxMs: number | null;
     wsMaxBufferedKB: number;
-    wsStrugglingClients: number;
+    // Live count; null = the backend did not send it (unknown, not healthy).
+    wsCurrentStrugglingClients: number | null;
+    // null = not recorded (server level below 2) or not sent.
+    wsRetainedIncidents: number | null;
+    wsRetainedOldestTs: number | null;
+    wsRetainedNewestTs: number | null;
     wsWorstBufferedKB: number;
     // Tier 2+ (0 when unavailable)
     rpcSuccessRate: number;
     rpcErrorRate: number;
-    rpcAvgMs: number;
+    rpcFailurePct: number | null;
+    initFailurePct: number | null;
+    // Request-only mean from the backend; null = no requests yet (unknown).
+    rpcAvgMs: number | null;
     dbAvgMs: number;
     initFailureRate: number;
     statusMsgRate: number;
 }
 
 const HISTORY_SIZE = 720;
+// One merged point per 10 s of the server's hour; keeps the reply under 1 MB.
+const HISTORY_POINTS = 360;
 
 function ringPush<T>(arr: T[], entry: {item: T; max: number}) {
     if (arr.length >= entry.max) arr.shift();
@@ -209,9 +229,18 @@ function labeledGaugeValue(
     );
 }
 
+function numericReading(value: unknown): number | null {
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
 function extractSnapshot(
     metrics: any,
-    rates: Record<string, number>
+    rates: Record<string, number>,
+    ts = Date.now(),
+    percentages: FailurePercentages = {
+        rpcFailurePct: null,
+        initFailurePct: null
+    }
 ): MetricSnapshot {
     const modules = metrics?.modules ?? {};
     const di = modules.deviceInit ?? {};
@@ -230,11 +259,16 @@ function extractSnapshot(
     const firmware = modules.firmwareScheduler ?? {};
     const registry = modules.registry ?? {};
     const gauges = metrics?.gauges ?? {};
-    const rpcAvgMs = computeAvgMs(metrics?.rpcTimings);
-    const dbAvgMs = computeAvgMs(metrics?.dbTimings);
+    // Request-only mean; absent below level 2, which reads as unknown.
+    const rpcAvgMs = Number.isFinite(metrics?.rpcRequestAvgMs)
+        ? Math.round(metrics.rpcRequestAvgMs)
+        : null;
+    const dbAvgMs = Number.isFinite(metrics?.dbAvgMs)
+        ? Math.round(metrics.dbAvgMs)
+        : computeAvgMs(metrics?.dbTimings);
 
     return {
-        ts: Date.now(),
+        ts,
         eventLoopLagMs: metrics?.eventLoopLagMs ?? 0,
         rssM: metrics?.memory?.rssM ?? 0,
         heapUsedM: metrics?.memory?.heapUsedM ?? 0,
@@ -258,19 +292,19 @@ function extractSnapshot(
         gcPauseCount: metrics?.gc?.pauseCount ?? 0,
         gcMaxPauseMs: metrics?.gc?.maxPauseMs ?? 0,
         activeHandles: metrics?.activeHandles ?? 0,
-        devicesTotal: devices.total ?? 0,
-        initActive: di.active ?? 0,
-        initQueued: di.queued ?? 0,
-        initOldestHeldMs: di.oldestHeldMs ?? 0,
-        initOldestQueuedMs: di.oldestQueuedMs ?? 0,
-        initReclaimedTotal: di.reclaimedTotal ?? 0,
-        buildSlowCount: di.slowBuilds ?? 0,
-        buildSlowestMs: di.slowestBuildMs ?? 0,
-        statusQueueSize: sq.queueSize ?? sq.pending ?? 0,
-        statusFlushing: sq.flushing ?? false,
-        dbPoolTotal: pool.totalCount ?? 0,
-        dbPoolIdle: pool.idleCount ?? 0,
-        dbPoolWaiting: pool.waitingCount ?? 0,
+        devicesTotal: numericReading(devices.total),
+        initActive: numericReading(di.active),
+        initQueued: numericReading(di.queued),
+        initOldestHeldMs: numericReading(di.oldestHeldMs),
+        initOldestQueuedMs: numericReading(di.oldestQueuedMs),
+        initReclaimedTotal: numericReading(di.reclaimedTotal),
+        buildSlowCount: numericReading(di.slowBuilds),
+        buildSlowestMs: numericReading(di.slowestBuildMs),
+        statusQueueSize: numericReading(sq.queueSize ?? sq.pending),
+        statusFlushing: typeof sq.flushing === 'boolean' ? sq.flushing : null,
+        dbPoolTotal: numericReading(pool.total),
+        dbPoolIdle: numericReading(pool.idle),
+        dbPoolWaiting: numericReading(pool.waiting),
         dbRuntimeStatus: dbRuntime.status ?? 'unknown',
         dbRuntimeStatusCode: dbRuntime.statusCode ?? 0,
         dbRuntimeCheckedAt: dbRuntime.checkedAt ?? '',
@@ -284,12 +318,14 @@ function extractSnapshot(
         dbRuntimeExpectedTimescaleVersion:
             dbRuntime.expectedTimescaleVersion ?? '',
         dbRuntimeError: dbRuntime.error ?? '',
-        auditQueueLength: audit.queueLength ?? 0,
-        waitingRoomPending: waitingRoom.pendingDevices ?? 0,
-        emQueueSize: emSync.queueSize ?? 0,
-        emActiveSyncs: emSync.activeSyncs ?? 0,
-        emSyncOldestHeldMs: emSync.oldestHeldMs ?? 0,
-        emSyncStuck: emSync.stuck ?? 0,
+        auditQueueLength: numericReading(audit.queueLength),
+        waitingRoomPending: numericReading(waitingRoom.pendingDevices),
+        emQueueSize: numericReading(emSync.queueSize),
+        emActiveSyncs: numericReading(emSync.activeSyncs),
+        emMaxConcurrent: numericReading(emSync.maxConcurrent),
+        emSlotLimit: numericReading(emSync.slotLimit),
+        emSyncOldestHeldMs: numericReading(emSync.oldestHeldMs),
+        emSyncStuck: numericReading(emSync.stuck),
         emSyncStreamDepth: labeledGaugeValue(metrics, 'stream_length', {
             stream: 'em-sync-buffer'
         }),
@@ -311,37 +347,48 @@ function extractSnapshot(
         emSyncLastRpcRecords: gauges.em_sync_last_rpc_records ?? 0,
         emSyncLastPassBlocks: gauges.em_sync_last_pass_blocks ?? 0,
         emSyncLastPassMs: gauges.em_sync_last_pass_ms ?? 0,
-        emSyncWorstChannelLagSec: Math.round(
+        emSyncWorstChannelLagSec: numericReading(
             emSync.worstChannelLagSeconds ??
-                gauges.em_sync_worst_channel_lag_seconds ??
-                0
+                gauges.em_sync_worst_channel_lag_seconds
         ),
-        emSyncLaggedChannels:
-            emSync.laggedChannels ?? gauges.em_sync_lagged_channels ?? 0,
+        emSyncLaggedChannels: numericReading(
+            emSync.laggedChannels ?? gauges.em_sync_lagged_channels
+        ),
         emSyncWorstLagDeviceId: emSync.worstLagDeviceId ?? '',
-        emSyncWorstLagChannel: emSync.worstLagChannel ?? -1,
-        pluginsLoaded: plugins.loadedPlugins ?? 0,
-        pluginWorkers: pluginWorkersM.activeWorkers ?? 0,
-        eventsListeners: events.listeners ?? 0,
-        eventsTypes: events.eventTypes ?? 0,
+        emSyncWorstLagChannel: numericReading(emSync.worstLagChannel),
+        pluginsLoaded: numericReading(plugins.loadedPlugins),
+        pluginWorkers: numericReading(pluginWorkersM.activeWorkers),
+        eventsListeners: numericReading(events.listeners),
+        eventsReported:
+            typeof events.listeners === 'number' &&
+            Number.isFinite(events.listeners) &&
+            events.listeners >= 0,
+        eventsTypes: numericReading(events.eventTypes),
         eventsBroadcastRate: rates.events_broadcast ?? 0,
-        commanderComponents: commander.registered ?? 0,
-        mdnsRunning: mdnsM.running ?? 0,
-        firmwareRunning: firmware.running ?? 0,
+        commanderComponents: numericReading(commander.registered),
+        mdnsRunning: numericReading(mdnsM.running),
+        firmwareRunning: numericReading(firmware.running),
         registryCacheSize:
-            (registry.fileCacheSize ?? 0) + (registry.dbCacheSize ?? 0),
-        lastFlushMs: sq.lastFlushMs ?? 0,
-        lastFlushBatchSize: sq.lastFlushBatchSize ?? 0,
-        statusCacheEntries: sq.statusCacheEntries ?? 0,
-        broadcastMaxMs: events.broadcastMaxMs ?? 0,
-        serializeMaxMs: events.serializeMaxMs ?? 0,
+            registry.fileCacheSize == null || registry.dbCacheSize == null
+                ? null
+                : numericReading(registry.fileCacheSize + registry.dbCacheSize),
+        lastFlushMs: numericReading(sq.lastFlushMs),
+        lastFlushBatchSize: numericReading(sq.lastFlushBatchSize),
+        statusCacheEntries: numericReading(sq.statusCacheEntries),
+        broadcastMaxMs: numericReading(events.broadcastMaxMs),
+        serializeMaxMs: numericReading(events.serializeMaxMs),
         wsMaxBufferedKB: metrics?.gauges?.ws_max_buffered_kb ?? 0,
-        wsStrugglingClients: metrics?.wsClientHealth?.strugglingClients ?? 0,
+        wsCurrentStrugglingClients:
+            metrics?.wsClientHealth?.currentStrugglingClients ?? null,
+        wsRetainedIncidents: metrics?.wsClientHealth?.retainedIncidents ?? null,
+        wsRetainedOldestTs: metrics?.wsClientHealth?.retainedOldestTs ?? null,
+        wsRetainedNewestTs: metrics?.wsClientHealth?.retainedNewestTs ?? null,
         wsWorstBufferedKB: Math.round(
             (metrics?.wsClientHealth?.worstBufferedBytes ?? 0) / 1024
         ),
         rpcSuccessRate: rates.rpc_success ?? 0,
         rpcErrorRate: rates.rpc_errors ?? 0,
+        ...percentages,
         rpcAvgMs,
         dbAvgMs,
         initFailureRate: rates.device_inits_failed ?? 0,
@@ -351,14 +398,41 @@ function extractSnapshot(
 
 export const useMonitoringStore = defineStore('monitoring', () => {
     const toast = useToastStore();
-    const obsLevel = ref<ObsLevel>(getObsLevel());
+    const browserLevel = ref<ObsLevel>(getObsLevel());
+    // The server process's level; null until the server first answers.
+    const serverLevel = ref<ObsLevel | null>(null);
+    // Pages gate on this; the browser tier is only a placeholder until the server answers.
+    const obsLevel = computed<ObsLevel>({
+        get: () => serverLevel.value ?? browserLevel.value,
+        set: (l) => {
+            serverLevel.value = l;
+        }
+    });
+    // One sequence for Set, Get and poll: a read started before a Set never overwrites it.
+    const levelGuard = createStaleGuard();
     const latestMetrics = ref<any>(null);
+    const metricsStale = ref(true);
+    const lastMetricsAt = ref<number | null>(null);
+    let lifecycle = 0;
+    let pollRequest = 0;
+    let historyRequest = 0;
+    let serverLevelRequest = 0;
     const history = ref<MetricSnapshot[]>([]);
     const counterRates = ref<Record<string, number>>({});
     const rpcTimings = ref<readonly RpcTimingEntry[]>([]);
+    const browserResourceSnapshot = ref(browserResources.snapshot());
+    const sharedBrowserResources = ref<SystemBrowserResourcesResponse | null>(
+        null
+    );
+    const browserSharingError = ref('');
+    // Guards shared browser reports: clearing invalidates an in-flight read.
+    const browserReportGuard = createStaleGuard();
+    let browserReportViewers = 0;
+    let browserReportInFlight = false;
     const wsMessagesPerSec = ref(0);
     const pendingRpcCount = ref(0);
     const polling = ref(false);
+    let pollingRequested = false;
     const logLevels = ref<Record<string, string>>({});
     // Guards logLevels: a setLogLevel bump invalidates an in-flight list fetch.
     const logLevelGuard = createStaleGuard();
@@ -386,60 +460,84 @@ export const useMonitoringStore = defineStore('monitoring', () => {
     );
 
     const deviceIngestStatus = computed<FlowStatus>(() => {
-        if (!latest.value || obsLevel.value === 0) return 'unknown';
+        if (metricsStale.value || !latest.value || obsLevel.value === 0)
+            return 'unknown';
         const snap = latest.value;
-        if (snap.initFailureRate > 10 || snap.initActive > 100)
+        if (
+            (snap.initFailurePct ?? 0) > 10 ||
+            (snap.initActive !== null && snap.initActive > 100)
+        )
             return 'critical';
-        if (snap.initFailureRate > 2 || snap.initActive > 50) return 'warning';
+        if (
+            (snap.initFailurePct ?? 0) > 2 ||
+            (snap.initActive !== null && snap.initActive > 50)
+        )
+            return 'warning';
+        if (snap.initActive === null) return 'unknown';
         return 'healthy';
     });
 
     const statusPipelineStatus = computed<FlowStatus>(() => {
-        if (!latest.value || obsLevel.value === 0) return 'unknown';
+        if (metricsStale.value || !latest.value || obsLevel.value === 0)
+            return 'unknown';
         const snap = latest.value;
-        if (snap.statusFlushing && snap.statusQueueSize > 100)
+        if (
+            snap.statusFlushing &&
+            snap.statusQueueSize !== null &&
+            snap.statusQueueSize > 100
+        )
             return 'critical';
-        if (snap.statusQueueSize > 50) return 'warning';
+        if (snap.statusQueueSize !== null && snap.statusQueueSize > 50)
+            return 'warning';
+        if (snap.statusQueueSize === null || snap.statusFlushing === null)
+            return 'unknown';
         return 'healthy';
     });
 
     const rpcCommandsStatus = computed<FlowStatus>(() => {
-        if (!latest.value || obsLevel.value === 0) return 'unknown';
+        if (metricsStale.value || !latest.value || obsLevel.value === 0)
+            return 'unknown';
         const snap = latest.value;
         if (
-            snap.rpcErrorRate > RPC_ERR_RATE_CRITICAL_PCT ||
-            snap.rpcAvgMs > RPC_AVG_CRITICAL_MS
+            (snap.rpcFailurePct ?? 0) > RPC_ERR_RATE_CRITICAL_PCT ||
+            (snap.rpcAvgMs ?? 0) > RPC_AVG_CRITICAL_MS
         )
             return 'critical';
         if (
-            snap.rpcErrorRate > RPC_ERR_RATE_WARN_PCT ||
-            snap.rpcAvgMs > RPC_AVG_WARN_MS
+            (snap.rpcFailurePct ?? 0) > RPC_ERR_RATE_WARN_PCT ||
+            (snap.rpcAvgMs ?? 0) > RPC_AVG_WARN_MS
         )
             return 'warning';
+        if (snap.rpcAvgMs === null) return 'unknown';
         return 'healthy';
     });
 
     const databaseStatus = computed<FlowStatus>(() => {
-        if (!latest.value || obsLevel.value === 0) return 'unknown';
+        if (metricsStale.value || !latest.value || obsLevel.value === 0)
+            return 'unknown';
         const snap = latest.value;
         if ([3, 4].includes(snap.dbRuntimeStatusCode)) return 'critical';
         if (snap.dbRuntimeStatusCode === 2 || snap.dbRuntimeCheckAgeSec > 900)
             return 'warning';
         if (
-            snap.dbPoolWaiting > DB_POOL_WAITING_CRITICAL ||
+            (snap.dbPoolWaiting !== null &&
+                snap.dbPoolWaiting > DB_POOL_WAITING_CRITICAL) ||
             snap.dbAvgMs > DB_AVG_CRITICAL_MS
         )
             return 'critical';
         if (
-            snap.dbPoolWaiting > DB_POOL_WAITING_WARN ||
+            (snap.dbPoolWaiting !== null &&
+                snap.dbPoolWaiting > DB_POOL_WAITING_WARN) ||
             snap.dbAvgMs > DB_AVG_WARN_MS
         )
             return 'warning';
+        if (snap.dbPoolWaiting === null) return 'unknown';
         return 'healthy';
     });
 
     const emSyncStatus = computed<FlowStatus>(() => {
-        if (!latest.value || obsLevel.value === 0) return 'unknown';
+        if (metricsStale.value || !latest.value || obsLevel.value === 0)
+            return 'unknown';
         const snap = latest.value;
         if (
             snap.emSyncStreamDepth > 200000 ||
@@ -447,10 +545,18 @@ export const useMonitoringStore = defineStore('monitoring', () => {
             snap.emSyncStreamPending > 10000 ||
             snap.emSyncLastWriteMs > 5000 ||
             snap.emSyncLastRpcFetchMs > 10000 ||
-            snap.emSyncWorstChannelLagSec > 6 * 3600
+            (snap.emSyncWorstChannelLagSec !== null &&
+                snap.emSyncWorstChannelLagSec > 6 * 3600)
         )
             return 'critical';
-        if (snap.emActiveSyncs >= 40 && snap.emQueueSize > 200)
+        if (
+            snap.emActiveSyncs !== null &&
+            snap.emSlotLimit !== null &&
+            snap.emSlotLimit > 0 &&
+            snap.emActiveSyncs >= snap.emSlotLimit &&
+            snap.emQueueSize !== null &&
+            snap.emQueueSize > 200
+        )
             return 'critical';
         if (
             snap.emSyncStreamDepth > 50000 ||
@@ -458,28 +564,41 @@ export const useMonitoringStore = defineStore('monitoring', () => {
             snap.emSyncStreamPending > 1000 ||
             snap.emSyncLastWriteMs > 1500 ||
             snap.emSyncLastRpcFetchMs > 3000 ||
-            snap.emSyncWorstChannelLagSec > 3600
+            (snap.emSyncWorstChannelLagSec !== null &&
+                snap.emSyncWorstChannelLagSec > 3600)
         )
             return 'warning';
-        if (snap.emActiveSyncs > 30) return 'warning';
+        if (
+            snap.emActiveSyncs !== null &&
+            snap.emSlotLimit !== null &&
+            snap.emSlotLimit > 0 &&
+            snap.emActiveSyncs / snap.emSlotLimit > 0.75
+        )
+            return 'warning';
+        if (
+            snap.emActiveSyncs === null ||
+            snap.emQueueSize === null ||
+            snap.emSlotLimit === null ||
+            snap.emSlotLimit <= 0
+        )
+            return 'unknown';
         return 'healthy';
     });
 
     const waitingRoomStatus = computed<FlowStatus>(() => {
-        if (!latest.value || obsLevel.value === 0) return 'unknown';
+        if (metricsStale.value || !latest.value || obsLevel.value === 0)
+            return 'unknown';
         const snap = latest.value;
-        if (snap.waitingRoomPending > 100) return 'critical';
-        if (snap.waitingRoomPending > 20) return 'warning';
+        if (snap.waitingRoomPending !== null && snap.waitingRoomPending > 100)
+            return 'critical';
+        if (snap.waitingRoomPending !== null && snap.waitingRoomPending > 20)
+            return 'warning';
+        if (snap.waitingRoomPending === null) return 'unknown';
         return 'healthy';
     });
 
-    const eventsStatus = computed<FlowStatus>(() => {
-        if (!latest.value || obsLevel.value === 0) return 'unknown';
-        const snap = latest.value;
-        if (snap.eventsListeners > EVENT_LISTENERS_CRITICAL) return 'critical';
-        if (snap.eventsListeners > EVENT_LISTENERS_WARN) return 'warning';
-        return 'healthy';
-    });
+    // The callback count is not a health signal, so events health is unknown.
+    const eventsStatus: FlowStatus = 'unknown';
 
     const overallStatus = computed<FlowStatus>(() => {
         return worstStatus(
@@ -488,38 +607,137 @@ export const useMonitoringStore = defineStore('monitoring', () => {
             rpcCommandsStatus.value,
             databaseStatus.value,
             emSyncStatus.value,
-            waitingRoomStatus.value,
-            eventsStatus.value
+            // eventsStatus is always unknown, so it is left out.
+            waitingRoomStatus.value
         );
     });
 
     // ── Actions ───────────────────────────────────────────────────────
+    function clearBrowserReports() {
+        browserReportGuard.bump();
+        sharedBrowserResources.value = null;
+        browserSharingError.value = '';
+    }
+
+    // The server decides whether collection is on; the response says so.
+    async function fetchBrowserReports() {
+        if (browserReportViewers === 0 || browserReportInFlight) return;
+        const token = browserReportGuard.current();
+        browserReportInFlight = true;
+        try {
+            const data = await sendRPC<SystemBrowserResourcesResponse>(
+                'FLEET_MANAGER',
+                'System.GetBrowserResources',
+                {}
+            );
+            if (browserReportGuard.isStale(token)) return;
+            if (!Array.isArray(data?.reports))
+                throw new Error('Invalid browser report response');
+            sharedBrowserResources.value = data;
+            browserSharingError.value = '';
+        } catch (error) {
+            if (browserReportGuard.isStale(token)) return;
+            sharedBrowserResources.value = null;
+            browserSharingError.value = formatRpcError(
+                error,
+                'Could not load browser reports'
+            );
+        } finally {
+            browserReportInFlight = false;
+        }
+    }
+
+    // Only a mounted view polls shared reports; the last one clears them.
+    function watchBrowserReports(): () => void {
+        browserReportViewers++;
+        void fetchBrowserReports();
+        let released = false;
+        return () => {
+            if (released) return;
+            released = true;
+            browserReportViewers--;
+            if (browserReportViewers === 0) clearBrowserReports();
+        };
+    }
+
+    // Metrics are null at server level 0; the top-level obsLevel is always sent.
+    async function fetchServerLevel() {
+        const request = ++serverLevelRequest;
+        const token = levelGuard.current();
+        try {
+            const data = await sendRPC<{obsLevel?: ObsLevel}>(
+                'FLEET_MANAGER',
+                'System.Health.GetFull',
+                {}
+            );
+            if (levelGuard.isStale(token) || request !== serverLevelRequest)
+                return;
+            if (typeof data?.obsLevel === 'number')
+                serverLevel.value = data.obsLevel;
+        } catch {
+            // The level stays unknown or last known; the next poll reads it again.
+        }
+    }
+
     async function fetchAndRecord() {
-        const metrics = await fetchBackendMetrics();
-        if (!metrics) return;
+        browserResourceSnapshot.value = browserResources.snapshot();
+        const token = levelGuard.current();
+        const generation = lifecycle;
+        const request = ++pollRequest;
+        serverLevelRequest++;
+        const isCurrent = () =>
+            generation === lifecycle &&
+            request === pollRequest &&
+            !levelGuard.isStale(token);
+        void fetchBrowserReports();
+        const metrics = await fetchBackendMetrics(isCurrent);
+        if (!isCurrent() || metrics === undefined) return;
+        if (typeof metrics?.level === 'number')
+            serverLevel.value = metrics.level;
+        else void fetchServerLevel();
+        if (!metrics) {
+            metricsStale.value = true;
+            return;
+        }
+        metricsStale.value = false;
+        lastMetricsAt.value = Date.now();
         latestMetrics.value = metrics;
         dbWritesDisabled.value = metrics.dbWritesDisabled ?? false;
-        counterRates.value = getCounterRates();
+        counterRates.value = {...getCounterRates()};
         rpcTimings.value = [...getRpcTimings()];
         wsMessagesPerSec.value = getWsMessagesPerSec();
         pendingRpcCount.value = getPendingRpcCount();
 
-        const snapshot = extractSnapshot(metrics, counterRates.value);
+        const snapshot = extractSnapshot(
+            metrics,
+            counterRates.value,
+            Date.now(),
+            getCounterFailurePercentages()
+        );
         ringPush(history.value, {item: snapshot, max: HISTORY_SIZE});
         _historyGen++;
         _historyFieldCache.clear();
 
-        // Snapshot WS telemetry (resets peak values on read)
+        // Snapshot WS telemetry without consuming its reporting window.
         if (wsTelemetryEnabled.value) {
             wsTelemetryData.value = getWsTelemetry();
         }
     }
 
     async function loadHistory() {
+        const generation = lifecycle;
+        const request = ++historyRequest;
+        const initialPoints = new Set(history.value);
+        const isCurrent = () =>
+            generation === lifecycle && request === historyRequest;
         try {
             const data = await sendRPC<{
                 history?: Array<{ts: number; metrics: unknown}>;
-            }>('FLEET_MANAGER', 'System.Health.GetHistory', {});
+            }>('FLEET_MANAGER', 'System.Health.GetHistory', {
+                // Peak points; more than the widest chart can draw is waste.
+                points: HISTORY_POINTS
+            });
+            if (!isCurrent()) return;
             if (Array.isArray(data?.history)) {
                 // Reconstruct per-minute counter rates from consecutive history
                 // points via the same shared helper the live path uses, so the
@@ -540,15 +758,35 @@ export const useMonitoringStore = defineStore('monitoring', () => {
                               (entry.ts - prevTs) / 60000
                           )
                         : {};
+                    const percentages = counterFailurePercentagesBetween(
+                        prevCounters ?? {},
+                        counters
+                    );
                     prevCounters = counters;
                     prevTs = entry.ts;
-                    return extractSnapshot(entry.metrics, rates);
+                    return extractSnapshot(
+                        entry.metrics,
+                        rates,
+                        entry.ts,
+                        percentages
+                    );
                 });
-                history.value = snapshots.slice(-HISTORY_SIZE);
+                const merged = new Map(
+                    snapshots.map((point) => [point.ts, point])
+                );
+                const newestHistoryTs = snapshots.at(-1)?.ts ?? -Infinity;
+                for (const point of history.value) {
+                    if (!initialPoints.has(point) || point.ts > newestHistoryTs)
+                        merged.set(point.ts, point);
+                }
+                history.value = [...merged.values()]
+                    .sort((a, b) => a.ts - b.ts)
+                    .slice(-HISTORY_SIZE);
                 _historyGen++;
                 _historyFieldCache.clear();
             }
         } catch (err) {
+            if (!isCurrent()) return;
             // Fail loud: a rejected RPC or a malformed history payload (an array
             // whose entries fail to parse) is a real fault — not the benign "no
             // history yet" case, which returns a non-array and never reaches
@@ -561,21 +799,47 @@ export const useMonitoringStore = defineStore('monitoring', () => {
     }
 
     function startPolling() {
+        pollingRequested = true;
         if (polling.value) return;
         polling.value = true;
         // loadHistory surfaces its own error; swallow here only to keep polling
         // live metrics when historical backfill fails.
+        const generation = lifecycle;
+        let pending = false;
+        const poll = async () => {
+            if (pending || generation !== lifecycle) return;
+            pending = true;
+            try {
+                await fetchAndRecord();
+            } finally {
+                pending = false;
+            }
+        };
         loadHistory()
             .catch(() => {})
-            .then(() => fetchAndRecord());
+            .then(() => {
+                if (generation === lifecycle) return poll();
+            });
         const POLL_INTERVAL_HIGH = 2000;
         const POLL_INTERVAL_DEFAULT = 5000;
         const interval =
             obsLevel.value >= 3 ? POLL_INTERVAL_HIGH : POLL_INTERVAL_DEFAULT;
-        pollTimer = setInterval(fetchAndRecord, interval);
+        pollTimer = setInterval(() => {
+            if (
+                lastMetricsAt.value !== null &&
+                Date.now() - lastMetricsAt.value >= interval * 2
+            )
+                metricsStale.value = true;
+            void poll();
+        }, interval);
     }
 
     function stopPolling() {
+        pollingRequested = false;
+        lifecycle++;
+        levelGuard.bump();
+        metricsStale.value = true;
+        clearBrowserReports();
         polling.value = false;
         if (pollTimer) {
             clearInterval(pollTimer);
@@ -583,27 +847,37 @@ export const useMonitoringStore = defineStore('monitoring', () => {
         }
     }
 
+    // Shows only what the server returned; the browser tier follows only a confirmed Set.
     async function changeLevel(l: ObsLevel) {
-        const previous = obsLevel.value;
-        obsLevel.value = l;
-        setObsLevel(l);
-        restartPollingForLevel(l);
-
+        const token = levelGuard.bump();
         try {
-            await sendRPC('FLEET_MANAGER', 'System.Observability.Set', {
-                level: l
-            });
+            const data = await sendRPC<{level: ObsLevel}>(
+                'FLEET_MANAGER',
+                'System.Observability.Set',
+                {level: l}
+            );
+            if (levelGuard.isStale(token)) return;
+            serverLevel.value = data.level;
+            setObsLevel(data.level);
+            browserLevel.value = getObsLevel();
+            browserResourceSnapshot.value = browserResources.snapshot();
+            restartPollingForLevel(data.level);
         } catch (err) {
-            obsLevel.value = previous;
-            setObsLevel(previous);
-            restartPollingForLevel(previous);
             toastRpcError(toast, err, 'Failed to set observability level');
         }
     }
 
+    async function sampleBrowserMemory() {
+        const pending = browserResources.sampleMemory();
+        browserResourceSnapshot.value = browserResources.snapshot();
+        await pending;
+        browserResourceSnapshot.value = browserResources.snapshot();
+    }
+
     function restartPollingForLevel(l: ObsLevel) {
-        if (!polling.value) return;
+        if (!pollingRequested) return;
         stopPolling();
+        pollingRequested = true;
         if (l > 0) startPolling();
     }
 
@@ -613,7 +887,7 @@ export const useMonitoringStore = defineStore('monitoring', () => {
         if (cached && cached.gen === _historyGen) return cached.data;
         const data = history.value.map((s) => {
             const v = s[field];
-            return typeof v === 'number' ? v : 0;
+            return typeof v === 'number' && Number.isFinite(v) ? v : Number.NaN;
         });
         _historyFieldCache.set(key, {gen: _historyGen, data});
         return data;
@@ -682,17 +956,22 @@ export const useMonitoringStore = defineStore('monitoring', () => {
         }
     }
 
-    // Restart polling when level changes externally (e.g. from another tab)
-    watch(obsLevel, (newLevel) => {
-        if (polling.value && newLevel === 0) stopPolling();
-    });
-
     return {
         obsLevel,
+        serverLevel,
+        browserLevel,
+        fetchServerLevel,
         latestMetrics,
+        metricsStale,
+        lastMetricsAt,
         history,
         counterRates,
         rpcTimings,
+        browserResourceSnapshot,
+        sharedBrowserResources,
+        browserSharingError,
+        watchBrowserReports,
+        sampleBrowserMemory,
         wsMessagesPerSec,
         pendingRpcCount,
         polling,

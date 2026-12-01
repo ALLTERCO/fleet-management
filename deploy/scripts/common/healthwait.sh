@@ -44,6 +44,18 @@ hc_dump_diagnostics() {
     } >&2
 }
 
+# Seconds to wait for Fleet Manager health. Boot runs migrations first, and
+# each one that times out on a table lock reruns after a delay, so the wait is
+# FM_STARTUP_TIMEOUT plus every rerun's lock wait and delay. The fallbacks are
+# the backend defaults in backend/src/platform/config/tuning.ts;
+# deploy/tests/fm-startup-timeout-unit.sh fails when they drift apart.
+fm_startup_timeout() {
+    local retries="${FM_MIGRATION_LOCK_RETRIES:-5}"
+    local lock_ms="${FM_MIGRATION_LOCK_TIMEOUT_MS:-5000}"
+    local delay_ms="${FM_MIGRATION_LOCK_RETRY_DELAY_MS:-60000}"
+    printf '%s' $(( ${FM_STARTUP_TIMEOUT:-180} + (retries * (lock_ms + delay_ms) + 999) / 1000 ))
+}
+
 # Wait until `<service>` is healthy/running. On timeout, dump diagnostics
 # and return 1. Timeout defaults to 120s, override per call.
 # Usage: hc_wait_or_dump <service> [<timeout_s>] [<tail_lines>]

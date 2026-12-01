@@ -32,7 +32,17 @@ Firmware and Jobs tabs.
   (`organizationId`). A user from another organization gets `NotFound` for
   that backup, unless they can cross organization boundaries. Records saved
   before this field existed have `organizationId: null`. Fleet fills it in on
-  first access when it can find the capture owner.
+  first access when it can find the capture owner. In a SaaS build a record
+  that still has no owner is visible only to users who can cross organization
+  boundaries. Self-hosted builds keep the old rule for these records.
+- **Deleted, moved and unlinked devices.** A backup whose device was deleted,
+  moved to another organization, or never joined Fleet can be listed, read,
+  downloaded, renamed or deleted only by a user with a tenant-wide grant for
+  that action on devices. A user limited to some sites does not see it.
+- **Download needs update.** A backup archive holds device configuration, so
+  `Backup.GetFile`, a `FileTransfer` read of kind `backup`, and the source of a
+  restore need `devices:update` on the backup's device. A device reader can
+  still list backups and read their details.
 
 ## Creating backups
 
@@ -116,11 +126,15 @@ Progress is sent as `backup` component status events
   device has no name. The date is UTC. If any stored backup already has that
   name, Fleet adds a space and `(2)`, `(3)` and so on.
 - **With a name** (`name` on `Backup.StartDownloadJob` or `Backup.Rename`):
-  every other stored backup with exactly that name is deleted, file and
-  record, and the response carries `replacedBackupId`. If one of those
-  backups is being restored, the call fails with `ResourceConflict`.
-- Both name lookups read every record in the registry. They do not filter by
-  organization.
+  every other stored backup of the same organization with exactly that name
+  is deleted, file and record, and the response carries `replacedBackupId`.
+  Only backups the caller may delete are replaced. A same-name backup of a
+  device the caller cannot delete stays, and the call does not say it exists.
+  A queued job uses the rights its user has when the unit runs. If one of the
+  replaced backups is being restored, the call fails with `ResourceConflict`.
+  Each replaced backup writes an audit row `Backup.Delete` with `replacedBy`.
+- Both name lookups read every record in the registry, then keep the ones of
+  the caller's organization.
 - Names are trimmed, must not be empty, and are at most
   `FM_BACKUP_NAME_MAX_LENGTH` characters (default 200).
 
@@ -143,8 +157,11 @@ the UI calls `Backup.StartRestoreJob` once per target.
 
 ### Backend job
 
-`Backup.StartRestoreJob` checks that the caller can read the backup and has
-`devices:update` on the target. It stores a job with mode `restore` and one
+`Backup.StartRestoreJob` checks that the caller has `devices:update` on the
+backup's device and on the target. When the unit runs, Fleet builds the
+queuing user's rights again. A user who is no longer active, left the tenant,
+lost the token behind the job, or lost the source device gets no restore, and
+the device receives no call. It stores a job with mode `restore` and one
 unit, and returns `{jobId}`. The same idempotency rules apply as for create.
 
 Steps for the unit:
@@ -181,7 +198,8 @@ While a backup is being restored, it cannot be deleted, renamed or replaced.
 The **Import** button uploads a `.zip` to `POST /media/importBackup`, as
 multipart form data with the file in field `backup` and an optional `name`.
 
-- Needs `devices:update`.
+- Needs `devices:update`, and the device named in the archive decides more
+  (see below).
 - Rate limit: `FM_HTTP_RATELIMIT_BACKUP_IMPORT_PER_MIN` (default 10).
 - The file name must end in `.zip`.
 - Size cap: `FM_BACKUP_IMPORT_MAX_BYTES` (default 50 MB).
@@ -190,7 +208,13 @@ The archive is validated before anything is stored
 (`backend/src/modules/backup/backupArchive.ts`):
 
 - It must open as a ZIP and must not be empty.
-- At most 512 entries and 256 MB uncompressed.
+- At most `FM_BACKUP_IMPORT_MAX_MEMBERS` entries (default 256). Each JSON
+  member may inflate to `FM_BACKUP_IMPORT_MAX_MEMBER_BYTES` (default 4 MiB);
+  a larger member is skipped and logged. All members together may inflate to
+  `FM_BACKUP_IMPORT_MAX_UNCOMPRESSED_BYTES` (default 64 MiB). Real inflated
+  bytes are counted, not the sizes in the headers.
+- At most `FM_BACKUP_IMPORT_PARSE_CONCURRENCY` archives are checked at once
+  (default 2). More get `RateLimitExceeded` with reason `parse_busy`; retry.
 - A JSON member must hold a device info object with a string `model` and
   `app`, plus a device id.
 - The model must be a known Shelly model.
@@ -203,15 +227,109 @@ Model, app, firmware and source device come from the archive. Contents are
 detected from entry names. An import with a `name` does not replace other
 backups with that name.
 
+The device named in the archive decides who may import it:
+
+| Device in the archive | Caller | Result |
+| --------------------- | ------ | ------ |
+| In the caller's organization | has `devices:update` on it | Stored and linked to the device |
+| In the caller's organization | lacks `devices:update` on it | Refused |
+| Unknown to Fleet, or in another organization | has a tenant-wide `devices:update` grant | Stored as a detached record of the importer's organization |
+| Unknown to Fleet, or in another organization | any other caller | Refused |
+
+Every refusal is `ValidationFailed` with the reason `device_not_in_scope`, so
+the answer does not show whether a device exists elsewhere. Nothing is written
+on a refusal. Scoped users add the device to Fleet first, then import.
+
+A detached record is visible only to tenant-wide holders and shows
+`metadata.link_state: "not_linked_yet"`. When a device with the same Shelly ID
+joins the same organization, Fleet links the record on the next read, writes
+one audit row `Backup.Link`, and sets `link_state` to `linked_unconfirmed`.
+The archive's device ID is not authenticated, so a restore of such a record is
+refused with `ResourceConflict` and reason `backup_link_unconfirmed` until a
+person with `devices:update` repeats it with `confirmLinkedDevice: true`
+(`Backup.RestoreToDevice` and `Backup.StartRestoreJob`). The record then shows
+`link_state: "confirmed"` and the confirm writes the audit row
+`Backup.ConfirmLink`. Each import writes the audit row `Backup.Import`.
+
 The same import is also available as a `FileTransfer` upload of kind
 `backup_import`, which also needs `devices:update`.
+
+### Archive integrity
+
+Every archive Fleet stores, captured or imported, gets a SHA-256 and its size,
+plus an HMAC seal made with a key derived from `FM_SECRET_ENCRYPTION_KEY`.
+They are kept on the registry record and are not part of the API answer.
+Imports also keep the importing user and time on the record.
+
+Before the first restore chunk is sent, Fleet opens the file once, checks its
+size and SHA-256, and sends the bytes from that same open file.
+
+- File changed on disk (size or hash differs): the restore is refused with
+  `ResourceConflict` and reason `backup_integrity_failed`. Nothing reaches the
+  device.
+- Seal cannot be checked (key changed, other install, malformed seal): the
+  restore goes ahead.
+- Record from before this check (no seal): the restore goes ahead. Old files
+  are not sealed afterwards.
+
+Each restore writes the audit row `Backup.RestoreVerify` with `source` and
+`integrity`: `ok`, `seal_unverified`, `unsealed` or `bad_hash`. Rotating
+`FM_SECRET_ENCRYPTION_KEY` without changing `FM_SECRET_ENCRYPTION_KEY_ID`
+makes the seal unverifiable, which is reported and does not block.
+
+New archive files are written with mode 0600 (owner only), in a data folder
+created with 0700. Existing files keep their mode. Archives are not encrypted
+by Fleet; use disk or volume encryption.
+
+### Open upload limits
+
+`FileTransfer.Begin` (all kinds) limits open uploads. One user may hold
+`FM_UPLOAD_MAX_OPEN_SESSIONS_PER_USER` open sessions (default 15; 0 = no
+limit), lowered when free staging disk is below that many of the largest
+allowed upload. One organization may hold `FM_UPLOAD_MAX_OPEN_BYTES_PER_ORG`
+declared bytes (default 1 GiB; 0 = no limit). A refused begin returns
+`RateLimitExceeded` with a `reason` and `retryAfterMs`. The number 15 is our
+own choice, not a standard. Finalize and cancel free the slot; a forgotten
+upload frees it when its session expires.
+
+## Capture limits and retention
+
+While a backup is read from a device, Fleet counts the bytes it receives:
+
+- `FM_BACKUP_CAPTURE_MAX_BYTES` (default 50 MiB): a larger backup fails with
+  reason `backup_too_large`. The device's own `fs_size` (Sys status, total file
+  system bytes) is a second cap when it is smaller.
+- `FM_BACKUP_CAPTURE_DEADLINE_MS` (default 600000): a device that keeps
+  answering without finishing fails with reason `backup_capture_stalled`, as
+  does a loop past `cap / chunk size + 16` requests.
+- An empty chunk while data is left, or a chunk longer than asked, fails the
+  capture. The partial file is removed. The counter
+  `backup_capture_refused_total` has a `reason` label.
+
+After a successful capture Fleet can remove old captured backups. Both
+settings are off by default, because deleting backups is the operator's choice:
+
+- `FM_BACKUP_KEEP_LAST_PER_DEVICE` (default 0 = off): keep the newest N
+  per device, counting the new one.
+- `FM_BACKUP_TENANT_MAX_BYTES` (default 0 = off): keep the stored bytes of an
+  organization under this number, oldest first.
+
+Never removed: the backup just made, imported backups (they still count in the
+byte total), and a backup being restored. Each removal writes the audit row
+`Backup.Retention` with the reason `keep_last` or `tenant_bytes`.
 
 ## Downloading a backup
 
 **Download** in the detail dialog calls `Backup.GetFile`. It returns the whole
 file as base64. Files over 50 MB are refused with `ValidationFailed`. The
-`FileTransfer` read of kind `backup` serves the same file in chunks, needs
-`devices:read`, and uses the same 50 MB cap.
+`FileTransfer` read of kind `backup` serves the same file in chunks and uses
+the same 50 MB cap. Both need `devices:update` on the backup's device.
+
+Every download writes audit rows `FileTransfer.ReadChunk` with `kind: backup`,
+the backup id, the device in `shellyID` and a `phase`: `start` for the chunk at
+offset 0, `end` for the last chunk, or `complete` when one chunk is the whole
+file. There is no row for the chunks between. `Backup.GetFile` is audited by
+the normal RPC audit row. A refused download is audited too.
 
 ## Backups view
 
@@ -332,12 +450,12 @@ it is denied.
 | `Backup.List` | `devices:read` | `{shellyID?, limit?, offset?}` | `{items, total, limit, offset, has_more}` | Shows only backups the caller can see. `limit` is capped at 500; `0` or no value means 500 |
 | `Backup.Get` | `devices:read` | `{id}` | `BackupMetadata \| null` | `null` when no backup has that id |
 | `Backup.StartDownloadJob` | `devices:update` on every device | `{shellyIDs, name?, contents?, idempotencyKey?}` | `{jobId}` | 1 to 500 devices. Used by the UI |
-| `Backup.StartRestoreJob` | `devices:update` on the target, read on the backup | `{id, shellyID, restore?, idempotencyKey?}` | `{jobId}` | Used by the UI |
+| `Backup.StartRestoreJob` | `devices:update` on the target and on the backup's device | `{id, shellyID, restore?, confirmLinkedDevice?, idempotencyKey?}` | `{jobId}` | Used by the UI |
 | `Backup.Rename` | `devices:update` | `{id, name}` | `BackupMetadata` with optional `replacedBackupId` | Replaces other backups with the same name |
 | `Backup.Delete` | `devices:delete` | `{id}` | `{success: true}` | Deletes file and record |
-| `Backup.GetFile` | `devices:read` | `{id}` | `{data, name, size}` | Base64 file, 50 MB cap |
+| `Backup.GetFile` | `devices:update` | `{id}` | `{data, name, size}` | Base64 file, 50 MB cap |
 | `Backup.DownloadFromDevice` | `devices:update` on `shellyID` | `{shellyID, name?, contents?}` | `BackupMetadata` with optional `replacedBackupId` | Older direct method. Runs the create steps inside the call. The UI does not use it |
-| `Backup.RestoreToDevice` | `devices:update` on `shellyID`, read on the backup | `{id, shellyID, restore?}` | `{success: true}` | Older direct method. Runs the restore steps inside the call. The UI does not use it |
+| `Backup.RestoreToDevice` | `devices:update` on `shellyID` and on the backup's device | `{id, shellyID, restore?, confirmLinkedDevice?}` | `{success: true}` | Older direct method. Runs the restore steps inside the call. The UI does not use it |
 
 The component also has the inherited `Backup.ListMethods`, plus config
 methods that exist only in dev mode. It has no `Backup.SetConfig`, because it

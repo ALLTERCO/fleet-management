@@ -38,8 +38,10 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import DashboardEntryView from '@/components/dashboard/DashboardEntryView.vue';
 import {UI_WIDGET_META} from '@/helpers/widgetSamples';
+
 import type {DashboardEntry, UiWidgetId} from '@/types/dashboard-entry';
 
 const props = defineProps<{

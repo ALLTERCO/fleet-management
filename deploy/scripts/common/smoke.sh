@@ -40,8 +40,9 @@ sm_rpc_probes() {
     local failed=0
     for method in "$@"; do
         local resp
-        resp="$(curl -sk --max-time 15 \
-            -H "Authorization: Bearer $token" \
+        # The bearer token is read from stdin, never passed in argv.
+        resp="$(printf 'Authorization: Bearer %s\n' "$token" | curl -sk --max-time 15 \
+            -H @- \
             -H "Content-Type: application/json" \
             -X POST \
             -d '{}' \

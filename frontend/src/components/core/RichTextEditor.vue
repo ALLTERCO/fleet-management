@@ -90,6 +90,7 @@
 import StarterKit from '@tiptap/starter-kit';
 import {EditorContent, useEditor} from '@tiptap/vue-3';
 import {computed, onBeforeUnmount, ref, shallowRef, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import {useCodeMirror} from '@/composables/useCodeMirror';
 import {
@@ -304,6 +305,7 @@ async function copyContent() {
 }
 
 .rte__mode {
+    min-height: var(--touch-target-min);
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
@@ -347,8 +349,8 @@ async function copyContent() {
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    min-width: var(--space-8);
-    min-height: var(--space-8);
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
     padding: 0 var(--space-2);
     border: none;
     background: transparent;
@@ -402,6 +404,7 @@ async function copyContent() {
 }
 
 .rte__token-item {
+    min-height: var(--touch-target-min);
     display: flex;
     align-items: center;
     justify-content: space-between;

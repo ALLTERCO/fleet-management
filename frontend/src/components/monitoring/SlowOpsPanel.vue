@@ -50,12 +50,15 @@
 
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import MonitoringSectionHeader from '@/components/monitoring/MonitoringSectionHeader.vue';
+import {createStaleGuard} from '@/stores/staleGuard';
+import {sendRPC} from '@/tools/websocket';
+
 import type {
     SlowOpsColumn,
     SlowOpsRow
 } from '@/components/monitoring/slowOps';
-import {sendRPC} from '@/tools/websocket';
 
 const props = defineProps<{
     title: string;
@@ -74,6 +77,7 @@ const WINDOW_OPTIONS = [
     {sec: 3600, label: '1 hour'}
 ];
 
+const entriesGuard = createStaleGuard();
 const windowSec = ref(300);
 const entries = ref<SlowOpsRow[]>([]);
 const error = ref<string | null>(null);
@@ -84,15 +88,18 @@ function cellClass(col: SlowOpsColumn, entry: SlowOpsRow): string {
 }
 
 async function fetchEntries(): Promise<void> {
+    const token = entriesGuard.current();
     try {
         const data = await sendRPC<{entries: SlowOpsRow[]}>(
             'FLEET_MANAGER',
             props.rpcMethod,
             {windowSec: windowSec.value, limit: DEFAULT_LIMIT}
         );
+        if (entriesGuard.isStale(token)) return;
         entries.value = data.entries;
         error.value = null;
     } catch (err) {
+        if (entriesGuard.isStale(token)) return;
         error.value =
             err instanceof Error ? err.message : `Failed to fetch ${props.title}`;
     }
@@ -103,10 +110,14 @@ onMounted(() => {
     pollHandle = setInterval(fetchEntries, POLL_INTERVAL_MS);
 });
 onBeforeUnmount(() => {
+    entriesGuard.bump();
     if (pollHandle) clearInterval(pollHandle);
     pollHandle = null;
 });
 watch(windowSec, () => {
+    entriesGuard.bump();
+    entries.value = [];
+    error.value = null;
     void fetchEntries();
 });
 </script>

@@ -166,6 +166,8 @@
 </template>
 
 <script setup lang="ts">
+import {computed} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Skeleton from '@/components/core/Skeleton.vue';
 import Modal from '@/components/modals/Modal.vue';
@@ -173,7 +175,6 @@ import UsersRotatedPatCard from '@/components/pages/users/UsersRotatedPatCard.vu
 import {formatRelative} from '@/helpers/format';
 import {formatBoundaryScope} from '@/helpers/patScopeFormat';
 import {SERVICE_USER_TOKEN_MODEL} from '@/helpers/serviceUserCredentialMode';
-import {computed} from 'vue';
 
 export interface ZitadelPatRow {
     id: string;

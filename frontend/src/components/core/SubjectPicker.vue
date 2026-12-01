@@ -59,6 +59,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue';
+
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
 import {useFuzzySearch} from '@/composables/useFuzzySearch';
 import {getDeviceName} from '@/helpers/device';

@@ -2,6 +2,7 @@
 // shell already built; it never authenticates or opens a connection.
 
 import {createContext, type ReactNode, useContext} from 'react';
+
 import type {FleetSdk, TemplateRuntimeContext} from '../core/types';
 
 const FleetRuntimeContext = createContext<TemplateRuntimeContext | null>(null);

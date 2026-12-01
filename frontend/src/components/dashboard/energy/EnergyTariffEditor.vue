@@ -82,10 +82,10 @@
                             <input v-model.number="editor.nightRate" :class="INPUT_CLASS" type="number" step="0.01" min="0" />
                         </FormField>
                         <FormField label="Day starts">
-                            <input v-model="editor.dayStart" :class="INPUT_CLASS" type="time" />
+                            <input v-model="editor.dayStart" :class="INPUT_CLASS" type="time" step="900" />
                         </FormField>
                         <FormField label="Day ends">
-                            <input v-model="editor.dayEnd" :class="INPUT_CLASS" type="time" />
+                            <input v-model="editor.dayEnd" :class="INPUT_CLASS" type="time" step="900" />
                         </FormField>
                     </div>
                     <SeasonalEditor v-model="editor.seasons" :simple="true" />
@@ -320,8 +320,8 @@
                                             <span>{{ day }}</span>
                                         </label>
                                     </div>
-                                    <input v-model="window.startTime" :class="INPUT_CLASS" type="time" :aria-label="`Demand window ${wi + 1} starts`" />
-                                    <input v-model="window.endTime" :class="INPUT_CLASS" type="time" :aria-label="`Demand window ${wi + 1} ends`" />
+                                    <input v-model="window.startTime" :class="INPUT_CLASS" type="time" step="900" :aria-label="`Demand window ${wi + 1} starts`" />
+                                    <input v-model="window.endTime" :class="INPUT_CLASS" type="time" step="900" :aria-label="`Demand window ${wi + 1} ends`" />
                                     <button v-if="season.windows.length > 1" type="button" class="etf-del" :aria-label="`Remove demand window ${wi + 1}`" @click="removeDemandWindow(si, wi)">Remove</button>
                                 </div>
                                 <button type="button" class="etf-add" @click="addDemandWindow(si)">+ Add demand window</button>
@@ -709,19 +709,9 @@
 </template>
 
 <script setup lang="ts">
-import type {EnergyCommodity} from '@api/energy';
-import type {
-    TariffBilledUnit,
-    TariffComponentBasis,
-    TariffComponentChargeType,
-    TariffSeasonSpec,
-    TariffSpec,
-    TariffTaxBasis,
-    TariffTaxCalculation,
-    TariffWindowSpec
-} from '@api/tariff';
-import {TARIFF_BAND_LABELS, TARIFF_BANDS} from '@api/tariff';
 import {computed, defineComponent, h, onMounted, reactive, ref} from 'vue';
+
+import {TARIFF_BAND_LABELS, TARIFF_BANDS} from '@api/tariff';
 import Button from '@/components/core/Button.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
 import FormField from '@/components/core/FormField.vue';
@@ -732,7 +722,9 @@ import ModalHeader from '@/components/core/ModalHeader.vue';
 import ViewToggle, {type ViewToggleOption} from '@/components/core/ViewToggle.vue';
 import Modal from '@/components/modals/Modal.vue';
 import {CURRENCIES} from '@/helpers/currencies';
+import {tariffWindowTimeMessage} from '@/helpers/domainErrors';
 import * as ws from '@/tools/websocket';
+
 import {
     billedUnitsForCommodity,
     blockFormError,
@@ -749,6 +741,18 @@ import {
     taxDraftsFromTariff,
     taxFormIssue
 } from './tariffSpecBuilder';
+
+import type {EnergyCommodity} from '@api/energy';
+import type {
+    TariffBilledUnit,
+    TariffComponentBasis,
+    TariffComponentChargeType,
+    TariffSeasonSpec,
+    TariffSpec,
+    TariffTaxBasis,
+    TariffTaxCalculation,
+    TariffWindowSpec
+} from '@api/tariff';
 
 const props = defineProps<{
     /** Tariff id to edit; null creates a new tariff. */
@@ -1268,7 +1272,8 @@ async function saveTariff() {
         }
         emit('saved', savedId);
     } catch (err) {
-        tariffSaveError.value = (err as {message?: string})?.message ?? 'Failed to save tariff';
+        tariffSaveError.value =
+            tariffWindowTimeMessage(err) ?? (err as {message?: string})?.message ?? 'Failed to save tariff';
     } finally {
         savingTariff.value = false;
     }
@@ -1380,6 +1385,7 @@ const SeasonalEditor = defineComponent({
                                           h('div', {class: 'etf-wfields'}, [
                                               h('input', {
                                                   type: 'time',
+                                                  step: '900',
                                                   class: 'core-input etf-input etf-input--time',
                                                   value: win.startTime,
                                                   onInput: (e: Event) => patchWindow(si, wi, {startTime: val(e)})
@@ -1387,6 +1393,7 @@ const SeasonalEditor = defineComponent({
                                               h('span', {class: 'etf-arrow'}, '–'),
                                               h('input', {
                                                   type: 'time',
+                                                  step: '900',
                                                   class: 'core-input etf-input etf-input--time',
                                                   value: win.endTime,
                                                   onInput: (e: Event) => patchWindow(si, wi, {endTime: val(e)})

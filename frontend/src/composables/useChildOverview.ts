@@ -3,7 +3,7 @@
  *  Pure-reactive — re-derives whenever the store data changes. */
 
 import {computed, type Ref} from 'vue';
-import type {OverviewChild} from '@/components/locations/overview/OverviewChildGrid.vue';
+
 import {kindDotColor} from '@/helpers/location-kinds';
 import {
     buildChildIndex,
@@ -13,6 +13,8 @@ import {
 } from '@/helpers/locationRollups';
 import {useAlertsStore} from '@/stores/alerts';
 import {type ApiLocation, useLocationsStore} from '@/stores/locations';
+
+import type {OverviewChild} from '@/components/locations/overview/OverviewChildGrid.vue';
 
 export function useChildOverview(
     parentId: Readonly<Ref<number | null>>

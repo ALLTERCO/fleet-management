@@ -75,11 +75,13 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
 import ModalFooter from '@/components/core/ModalFooter.vue';
 import ModalHeader from '@/components/core/ModalHeader.vue';
 import {UI_CONFIG} from '@/config/ui';
+
 import Modal from './Modal.vue';
 
 const visible = defineModel<boolean>({required: true});

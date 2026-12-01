@@ -1,7 +1,7 @@
 /** Frontend feature-flag registry — single source of truth.
  *
  *  The backend has `FM_COMPONENT_<NAME>` env flags (see
- *  `backend/src/config/featureFlags.ts`). This module mirrors that pattern
+ *  `backend/src/platform/config/featureFlags.ts`). This module mirrors that pattern
  *  for the frontend: every flag is a `boolCfg` constant in constants.ts;
  *  this registry exposes them through a typed lookup so consumers don't
  *  scatter raw `import` statements across the codebase.

@@ -3,8 +3,10 @@
 // alert-rule scope populate). Cheap O(N) compute, memoized by Vue.
 
 import {type ComputedRef, computed} from 'vue';
-import type {TagSubjectType} from '@/stores/tags';
+
 import {useTagsStore} from '@/stores/tags';
+
+import type {TagSubjectType} from '@/stores/tags';
 
 export interface TagsBySubject {
     /** (subjectType:subjectId) → ordered tag IDs. Empty if no tags attached. */

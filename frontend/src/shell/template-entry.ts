@@ -1,7 +1,6 @@
 // Resolves the selected template's entry to something mountable, deciding the
 // renderer once from the shared contract.
 
-import type {Component} from 'vue';
 import {
     DEFAULT_TEMPLATE_KIND,
     rendererForEntryFile,
@@ -15,6 +14,8 @@ import {
     checkHostVersionFloor,
     hostVersionFloorMessage
 } from './template-host/core/host-version';
+
+import type {Component} from 'vue';
 import type {MountTemplate} from './template-host/core/types';
 
 // Vite needs a literal glob, so the filenames appear here too; the assertion

@@ -57,6 +57,7 @@
 
 <script lang="ts" setup>
 import {computed, toRefs} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import {
     getAppName,
@@ -66,10 +67,12 @@ import {
     getLogo,
     handleDeviceImgError
 } from '@/helpers/device';
-import type {CardSize} from '@/helpers/widgetCatalog';
 import {useDevicesStore} from '@/stores/devices';
+
 import Spinner from '../core/Spinner.vue';
 import Widget from './WidgetsTemplates/DeviceWidget.vue';
+
+import type {CardSize} from '@/helpers/widgetCatalog';
 
 type props_t = {
     deviceId: string;

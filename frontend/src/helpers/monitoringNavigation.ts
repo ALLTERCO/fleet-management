@@ -102,17 +102,19 @@ export const MONITORING_CLUSTERS: readonly MonitoringCluster[] = [
     {
         label: 'Tools',
         icon: 'fas fa-screwdriver-wrench',
-        path: '/settings/monitoring/control-panel',
+        // Troubleshoot first: every admin may open it, the control panel
+        // only the operator.
+        path: '/settings/monitoring/troubleshoot',
         tabs: [
-            {
-                label: 'Control panel',
-                path: '/settings/monitoring/control-panel',
-                icon: 'fas fa-sliders'
-            },
             {
                 label: 'Troubleshoot',
                 path: '/settings/monitoring/troubleshoot',
                 icon: 'fas fa-screwdriver-wrench'
+            },
+            {
+                label: 'Control panel',
+                path: '/settings/monitoring/control-panel',
+                icon: 'fas fa-sliders'
             }
         ]
     }

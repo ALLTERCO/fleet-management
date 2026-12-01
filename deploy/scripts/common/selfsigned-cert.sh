@@ -89,3 +89,22 @@ fm_issue_server_cert() {
     ) 2>/dev/null
   rm -f "$csr"
 }
+
+# Traefik file-provider config that serves state/tls/server.{crt,key}.
+# Args: dynamic config dir
+write_traefik_tls_config() {
+  local dyn_dir="$1"
+  mkdir -p "$dyn_dir"
+  cat > "$dyn_dir/tls.yml" <<'YAML'
+tls:
+  certificates:
+    - certFile: /etc/traefik/certs/server.crt
+      keyFile: /etc/traefik/certs/server.key
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/certs/server.crt
+        keyFile: /etc/traefik/certs/server.key
+YAML
+  chmod 0644 "$dyn_dir/tls.yml"
+}

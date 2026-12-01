@@ -2,6 +2,7 @@
 // Security settings page — one loader, one revoke path, one expiry rule.
 
 import {ref} from 'vue';
+
 import {
     type EnrollmentTokenSummary,
     listEnrollmentTokens,

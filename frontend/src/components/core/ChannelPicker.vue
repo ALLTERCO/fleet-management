@@ -29,6 +29,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue';
+
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
 import ProviderLogo from '@/components/core/ProviderLogo.vue';
 import Spinner from '@/components/core/Spinner.vue';

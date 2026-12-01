@@ -1,41 +1,42 @@
 <template>
-    <BasicBlock darker title="Email message text (per type+language)">
-        <div class="br-form">
+    <section class="br-section flex flex-col">
+        <h3 class="br-section-title">Email & SMS text</h3>
+        <div class="br-form grid">
             <label>
                 Type
-                <select v-model="typeModel">
-                    <option value="passwordreset">passwordreset</option>
-                    <option value="verifyemail">verifyemail</option>
-                    <option value="invite_user">invite_user</option>
-                    <option value="password_change">password_change</option>
+                <select v-model="typeModel" :disabled="busy">
+                    <option v-for="item in MESSAGE_TEXT_TYPES" :key="item.value" :value="item.value">
+                        {{ item.label }}
+                    </option>
                 </select>
             </label>
             <label>
                 Language
                 <input
                     v-model="languageModel"
+                    :disabled="busy"
                     type="text"
                     placeholder="en"
                 />
             </label>
-            <button
-                type="button"
-                class="br-btn"
+            <Button
+                type="blue-hollow"
+
                 :disabled="busy"
                 @click="$emit('load')"
             >
                 Load
-            </button>
+            </Button>
         </div>
 
-        <!-- Structured form per Zitadel message_text fields. Placeholders
-             below each field list Go-template vars Zitadel substitutes
+        <!-- Structured form per ZITADEL message_text fields. Placeholders
+             below each field list Go-template vars ZITADEL substitutes
              when sending the email. -->
-        <div v-if="loaded" class="br-msg-form">
+        <div v-if="loaded" class="br-msg-form flex flex-col">
             <label
                 v-for="field in fields"
                 :key="field.key"
-                class="br-msg-field"
+                class="br-msg-field flex flex-col"
             >
                 <span class="br-msg-label">{{ field.label }}</span>
                 <textarea
@@ -54,43 +55,46 @@
                     v-if="field.placeholders.length"
                     class="br-msg-hint"
                 >
-                    Placeholders: {{ field.placeholders.join(', ') }}
+                    Variables: {{ field.placeholders.join(', ') }}
                 </span>
             </label>
         </div>
 
         <p class="br-msg-foot-hint">
-            Empty fields fall back to Zitadel's built-in text.
+            Blank fields use ZITADEL defaults.
         </p>
-        <div v-if="loaded" class="br-actions">
-            <button
-                type="button"
-                class="br-btn"
+        <div v-if="loaded" class="br-actions flex flex-wrap">
+            <Button
+                type="green"
+
                 :disabled="busy"
                 @click="$emit('save')"
             >
                 Save
-            </button>
-            <button
-                type="button"
-                class="br-btn br-btn--danger"
+            </Button>
+            <Button
+                type="blue-hollow"
+
                 :disabled="busy"
                 @click="$emit('reset')"
             >
-                Reset
-            </button>
+                Restore defaults
+            </Button>
         </div>
-    </BasicBlock>
+        <FormFeedback :feedback="feedback" />
+    </section>
 </template>
 
 <script setup lang="ts">
-import BasicBlock from '@/components/core/BasicBlock.vue';
-import type {MessageTextField} from '@/helpers/zitadelMessageText';
+import Button from '@/components/core/Button.vue';
+import FormFeedback, {type Feedback} from '@/components/core/FormFeedback.vue';
+import {MESSAGE_TEXT_TYPES, type MessageTextField} from '@/helpers/zitadelMessageText';
 
 defineProps<{
     fields: readonly MessageTextField[];
     loaded: boolean;
     busy: boolean;
+    feedback?: Feedback;
 }>();
 
 const typeModel = defineModel<string>('type', {required: true});

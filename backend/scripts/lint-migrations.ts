@@ -4,9 +4,15 @@
 import {createHash} from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {MIGRATION_DIRS} from '../src/config/migrationLayout';
-import {ALERT_INSTANCE_STATE_SET} from '../src/modules/alert/states';
-import {HISTORICAL_REMOVAL_EXCEPTIONS} from './migration-removal-exceptions';
+
+import {ALERT_INSTANCE_STATE_SET} from '../src/modules/alerts-notifications/application/utils/alert/states';
+import {MIGRATION_DIRS} from '../src/platform/config/migrationLayout';
+import {
+    HISTORICAL_DATA_CHANGE_EXCEPTIONS,
+    HISTORICAL_INDEX_LINT_EXCEPTIONS,
+    HISTORICAL_LOCK_SAFETY_EXCEPTIONS,
+    HISTORICAL_REMOVAL_EXCEPTIONS
+} from './migration-removal-exceptions';
 
 const MIGRATION_ROOT = path.resolve(
     __dirname,
@@ -57,7 +63,7 @@ interface RenameMatch extends DropMatch {
 
 // --- SQL parsing ---------------------------------------------------------
 
-function splitUpDown(sql: string): {up: string; down: string} {
+export function splitUpDown(sql: string): {up: string; down: string} {
     const marker = /^-{2,}\s*DOWN\s*$/im;
     const parts = sql.split(marker);
     if (parts.length === 1) return {up: sql, down: ''};
@@ -266,7 +272,7 @@ function findRenames(block: string): RenameMatch[] {
     return out;
 }
 
-function maskSqlBodiesAndComments(block: string): string {
+export function maskSqlBodiesAndComments(block: string): string {
     return block.replace(
         /--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|(\$(?:[a-z_][a-z0-9_]*)?\$)[\s\S]*?\1/gi,
         (match) => match.replace(/[^\n]/g, ' ')
@@ -560,6 +566,10 @@ export function checkFunctionRemovals(
     }
 }
 
+function sha256(content: string): string {
+    return createHash('sha256').update(content).digest('hex');
+}
+
 function historicalRemovals(
     file: {relPath: string; content: string},
     findings: Finding[]
@@ -568,8 +578,8 @@ function historicalRemovals(
         (entry) => entry.path === file.relPath
     );
     if (!exception) return new Set();
-    const hash = createHash('sha256').update(file.content).digest('hex');
-    if (hash === exception.sha256) return new Set(exception.functions);
+    if (sha256(file.content) === exception.sha256)
+        return new Set(exception.functions);
     findings.push({
         code: 'historical-removal-changed',
         severity: 'error',
@@ -598,9 +608,28 @@ const IDEMPOTENCY_GRANDFATHER: Record<string, number> = {
 };
 
 const BARE_CREATE_INDEX_RE =
-    /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?!IF\s+NOT\s+EXISTS)[a-z_]/i;
+    /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?!(?:CONCURRENTLY\s+)?IF\s+NOT\s+EXISTS)[a-z_]/i;
 const BARE_ADD_COLUMN_RE = /\bADD\s+COLUMN\s+(?!IF\s+NOT\s+EXISTS)[a-z_]/i;
 const LINT_IGNORE_IDEMPOTENCY_RE = /LINT-IGNORE:\s*idempotency/i;
+
+// Nested folders such as device/em belong to their top-level schema.
+function migrationScope(relPath: string): {scope: string; base: string} {
+    return {scope: relPath.split('/')[0], base: path.basename(relPath)};
+}
+
+function isPinnedHistorical(
+    file: {relPath: string; content: string},
+    check: 'idempotency' | 'concurrent-index'
+): boolean {
+    const exception = HISTORICAL_INDEX_LINT_EXCEPTIONS.find(
+        (entry) => entry.path === file.relPath
+    );
+    return (
+        exception !== undefined &&
+        (exception.checks as readonly string[]).includes(check) &&
+        exception.sha256 === sha256(file.content)
+    );
+}
 
 function migrationNumber(basename: string): number | null {
     const m = basename.match(/^(\d+)/);
@@ -612,11 +641,12 @@ export function checkIdempotency(
     findings: Finding[]
 ): void {
     for (const f of files) {
-        const [schema, base] = f.relPath.split('/');
-        const grandfather = IDEMPOTENCY_GRANDFATHER[schema];
+        const {scope, base} = migrationScope(f.relPath);
+        const grandfather = IDEMPOTENCY_GRANDFATHER[scope];
         const num = migrationNumber(base);
         if (grandfather === undefined || num === null) continue;
         if (num <= grandfather) continue;
+        if (isPinnedHistorical(f, 'idempotency')) continue;
 
         const lines = f.content.split('\n');
         const fileScopeIgnore = lines
@@ -652,12 +682,9 @@ export function checkIdempotency(
 }
 
 // --- CREATE INDEX CONCURRENTLY check ----------------------------------
-// Indexes on high-write tables must be created CONCURRENTLY so the build
-// doesn't block writers for the migration's entire duration. CONCURRENTLY
-// cannot run inside the implicit transaction wrapper, so the migration
-// file must opt out via `-- LINT-IGNORE: tx` (interpreted by the runner)
-// AND drop the redundant `BEGIN/COMMIT` if present. The lint here only
-// catches the missing CONCURRENTLY; runner-tx opt-out is a separate gate.
+// Indexes on high-write tables must not block writers for the whole build.
+// A plain table needs CONCURRENTLY. A TimescaleDB hypertable rejects it and
+// builds one chunk at a time with WITH (timescaledb.transaction_per_chunk).
 //
 // Heavy-table list: PostgreSQL relations expected to grow to >>10M rows
 // or to receive sustained write traffic. Keep curated — promoting a
@@ -672,6 +699,54 @@ const HEAVY_TABLES: ReadonlySet<string> = new Set([
 const HEAVY_TABLE_INDEX_RE =
     /\bCREATE\s+(?:UNIQUE\s+)?INDEX\b[\s\S]{0,200}?\bON\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)/gi;
 const CONCURRENTLY_RE = /\bCONCURRENTLY\b/i;
+const PER_CHUNK_RE = /\btimescaledb\.transaction_per_chunk\b/i;
+const UNIQUE_INDEX_RE = /\bCREATE\s+UNIQUE\s+INDEX\b/i;
+const CREATE_HYPERTABLE_RE =
+    /\bcreate_hypertable\s*\(\s*'([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)'/gi;
+
+export function hypertablesIn(
+    files: Array<{relPath: string; content: string}>
+): Set<string> {
+    const tables = new Set<string>();
+    for (const f of files) {
+        // Strip comments only: the table name is a string literal.
+        const up = splitUpDown(f.content)
+            .up.replace(/--[^\n]*/g, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const m of up.matchAll(CREATE_HYPERTABLE_RE)) {
+            tables.add(m[1].toLowerCase());
+        }
+    }
+    return tables;
+}
+
+function heavyIndexProblem(
+    statement: string,
+    table: string,
+    hypertables: ReadonlySet<string>
+): {message: string; fix: string} | null {
+    if (!hypertables.has(table)) {
+        return CONCURRENTLY_RE.test(statement)
+            ? null
+            : {
+                  message: `CREATE INDEX on heavy table ${table} without CONCURRENTLY — blocks writes for the build duration.`,
+                  fix: 'Use `CREATE INDEX CONCURRENTLY IF NOT EXISTS …` as the only statement in its migration file. Or — for tiny tables / first-deploy seeds — add `-- LINT-IGNORE: concurrent-index` in the first 10 lines.'
+              };
+    }
+    if (UNIQUE_INDEX_RE.test(statement)) {
+        return {
+            message: `CREATE UNIQUE INDEX on hypertable ${table} — TimescaleDB supports neither CONCURRENTLY nor a per-chunk build for it, so it blocks writes for the build duration.`,
+            fix: 'Avoid the unique index, or add `-- LINT-IGNORE: concurrent-index` in the first 10 lines with the reason the write block is acceptable.'
+        };
+    }
+    if (CONCURRENTLY_RE.test(statement) || !PER_CHUNK_RE.test(statement)) {
+        return {
+            message: `CREATE INDEX on hypertable ${table} needs a per-chunk build — TimescaleDB rejects CONCURRENTLY and a plain build blocks writes.`,
+            fix: 'Use `CREATE INDEX IF NOT EXISTS … WITH (timescaledb.transaction_per_chunk)` as the only statement in its migration file.'
+        };
+    }
+    return null;
+}
 const LINT_IGNORE_CONCURRENTLY_RE = /LINT-IGNORE:\s*concurrent-index/i;
 
 // Grandfather: only enforce on migrations created after these per-schema
@@ -685,14 +760,16 @@ const CONCURRENTLY_GRANDFATHER: Record<string, number> = {
 
 export function checkCreateIndexConcurrently(
     files: Array<{relPath: string; content: string}>,
-    findings: Finding[]
+    findings: Finding[],
+    hypertables: ReadonlySet<string> = hypertablesIn(loadFiles())
 ): void {
     for (const f of files) {
-        const [schema, base] = f.relPath.split('/');
-        const grandfather = CONCURRENTLY_GRANDFATHER[schema];
+        const {scope, base} = migrationScope(f.relPath);
+        const grandfather = CONCURRENTLY_GRANDFATHER[scope];
         const num = migrationNumber(base);
         if (grandfather === undefined || num === null) continue;
         if (num <= grandfather) continue;
+        if (isPinnedHistorical(f, 'concurrent-index')) continue;
 
         const {up} = splitUpDown(f.content);
         if (!up.trim()) continue;
@@ -715,8 +792,13 @@ export function checkCreateIndexConcurrently(
         while ((m = HEAVY_TABLE_INDEX_RE.exec(stripped))) {
             const table = m[1].toLowerCase();
             if (!HEAVY_TABLES.has(table)) continue;
-            const matched = m[0];
-            if (CONCURRENTLY_RE.test(matched)) continue;
+            const end = stripped.indexOf(';', m.index);
+            const statement = stripped.slice(
+                m.index,
+                end < 0 ? undefined : end
+            );
+            const problem = heavyIndexProblem(statement, table, hypertables);
+            if (!problem) continue;
 
             // Resolve to original-file line for the report.
             const offsetInUp = m.index;
@@ -725,10 +807,237 @@ export function checkCreateIndexConcurrently(
                 severity: 'error',
                 file: f.relPath,
                 line: upLineBase + line,
-                message: `CREATE INDEX on heavy table ${table} without CONCURRENTLY — blocks writes for the build duration.`,
-                fix: 'Use `CREATE INDEX CONCURRENTLY IF NOT EXISTS …` and move the statement to a tx-free migration. Or — for tiny tables / first-deploy seeds — add `-- LINT-IGNORE: concurrent-index` in the first 10 lines.'
+                ...problem
             });
         }
+    }
+}
+
+// The runner sends each file as one query, which Postgres runs as one
+// transaction when it holds several statements. CONCURRENTLY, per-chunk
+// builds and a COMMIT inside a DO block refuse to run inside a transaction.
+const NO_TRANSACTION_RE =
+    /\b(?:CONCURRENTLY|timescaledb\.transaction_per_chunk)\b/i;
+const DO_BLOCK_RE = /\bDO\s+(?:LANGUAGE\s+\w+\s+)?(\$[a-z_]*\$)([\s\S]*?)\1/gi;
+const COMMIT_RE = /\bCOMMIT\b/i;
+
+function commitsInsideDo(up: string): boolean {
+    const noComments = up
+        .replace(/--[^\n]*/g, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '');
+    return [...noComments.matchAll(DO_BLOCK_RE)].some((m) =>
+        COMMIT_RE.test(m[2])
+    );
+}
+
+export function checkNoTransactionStatementsAlone(
+    files: Array<{relPath: string; content: string}>,
+    findings: Finding[]
+): void {
+    for (const f of files) {
+        const {up} = splitUpDown(f.content);
+        const masked = maskSqlBodiesAndComments(up);
+        if (!NO_TRANSACTION_RE.test(masked) && !commitsInsideDo(up)) continue;
+        const statements = masked
+            .split(';')
+            .filter((statement) => statement.trim());
+        if (statements.length <= 1) continue;
+        findings.push({
+            severity: 'error',
+            file: f.relPath,
+            message:
+                'CONCURRENTLY, timescaledb.transaction_per_chunk or a COMMIT inside DO shares a migration file with other statements; the runner sends the file as one transaction, which they refuse.',
+            fix: 'Move the statement to a migration file of its own.'
+        });
+    }
+}
+
+// Each of these takes a long ACCESS EXCLUSIVE lock (or rewrites the table) on
+// a table that already holds data; a table created in the same file is empty.
+const ALTER_TABLE_RE =
+    /^\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?("?[a-z_][a-z0-9_]*"?(?:\."?[a-z_][a-z0-9_]*"?)?)\s+([\s\S]*)$/i;
+const TYPE_CHANGE_RE = /^ALTER\s+(?:COLUMN\s+)?\S+\s+(?:SET\s+DATA\s+)?TYPE\b/i;
+const VOLATILE_DEFAULT_RE =
+    /^ADD\s+(?:COLUMN\s+)?[\s\S]*\bDEFAULT\s+(?:clock_timestamp|random|gen_random_uuid|uuid_generate_v1mc|uuid_generate_v1|uuid_generate_v4|timeofday|nextval)\s*\(/i;
+const VALIDATING_CONSTRAINT_RE =
+    /^ADD\s+(?:CONSTRAINT\s+\S+\s+)?(?:FOREIGN\s+KEY|CHECK)\b/i;
+const NOT_VALID_RE = /\bNOT\s+VALID\b/i;
+const SET_NOT_NULL_RE = /^ALTER\s+(?:COLUMN\s+)?\S+\s+SET\s+NOT\s+NULL\b/i;
+const INLINE_COLUMN_CONSTRAINT_RE =
+    /^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?!(?:CONSTRAINT|CHECK|FOREIGN|UNIQUE|PRIMARY|EXCLUDE)\b)\S+\s[\s\S]*\b(?:CHECK\s*\(|REFERENCES\b)/i;
+const UNIQUE_CONSTRAINT_RE =
+    /^ADD\s+(?:CONSTRAINT\s+\S+\s+)?UNIQUE\b(?![\s\S]*\bUSING\s+INDEX\b)/i;
+const STATEMENT_START_RE = /\b(?:ALTER\s+TABLE|INSERT\s+INTO)\b/i;
+const INSERT_SELECT_RE =
+    /^INSERT\s+INTO\s+("?[a-z_][a-z0-9_]*"?\."?[a-z_][a-z0-9_]*"?)[\s\S]*\bSELECT\b([\s\S]*)$/i;
+const QUALIFIED_NAME_RE =
+    /\b"?([a-z_][a-z0-9_]*)"?\."?([a-z_][a-z0-9_]*)"?\b/gi;
+
+function tableKey(name: string): string {
+    return name.replace(/"/g, '').toLowerCase();
+}
+
+// Top-level statements plus the statements inside each DO block, which run
+// with the same locks; offsets point into the UP block.
+function lockCheckedSources(
+    up: string
+): Array<{sql: string; offset: number; batched: boolean}> {
+    const comments = up.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, (match) =>
+        match.replace(/[^\n]/g, ' ')
+    );
+    return [
+        {sql: maskSqlBodiesAndComments(up), offset: 0, batched: false},
+        ...[...comments.matchAll(DO_BLOCK_RE)].map((m) => ({
+            sql: maskSqlBodiesAndComments(m[2]),
+            offset: (m.index ?? 0) + m[0].length - m[1].length - m[2].length,
+            batched: COMMIT_RE.test(m[2])
+        }))
+    ];
+}
+
+function heavyCopy(statement: string): string | null {
+    const insert = statement.match(INSERT_SELECT_RE);
+    if (!insert) return null;
+    const target = tableKey(insert[1]);
+    if (HEAVY_TABLES.has(target)) return target;
+    for (const m of insert[2].matchAll(QUALIFIED_NAME_RE)) {
+        const source = `${m[1]}.${m[2]}`.toLowerCase();
+        if (HEAVY_TABLES.has(source)) return source;
+    }
+    return null;
+}
+
+export function checkLockSafeDdl(
+    files: Array<{relPath: string; content: string}>,
+    findings: Finding[]
+): void {
+    for (const f of files) {
+        const pinned = HISTORICAL_LOCK_SAFETY_EXCEPTIONS.find(
+            (entry) => entry.path === f.relPath
+        );
+        if (pinned && pinned.sha256 === sha256(f.content)) continue;
+        const {up} = splitUpDown(f.content);
+        if (!up.trim()) continue;
+        const upLineBase =
+            f.content.slice(0, Math.max(0, f.content.indexOf(up))).split('\n')
+                .length - 1;
+        const sources = lockCheckedSources(up);
+        const created = new Set(
+            sources.flatMap((source) =>
+                [...source.sql.matchAll(CREATE_TABLE_RE)].map((m) =>
+                    tableKey(`${m[1]}.${m[2]}`)
+                )
+            )
+        );
+        const statements = sources.flatMap((source) => {
+            let offset = source.offset;
+            return source.sql.split(';').map((text) => {
+                const start = text.search(STATEMENT_START_RE);
+                const statement = {
+                    text: start < 0 ? '' : text.slice(start),
+                    line:
+                        upLineBase +
+                        up.slice(0, offset + Math.max(0, start)).split('\n')
+                            .length,
+                    batched: source.batched
+                };
+                offset += text.length + 1;
+                return statement;
+            });
+        });
+        // shortcut: trusts any validated constraint on the table to be the
+        // IS NOT NULL check; read the migration when this rule is waived.
+        const validated = new Set(
+            statements.flatMap(({text}) => {
+                const alter = text.match(ALTER_TABLE_RE);
+                return alter && /\bVALIDATE\s+CONSTRAINT\b/i.test(alter[2])
+                    ? [tableKey(alter[1])]
+                    : [];
+            })
+        );
+        for (const {text, line, batched} of statements) {
+            const copied = batched ? null : heavyCopy(text);
+            if (copied) {
+                findings.push({
+                    severity: 'error',
+                    file: f.relPath,
+                    line,
+                    message: `INSERT ... SELECT on high-write table ${copied} copies every row in one transaction.`,
+                    fix: 'Copy in key-range batches from a DO block that COMMITs after each batch, alone in its migration file.'
+                });
+                continue;
+            }
+            const alter = text.match(ALTER_TABLE_RE);
+            if (!alter || created.has(tableKey(alter[1]))) continue;
+            const actions = alter[2]
+                .split(/,\s*(?=(?:ADD|ALTER|DROP|VALIDATE|RENAME)\b)/i)
+                .map((action) => action.trim());
+            for (const action of actions) {
+                const reason = TYPE_CHANGE_RE.test(action)
+                    ? 'changes a column type, which rewrites the table under an exclusive lock'
+                    : VOLATILE_DEFAULT_RE.test(action)
+                      ? 'adds a column with a volatile default, which rewrites the table'
+                      : VALIDATING_CONSTRAINT_RE.test(action) &&
+                          !NOT_VALID_RE.test(action)
+                        ? 'adds a constraint that scans the whole table under a strong lock'
+                        : INLINE_COLUMN_CONSTRAINT_RE.test(action)
+                          ? 'adds a column with an inline CHECK or REFERENCES, which scans the whole table and cannot be NOT VALID'
+                          : UNIQUE_CONSTRAINT_RE.test(action)
+                            ? 'adds a UNIQUE constraint, which builds its index while blocking writes'
+                            : SET_NOT_NULL_RE.test(action) &&
+                                !validated.has(tableKey(alter[1]))
+                              ? 'sets NOT NULL, which scans the whole table under an exclusive lock'
+                              : null;
+                if (!reason) continue;
+                findings.push({
+                    severity: 'error',
+                    file: f.relPath,
+                    line,
+                    message: `ALTER TABLE ${alter[1]} ${reason}.`,
+                    fix: 'Add a new column and backfill in batches, use a constant or stable default, add the constraint NOT VALID and VALIDATE it in a later migration (then SET NOT NULL in that migration), or build a unique index CONCURRENTLY and add the constraint USING INDEX.'
+                });
+            }
+        }
+    }
+}
+
+// A file runs as one transaction, so an ALTER TABLE keeps its lock while the
+// same file rewrites rows of an existing table, however long that takes.
+const DATA_CHANGE_RE =
+    /\b(?:UPDATE|DELETE\s+FROM)\s+(?:ONLY\s+)?("?[a-z_][a-z0-9_]*"?\."?[a-z_][a-z0-9_]*"?)/gi;
+
+export function checkDataChangesSeparate(
+    files: Array<{relPath: string; content: string}>,
+    findings: Finding[]
+): void {
+    for (const f of files) {
+        const pinned = HISTORICAL_DATA_CHANGE_EXCEPTIONS.find(
+            (entry) => entry.path === f.relPath
+        );
+        if (pinned && pinned.sha256 === sha256(f.content)) continue;
+        const stripped = maskSqlBodiesAndComments(splitUpDown(f.content).up);
+        const created = new Set(
+            [...stripped.matchAll(CREATE_TABLE_RE)].map((m) =>
+                tableKey(`${m[1]}.${m[2]}`)
+            )
+        );
+        const statements = stripped.split(';');
+        const altered = statements.some((statement) => {
+            const alter = statement.match(ALTER_TABLE_RE);
+            return alter !== null && !created.has(tableKey(alter[1]));
+        });
+        if (!altered) continue;
+        const changed = [...stripped.matchAll(DATA_CHANGE_RE)]
+            .map((m) => tableKey(m[1]))
+            .filter((table) => !created.has(table));
+        if (changed.length === 0) continue;
+        findings.push({
+            severity: 'warn',
+            file: f.relPath,
+            line: 1,
+            message: `Changes rows of ${[...new Set(changed)].join(', ')} in the same file as an ALTER TABLE; the table lock is held for the whole data change.`,
+            fix: 'Move the UPDATE/DELETE to its own migration file and change rows in small batches, each statement well under FM_MIGRATION_STATEMENT_TIMEOUT_MS.'
+        });
     }
 }
 
@@ -747,7 +1056,10 @@ export function lint(files = loadFiles()): Finding[] {
     checkAdditiveOnly(files, findings);
     checkFunctionRemovals(files, findings);
     checkIdempotency(files, findings);
-    checkCreateIndexConcurrently(files, findings);
+    checkCreateIndexConcurrently(files, findings, hypertablesIn(files));
+    checkNoTransactionStatementsAlone(files, findings);
+    checkLockSafeDdl(files, findings);
+    checkDataChangesSeparate(files, findings);
     checkUuidIntDrift(files, findings);
     checkSentinelParseable(files, findings);
     checkAlertInstancesStateRefs(files, findings);

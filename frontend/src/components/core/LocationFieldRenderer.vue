@@ -86,6 +86,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Input from '@/components/core/Input.vue';
 import LocationField_Address from '@/components/core/LocationField_Address.vue';
 import LocationField_Contact from '@/components/core/LocationField_Contact.vue';
@@ -93,6 +94,7 @@ import LocationField_CustomFields from '@/components/core/LocationField_CustomFi
 import LocationField_EnvironmentalSetpoint from '@/components/core/LocationField_EnvironmentalSetpoint.vue';
 import LocationField_Geo from '@/components/core/LocationField_Geo.vue';
 import LocationField_OperatingHours from '@/components/core/LocationField_OperatingHours.vue';
+
 import type {PlaceCandidate} from '@/helpers/placeSearch';
 import type {
     LocationFieldDescriptor,

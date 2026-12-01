@@ -4,8 +4,10 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+
 import Ajv2020 from 'ajv/dist/2020.js';
 import ts from 'typescript';
+
 import {isCliEntry} from '../../frontend/scripts/lib/cli-entry.mjs';
 import {
     operationalBindingDeclarationIssues,
@@ -217,6 +219,20 @@ export function validateBmDeployRequest({
                 `${error.instancePath || '/'} ${error.message ?? 'is invalid'}`
             );
         }
+    }
+    const hasComposition =
+        isRecord(request?.customization) &&
+        'composition' in request.customization;
+    const compositionVersion = request?.template?.compositionSchemaVersion;
+    if (hasComposition && compositionVersion !== 1) {
+        errors.push(
+            'saved composition requires template compositionSchemaVersion 1'
+        );
+    }
+    if (!hasComposition && compositionVersion !== undefined) {
+        errors.push(
+            'template compositionSchemaVersion requires saved composition'
+        );
     }
     errors.push(...inspect(request));
     errors.push(...findUnsafeCustomizationIssues(request?.customization));

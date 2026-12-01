@@ -161,8 +161,8 @@
 </template>
 
 <script setup lang="ts">
-import type {Channel} from '@api/channel';
 import {computed, onMounted, reactive, ref} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
@@ -176,6 +176,8 @@ import {
 } from '@/helpers/notificationEmailConfig';
 import {useNotificationsStore} from '@/stores/notifications';
 import {useToastStore} from '@/stores/toast';
+
+import type {Channel} from '@api/channel';
 import type {StatItem} from '@/types/page-template';
 
 const store = useNotificationsStore();

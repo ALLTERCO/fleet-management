@@ -77,8 +77,8 @@
 </template>
 
 <script setup lang="ts">
-import type {DestinationGroup} from '@api/notification';
 import {computed, ref, useId, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import Input from '@/components/core/Input.vue';
@@ -87,7 +87,10 @@ import ModalHeader from '@/components/core/ModalHeader.vue';
 import {useOptimisticSave} from '@/composables/useOptimisticSave';
 import {useRequiredNameField} from '@/composables/useRequiredNameField';
 import {useDestinationsStore} from '@/stores/destinations';
+
 import Modal from './Modal.vue';
+
+import type {DestinationGroup} from '@api/notification';
 
 const visible = defineModel<boolean>({required: true});
 

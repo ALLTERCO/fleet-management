@@ -137,10 +137,12 @@
 </template>
 
 <script setup lang="ts">
-import type {Channel} from '@api/channel';
 import {computed} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
+
+import type {Channel} from '@api/channel';
 
 type AuthType = 'password' | 'oauth2_google' | 'oauth2_microsoft';
 type OAuthStatus = 'idle' | 'connecting' | 'success' | 'failed';

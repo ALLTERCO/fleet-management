@@ -9,6 +9,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
 import {GENERATED_DIR, writeOutputs} from './_shared.js';
 import {writeAiIndex} from './ai-index.js';
 import {
@@ -49,7 +50,6 @@ import {
 } from './frontend-backend-dependencies.js';
 import {generate as genHostContract} from './host-contract.js';
 import {generate as genHostMethodMetadata} from './host-method-metadata.js';
-import {generate as genLocationKindCatalog} from './location-kind-catalog.js';
 import {
     generate as genHostSdkChangelog,
     renderMarkdown as renderHostSdkChangelog
@@ -58,6 +58,7 @@ import {
     generate as genHostSdk,
     renderMarkdown as renderHostSdk
 } from './host-sdk-index.js';
+import {generate as genLocationKindCatalog} from './location-kind-catalog.js';
 import {
     generate as genNodeRed,
     renderMarkdown as renderNodeRed,

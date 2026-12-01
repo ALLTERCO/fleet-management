@@ -34,12 +34,8 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    Channel,
-    ChannelTestResult,
-    ChannelProviderDescriptor
-} from '@api/channel';
 import {onBeforeUnmount, ref, watch} from 'vue';
+
 import EmailSmtp_Auth from '@/components/core/EmailSmtp_Auth.vue';
 import EmailSmtp_Basics from '@/components/core/EmailSmtp_Basics.vue';
 import EmailSmtp_Delivery from '@/components/core/EmailSmtp_Delivery.vue';
@@ -47,6 +43,12 @@ import EmailSmtp_Recipients from '@/components/core/EmailSmtp_Recipients.vue';
 import EmailSmtp_Test from '@/components/core/EmailSmtp_Test.vue';
 import {useChannelsStore} from '@/stores/channels';
 import {useNotificationsStore} from '@/stores/notifications';
+
+import type {
+    Channel,
+    ChannelProviderDescriptor, 
+    ChannelTestResult
+} from '@api/channel';
 
 export type EmailSmtpTab =
     | 'basics'

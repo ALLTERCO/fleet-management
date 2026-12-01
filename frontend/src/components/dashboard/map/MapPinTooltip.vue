@@ -21,6 +21,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import type {MapPin} from '@/types/map';
 
 const props = defineProps<{

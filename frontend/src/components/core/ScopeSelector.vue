@@ -108,8 +108,8 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertScopeType, ScopeSelector} from '@api/alert';
 import {computed, onMounted, ref, watch} from 'vue';
+
 import CardValue_Group from '@/components/cards/CardValue_Group.vue';
 import CardValue_Location from '@/components/cards/CardValue_Location.vue';
 import CardValue_Tag from '@/components/cards/CardValue_Tag.vue';
@@ -121,14 +121,16 @@ import ViewToggle, {
 } from '@/components/core/ViewToggle.vue';
 import {useFuzzySearch} from '@/composables/useFuzzySearch';
 import {buildPromotedBluByMac} from '@/helpers/bluCardDedup';
-import {getDeviceName} from '@/helpers/device';
 import {listBluSensorTargets} from '@/helpers/componentStateTargets';
+import {getDeviceName} from '@/helpers/device';
 import {useAlertsStore} from '@/stores/alerts';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useGroupsStore} from '@/stores/groups';
 import {useLocationsStore} from '@/stores/locations';
 import {useTagsStore} from '@/stores/tags';
+
+import type {AlertScopeType, ScopeSelector} from '@api/alert';
 import type {shelly_device_t} from '@/types';
 
 const model = defineModel<ScopeSelector>({required: true});

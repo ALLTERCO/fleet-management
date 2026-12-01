@@ -3,7 +3,7 @@
         <div class="metric-tile__label">{{ label }}</div>
         <div class="metric-tile__row">
             <span class="metric-tile__value" :class="textClass"
-                >{{ value }}<span v-if="suffix" class="metric-tile__suffix">{{ suffix }}</span></span
+                >{{ value ?? 'Unavailable' }}<span v-if="suffix && value !== null" class="metric-tile__suffix">{{ suffix }}</span></span
             >
             <SparkLine
                 v-if="sparkData.length > 1"
@@ -18,12 +18,13 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import SparkLine from './SparkLine.vue';
 
 const props = withDefaults(
     defineProps<{
         label: string;
-        value: string | number;
+        value: string | number | null;
         suffix?: string;
         sparkData?: number[];
         color?: string;

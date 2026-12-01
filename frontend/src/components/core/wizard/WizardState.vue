@@ -18,6 +18,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Spinner from '@/components/core/Spinner.vue';
 
 export type WizardStateTone = 'loading' | 'empty' | 'error' | 'info' | 'success';

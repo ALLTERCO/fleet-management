@@ -6,14 +6,18 @@
                 <stop offset="100%" :style="{stopColor: strokeColor}" stop-opacity="0.03" />
             </linearGradient>
         </defs>
-        <polygon
-            v-if="filled && areaPoints"
-            :points="areaPoints"
-            :fill="`url(#${gradientId})`"
-        />
+        <template v-if="filled">
+            <polygon
+                v-for="(segment, index) in segments"
+                :key="index"
+                :points="segment.area"
+                :fill="`url(#${gradientId})`"
+            />
+        </template>
         <polyline
-            v-if="linePoints"
-            :points="linePoints"
+            v-for="(segment, index) in segments"
+            :key="index"
+            :points="segment.line"
             fill="none"
             :style="{stroke: strokeColor}"
             stroke-width="1.5"
@@ -25,6 +29,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {chartColors} from '@/helpers/chartUtils';
 
 const props = withDefaults(
@@ -49,34 +54,52 @@ const strokeColor = computed(() => props.color || chartColors.primary);
 
 const gradientId = `spark-grad-${Math.random().toString(36).slice(2, 8)}`;
 
-const linePoints = computed(() => {
-    if (!props.data.length) return '';
+// One point per 2 px is all a sparkline can show; each keeps its bucket's peak.
+const points = computed(() => {
+    const max = Math.max(2, Math.floor(props.width / 2));
     const d = props.data;
-    const max = Math.max(...d, 1); // avoid division by 0
-    const min = Math.min(...d, 0);
+    if (d.length <= max || d.some((value) => !Number.isFinite(value))) return d;
+    const size = Math.ceil(d.length / max);
+    const out: number[] = [];
+    for (let i = 0; i < d.length; i += size)
+        out.push(Math.max(...d.slice(i, i + size)));
+    return out;
+});
+
+const segments = computed(() => {
+    const d = points.value;
+    const finite = d.filter(Number.isFinite);
+    if (!finite.length) return [];
+    const max = Math.max(...finite, 1);
+    const min = Math.min(...finite, 0);
     const range = max - min || 1;
     const pad = 1; // padding from edges
     const w = props.width - pad * 2;
     const h = props.height - pad * 2;
     const step = d.length > 1 ? w / (d.length - 1) : 0;
 
-    return d
-        .map((v, i) => {
-            const x = pad + i * step;
-            const y = pad + h - ((v - min) / range) * h;
-            return `${x.toFixed(1)},${y.toFixed(1)}`;
-        })
-        .join(' ');
-});
-
-const areaPoints = computed(() => {
-    if (!linePoints.value) return '';
-    const pad = 1;
     const bottom = props.height - pad;
-    const d = props.data;
-    const w = props.width - pad * 2;
-    const step = d.length > 1 ? w / (d.length - 1) : 0;
-    const lastX = pad + (d.length - 1) * step;
-    return `${pad},${bottom} ${linePoints.value} ${lastX.toFixed(1)},${bottom}`;
+    const output: {line: string; area: string}[] = [];
+    let current: {x: string; point: string}[] = [];
+    const flush = () => {
+        if (!current.length) return;
+        const line = current.map(({point}) => point).join(' ');
+        output.push({
+            line,
+            area: `${current[0].x},${bottom} ${line} ${current.at(-1)?.x},${bottom}`
+        });
+        current = [];
+    };
+    d.forEach((value, index) => {
+        if (!Number.isFinite(value)) {
+            flush();
+            return;
+        }
+        const x = (pad + index * step).toFixed(1);
+        const y = (pad + h - ((value - min) / range) * h).toFixed(1);
+        current.push({x, point: `${x},${y}`});
+    });
+    flush();
+    return output;
 });
 </script>

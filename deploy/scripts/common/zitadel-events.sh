@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SoT for Zitadel names. Mirrors backend/src/modules/zitadelActions/eventNames.ts.
+# SoT for Zitadel names. Mirrors backend/src/modules/identity-access/application/utils/zitadelActions/eventNames.ts.
 
 ZITADEL_EVT_USER_REMOVED=user.removed
 ZITADEL_EVT_USER_DEACTIVATED=user.deactivated

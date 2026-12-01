@@ -74,10 +74,12 @@
 
 <script setup lang="ts">
 import {computed, getCurrentInstance} from 'vue';
-import {chartColors} from '@/helpers/chartUtils';
+
 import {componentActivePower} from '@api/componentPower';
+import {chartColors} from '@/helpers/chartUtils';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
+
 import CardShell from './CardShell.vue';
 
 export interface EnergyFlowEntry {

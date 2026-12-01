@@ -1,7 +1,6 @@
 // Producer: scoped raw data (live + history) into EnvironmentDashboardData.
 // Only place that touches raw rows. Derived-index helpers are exported for tests.
 
-import type {DashInsight, DashKpiMetric} from '@/types/dashboard-components';
 import {
     type AirBand,
     ENV_AIR_KINDS,
@@ -35,6 +34,8 @@ import {
     type EnvWeather,
     type SafetyStatus
 } from './environmentDashboard.types';
+
+import type {DashInsight, DashKpiMetric} from '@/types/dashboard-components';
 
 // ── Small numeric helpers ──
 
@@ -544,7 +545,7 @@ function buildSensorRows(input: EnvironmentDashboardInput): EnvSensorRow[] {
     };
     const tempMap = latest(input.live.temperature);
     const humMap = latest(input.live.humidity);
-    const lumMap = latest(input.live.luminance);
+    const lumMap = latest(input.live.illuminance);
     return input.sensors.map((s) => ({
         id: s.id,
         shellyId: s.shellyId,
@@ -555,7 +556,7 @@ function buildSensorRows(input: EnvironmentDashboardInput): EnvSensorRow[] {
         battery: s.battery,
         temperature: tempMap.get(s.id) ?? null,
         humidity: humMap.get(s.id) ?? null,
-        luminance: lumMap.get(s.id) ?? null
+        illuminance: lumMap.get(s.id) ?? null
     }));
 }
 
@@ -606,7 +607,7 @@ export function buildEnvironmentDashboardData(
         [
             ...input.live.temperature,
             ...input.live.humidity,
-            ...input.live.luminance
+            ...input.live.illuminance
         ].map((r) => r.deviceId)
     ).size;
     // Share of scoped sensors that reported just now. This is reporting uptime,

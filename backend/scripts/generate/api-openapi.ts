@@ -6,12 +6,17 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type {DescribeOutput, MethodDescriptor} from '../../src/rpc/describe';
-import type {JsonSchema} from '../../src/types/api/_schema';
+
 import {loadAllDescribes} from './_describes.js';
 import {GENERATED_DIR, relPath} from './_shared.js';
 import {exampleValue} from './api-example-values.js';
 import {buildGuidesMarkdown} from './api-guides.js';
+
+import type {
+    DescribeOutput,
+    MethodDescriptor
+} from '../../src/platform/rpc/types/describe';
+import type {JsonSchema} from '../../src/types/api/_schema';
 
 // Standard JSON Schema 2020-12 / OpenAPI 3.1 keys — anything else is custom.
 const STANDARD_SCHEMA_KEYS = new Set([

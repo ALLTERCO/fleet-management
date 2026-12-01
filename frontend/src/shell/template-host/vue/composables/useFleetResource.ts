@@ -1,6 +1,9 @@
 // Projects a core resource onto the Vue shape templates already use.
 
 import {type ComputedRef, computed, getCurrentScope, onScopeDispose} from 'vue';
+
+import {useExternalStore} from '../external-store';
+
 import type {FleetSdkError} from '../../core/errors';
 import type {FleetResource} from '../../core/resource';
 import type {
@@ -8,7 +11,6 @@ import type {
     FleetResourceState,
     HostLoadState
 } from '../../core/types';
-import {useExternalStore} from '../external-store';
 
 export type VueFleetResource<T> = {
     state: ComputedRef<HostLoadState>;

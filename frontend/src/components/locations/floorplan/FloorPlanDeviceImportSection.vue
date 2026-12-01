@@ -65,12 +65,14 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
+import {rankDevicesForMarker} from '@/helpers/svg-device-import';
+
 import type {
     ImportCandidate,
     ImportTargetDevice
 } from '@/helpers/svg-device-import';
-import {rankDevicesForMarker} from '@/helpers/svg-device-import';
 import type {DevicePlacementMap} from '@/types/floor-plan';
 
 const props = defineProps<{

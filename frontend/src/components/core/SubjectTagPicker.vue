@@ -58,6 +58,7 @@
 
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from 'vue';
+
 import TagChip from '@/components/core/TagChip.vue';
 import {type ApiTag, type TagSubjectType, useTagsStore} from '@/stores/tags';
 

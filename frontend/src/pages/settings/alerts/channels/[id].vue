@@ -151,13 +151,9 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    Channel,
-    ChannelListItem,
-    ChannelTestResult
-} from '@api/channel';
 import {computed, onMounted, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import Button from '@/components/core/Button.vue';
 import DetailPageLayout from '@/components/core/DetailPageLayout.vue';
@@ -168,6 +164,12 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 import EditChannelModal from '@/components/modals/EditChannelModal.vue';
 import {usePermissions} from '@/composables/usePermissions';
 import {useChannelsStore} from '@/stores/channels';
+
+import type {
+    Channel,
+    ChannelListItem,
+    ChannelTestResult
+} from '@api/channel';
 
 const store = useChannelsStore();
 const {canWrite} = usePermissions();

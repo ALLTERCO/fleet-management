@@ -1,7 +1,9 @@
 import {randomUUID} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
+
 import {Pool} from 'pg';
 import {request} from 'undici';
+
 import {
     applyDeviceNames,
     expandDeviceProfiles
@@ -10,7 +12,7 @@ import {ShellySimulatorClient} from '../src/devSimulation/ShellySimulatorClient'
 import {
     NODE_RED_USER_HEADER,
     signNodeRedUserToken
-} from '../src/modules/nodeRed/editorUserToken';
+} from '../src/modules/automation/application/utils/automationEditorUserToken.util';
 import {DOMAIN_ERRORS} from '../src/types/api/errors';
 import {
     type CredentialReply,

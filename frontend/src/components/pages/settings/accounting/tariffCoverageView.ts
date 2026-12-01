@@ -1,14 +1,8 @@
 // Which tariff wins for a device or a channel: what to ask
 // tariff.ResolveAssignments, and how to write the answer. Pure functions only.
 
-import type {DataColumn} from '@/components/core/DataList.vue';
 import {deviceChannelNumbers} from '@/helpers/utilityAccounting';
-import type {
-    HostParams,
-    HostResult
-} from '@/shell/template-host/generated/contract';
-import type {ApiLocation} from '@/stores/locations';
-import type {shelly_device_t} from '@/types/device';
+
 import {
     type Assignment,
     type Commodity,
@@ -18,6 +12,14 @@ import {
     type Tariff,
     tariffName
 } from './tariffAssignmentView';
+
+import type {DataColumn} from '@/components/core/DataList.vue';
+import type {
+    HostParams,
+    HostResult
+} from '@/shell/template-host/generated/contract';
+import type {ApiLocation} from '@/stores/locations';
+import type {shelly_device_t} from '@/types/device';
 
 export type Resolution =
     HostResult<'tariff.resolveassignments'>['items'][number];

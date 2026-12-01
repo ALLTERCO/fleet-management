@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {ref, watch} from 'vue';
+
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useToastStore} from '@/stores/toast';
 import * as ws from '@/tools/websocket';
+
 import BasicBlock from '../core/BasicBlock.vue';
 import Button from '../core/Button.vue';
 import Input from '../core/Input.vue';

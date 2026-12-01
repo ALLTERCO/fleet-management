@@ -89,6 +89,7 @@ import {
     useId,
     watch
 } from 'vue';
+
 import {
     lockBodyScroll,
     releaseModalDepth,
@@ -394,6 +395,7 @@ function bgClicked() {
         var(--modal-header-padding-top)
         var(--modal-header-padding-x)
         0;
+    padding-right: calc(var(--touch-target-min) + var(--modal-close-offset) + var(--space-3));
     font-size: var(--type-subheading);
     font-weight: var(--font-semibold);
     color: var(--color-text-primary);
@@ -414,8 +416,7 @@ function bgClicked() {
 }
 
 .modal-footer {
-    border-top: 1px solid var(--color-border-subtle);
-    background-color: var(--modal-bg);
+    border-top: 0;
     border-bottom-left-radius: inherit;
     border-bottom-right-radius: inherit;
     padding:
@@ -517,6 +518,7 @@ function bgClicked() {
             var(--modal-header-padding-top-md)
             var(--modal-header-padding-x-md)
             0;
+        padding-right: calc(var(--touch-target-min) + var(--modal-close-offset) + var(--space-3));
     }
 
     .modal-body-shell {

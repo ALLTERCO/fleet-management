@@ -1,4 +1,3 @@
-import type {DeviceProfile} from '../types';
 import {
     coverComponents,
     dimmerComponents,
@@ -13,6 +12,8 @@ import {
     relayComponents,
     uiComponents
 } from './shared';
+
+import type {DeviceProfile} from '../types';
 
 const DOC_ROOT = 'https://shelly-api-docs.shelly.cloud/gen2/Devices/Gen4';
 
@@ -189,7 +190,7 @@ const SPECS: readonly Gen4Spec[] = [
             idPrefix: 'shellyemminig4',
             macPrefix: 'A4010C00',
             model: 'S4EM-001PXCEU16',
-            app: 'EMMiniG4'
+            app: 'MiniEMG4'
         },
         doc: 'ShellyMiniEMG4',
         components: energyMeterComponents({channels: 1}),

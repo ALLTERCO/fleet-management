@@ -2,14 +2,15 @@
 // main.ts. Active alerts are shown after login; new ones arrive over the
 // socket; a resolved alert takes its banner away.
 
-import type {Router} from 'vue-router';
 import {ALERTS_PATH} from '@/constants';
 import {clearSystemBanner, showSystemBanner} from '@/helpers/systemBanner';
 import {type AlertInstance, useAlertsStore} from '@/stores/alerts';
 import {useAuthStore} from '@/stores/auth';
-import type {BannerSeverity} from '@/stores/banner';
 import {onAlertEvent} from '@/tools/websocket';
 import {ALERT_EVENT} from '@/tools/wsEvents';
+
+import type {Router} from 'vue-router';
+import type {BannerSeverity} from '@/stores/banner';
 
 /** Alert kinds the product raises about itself; each open one gets a banner. */
 export const BANNER_RULE_KINDS: ReadonlySet<string> = new Set([

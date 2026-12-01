@@ -26,6 +26,7 @@
 
 <script setup lang="ts">
 import DashTimeChart from '@/components/dashboard/DashTimeChart.vue';
+
 import type {EnvKindBlock} from './environmentDashboard.types';
 
 defineProps<{

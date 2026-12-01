@@ -3,6 +3,7 @@
  *  `automation.Schedule.*` umbrella. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 // --- Domain types --------------------------------------------------------
@@ -18,9 +19,6 @@ export interface ScheduleJob {
     timespec: string;
     calls: Array<{method: string; params?: Record<string, unknown>}>;
 }
-
-/** Resource-type label used in `ResourceNotFound.data.details.resourceType`. */
-export const SCHEDULE_JOB_RESOURCE_TYPE = 'schedule_job';
 
 // --- Params / response per method ---------------------------------------
 

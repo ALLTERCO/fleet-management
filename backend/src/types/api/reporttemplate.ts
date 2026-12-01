@@ -6,8 +6,9 @@
 // restriction, and core sections always render.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {DELETED_RESPONSE_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const PERM_READ = {component: 'reports', operation: 'read' as const};
 const PERM_WRITE = {component: 'reports', operation: 'update' as const};

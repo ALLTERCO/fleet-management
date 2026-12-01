@@ -22,7 +22,7 @@
 -- key now carries the alert's last transition time; a retry of one notice still
 -- maps to one job.
 --
--- Decision: docs/internal/decisions/alert-change-is-state-not-value.md.
+-- Decision record: alert-change-is-state-not-value (maintainers).
 --------------UP
 SET search_path TO notifications, public;
 

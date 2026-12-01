@@ -105,10 +105,3 @@ export interface ShellyDeviceExternal {
     locationId?: number | null;
     tagIds?: number[];
 }
-
-export interface shelly_device {
-    mac: string;
-    selected: boolean;
-    status?: any;
-    setting?: any;
-}

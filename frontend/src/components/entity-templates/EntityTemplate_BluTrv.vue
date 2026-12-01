@@ -278,6 +278,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue';
+
 import HorizontalSlider from '@/components/core/HorizontalSlider.vue';
 import {formatDuration} from '@/helpers/format';
 import {useDevicesStore} from '@/stores/devices';

@@ -35,7 +35,7 @@ import {
     WebGLRenderer
 } from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-import type {FloorPlanDevice} from '@/components/core/FloorPlanCanvas.vue';
+
 import {
     FLOORPLAN_3D_AMBIENT_INTENSITY,
     FLOORPLAN_3D_AUTO_ORBIT_RAD_PER_SEC,
@@ -85,7 +85,12 @@ import {floorPlanPlacementId} from '@/helpers/floor-plan-device-identity';
 import {type DrawDraft, draftSegments} from '@/helpers/floor-plan-draw';
 import {MIN_WALL_LENGTH, normalizeSvgWalls} from '@/helpers/floor-plan-walls';
 import {isSvgPlanUrl, stripInkscapeBaseLayer} from '@/helpers/svg-floorplan';
-import {loadSvgFloorPlanGeometry} from '@/helpers/svg-walls';
+import {
+    isUploadedFloorPlanUrl,
+    loadSvgFloorPlanGeometry
+} from '@/helpers/svg-walls';
+
+import type {FloorPlanDevice} from '@/components/core/FloorPlanCanvas.vue';
 import type {
     DevicePlacementMap,
     FloorPlanRef,
@@ -1044,7 +1049,7 @@ function isValidPlan(plan: FloorPlanRef | null): plan is FloorPlanRef {
     return (
         plan !== null &&
         typeof plan.url === 'string' &&
-        plan.url.length > 0 &&
+        isUploadedFloorPlanUrl(plan.url) &&
         plan.widthPx > 0 &&
         plan.heightPx > 0
     );

@@ -1,4 +1,5 @@
 import {type Ref, ref, watch} from 'vue';
+
 import {
     FOCUS_CARD_LIVENESS_TIMEOUT_MS,
     type LiveFallback,

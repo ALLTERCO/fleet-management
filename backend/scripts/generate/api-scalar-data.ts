@@ -1,6 +1,7 @@
 // Static data for the api-scalar generator: branding, featured tiles, category map, scalar config.
 
 import {SHELLY_CUSTOM_CSS} from './api-scalar-css.js';
+
 import type {Category, FeaturedNamespace} from './api-scalar-types.js';
 
 const FAVICON_SVG =

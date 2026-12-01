@@ -37,14 +37,16 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount} from 'vue';
+
 import DeviceTriageCard, {
     type TriageRow
 } from '@/components/cards/DeviceTriageCard.vue';
 import Button from '@/components/core/Button.vue';
 import {useNowTicker} from '@/composables/useNowTicker';
-import type {PendingDevice} from '@/composables/useWaitingRoomList';
 import {formatMac, rssiTier} from '@/helpers/device';
 import {formatRelative, formatTime} from '@/helpers/format';
+
+import type {PendingDevice} from '@/composables/useWaitingRoomList';
 
 const noPermissionTitle = 'You do not have permission to perform this action';
 

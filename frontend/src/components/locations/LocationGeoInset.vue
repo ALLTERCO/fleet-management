@@ -14,14 +14,16 @@
 </template>
 
 <script setup lang="ts">
-import {Map as MapLibreMap, Marker, type GeoJSONSource} from 'maplibre-gl';
+import {type GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
 import {circlePolygon} from '@/helpers/map-circle';
 import {getMapStyleUrl} from '@/helpers/map-style';
 import {applyAppleMapsTint} from '@/helpers/map-tint';
-import {hasWebGL} from '@/helpers/webgl';
 import {configureMapLibreWorker} from '@/helpers/maplibre';
+import {hasWebGL} from '@/helpers/webgl';
 
 const props = defineProps<{
     geo: {lat: number; lng: number} | null;

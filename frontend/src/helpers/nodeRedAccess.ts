@@ -2,12 +2,13 @@
 // automation.GetStatus check and automation RPC errors. Pure, so every state
 // is testable.
 
-import type {AutomationStatusResult} from '@/api/automationRpc';
 import {
     domainErrorKind,
     domainErrorReason,
     formatRpcError
 } from '@/helpers/domainErrors';
+
+import type {AutomationStatusResult} from '@/api/automationRpc';
 
 export type NodeRedAccessState =
     | 'loading'

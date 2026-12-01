@@ -1,4 +1,5 @@
 import {getActivePinia} from 'pinia';
+
 import {useAlertsStore} from '@/stores/alerts';
 import {useAuthStore} from '@/stores/auth';
 import {useCertificatesStore} from '@/stores/certificates';
@@ -19,47 +20,12 @@ import {useToastStore} from '@/stores/toast';
 import {useUserGroupsStore} from '@/stores/userGroups';
 import {useUsersStore} from '@/stores/users';
 
-type ConnectStores = {
-    pinia: ReturnType<typeof getActivePinia>;
-    devicesStore?: ReturnType<typeof useDevicesStore>;
-    entitiesStore?: ReturnType<typeof useEntityStore>;
-    logStore?: ReturnType<typeof useLogStore>;
-};
-
-type ResyncStores = {
-    pinia: ReturnType<typeof getActivePinia>;
-    authStore?: ReturnType<typeof useAuthStore>;
-    devicesStore?: ReturnType<typeof useDevicesStore>;
-    jobsStore?: ReturnType<typeof useJobsStore>;
-    alertsStore?: ReturnType<typeof useAlertsStore>;
-    notificationsStore?: ReturnType<typeof useNotificationsStore>;
-};
-
-type OnConnectStores = {
-    pinia: ReturnType<typeof getActivePinia>;
-    entityStore?: ReturnType<typeof useEntityStore>;
-    devicesStore?: ReturnType<typeof useDevicesStore>;
-    groupsStore?: ReturnType<typeof useGroupsStore>;
-    locationsStore?: ReturnType<typeof useLocationsStore>;
-    tagsStore?: ReturnType<typeof useTagsStore>;
-};
-
-// Stores the WS dispatcher's org-scoped CRUD liveness branches refetch.
-type LivenessStores = {
-    pinia: ReturnType<typeof getActivePinia>;
-    groupsStore?: ReturnType<typeof useGroupsStore>;
-    tagsStore?: ReturnType<typeof useTagsStore>;
-    channelsStore?: ReturnType<typeof useChannelsStore>;
-    toastStore?: ReturnType<typeof useToastStore>;
-    alertsStore?: ReturnType<typeof useAlertsStore>;
-    certificatesStore?: ReturnType<typeof useCertificatesStore>;
-    credentialsStore?: ReturnType<typeof useCredentialsStore>;
-    destinationsStore?: ReturnType<typeof useDestinationsStore>;
-    organizationStore?: ReturnType<typeof useOrganizationStore>;
-    personasStore?: ReturnType<typeof usePersonasStore>;
-    userGroupsStore?: ReturnType<typeof useUserGroupsStore>;
-    usersStore?: ReturnType<typeof useUsersStore>;
-};
+import type {
+    ConnectStores,
+    LivenessStores,
+    OnConnectStores,
+    ResyncStores
+} from './websocketStorePort';
 
 export function getConnectStores(): ConnectStores {
     const pinia = getActivePinia();

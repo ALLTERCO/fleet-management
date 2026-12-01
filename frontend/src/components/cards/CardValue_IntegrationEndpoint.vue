@@ -38,9 +38,11 @@
 </template>
 
 <script setup lang="ts">
-import type {Channel} from '@api/channel';
 import {computed} from 'vue';
+
 import ProviderLogo from '@/components/core/ProviderLogo.vue';
+
+import type {Channel} from '@api/channel';
 
 const props = withDefaults(
     defineProps<{

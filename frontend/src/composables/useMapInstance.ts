@@ -1,11 +1,13 @@
 import {Map as MapLibreMap, NavigationControl} from 'maplibre-gl';
-import type {Ref} from 'vue';
 import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+
 import {getMapStyleUrl} from '@/helpers/map-style';
 import {applyAppleMapsTint} from '@/helpers/map-tint';
 import {configureMapLibreWorker} from '@/helpers/maplibre';
 import {hasWebGL} from '@/helpers/webgl';
 import {DEFAULT_VIEWPORT, type MapViewport} from '@/types/map';
+
+import type {Ref} from 'vue';
 
 const MISSING_ICON_STUB = {
     width: 1,

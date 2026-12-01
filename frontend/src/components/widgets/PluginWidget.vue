@@ -30,9 +30,11 @@
 
 <script setup lang="ts">
 import {ref, toRefs} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import {useToastStore} from '@/stores/toast';
 import * as ws from '@/tools/websocket';
+
 import Widget from './WidgetsTemplates/VanilaWidget.vue';
 
 interface PluginInfo {

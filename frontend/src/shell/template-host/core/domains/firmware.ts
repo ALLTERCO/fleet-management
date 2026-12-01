@@ -1,13 +1,14 @@
 // Fleet firmware administration. Methods are typed from the generated
 // contract; Fleet's permission checks remain the source of authorization.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type FirmwareMethod = Extract<HostMethod, `firmware.${string}`>;
 

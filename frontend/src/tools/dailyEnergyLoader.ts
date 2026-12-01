@@ -4,8 +4,9 @@
 // Reads the 1-day rollup (fast, precomputed); no client cache to keep
 // fresh — the rollup is the source of truth the reports use too.
 
-import type {EnergyQueryResponse, EnergyQueryRow} from '@api/energy';
 import {sendRPC} from './websocket';
+
+import type {EnergyQueryResponse, EnergyQueryRow} from '@api/energy';
 
 export interface DailyEnergy {
     today: number;

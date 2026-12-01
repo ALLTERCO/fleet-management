@@ -1,6 +1,12 @@
-import {getEntityIcon} from '@/config/entity-registry';
+import {
+    deviceImageSku,
+    normalizeDeviceImageModel
+} from '@/helpers/deviceImageKey';
 import {BUNDLED_DEVICE_IMAGES} from '@/helpers/deviceImageManifest';
+
 import type {shelly_device_t} from '@/types';
+
+export {deviceImageSku} from '@/helpers/deviceImageKey';
 
 export function deviceSupports(
     device: {methods?: string[]} | null | undefined,
@@ -25,41 +31,7 @@ export function getLogo(device?: shelly_device_t | undefined) {
     return getLogoFromModel(deviceImageSku(deviceInfo));
 }
 
-// CDN image key: modular devices (XT1 service / XMOD product) key by their
-// service/product code, not the base model. Falls back to the model SKU.
-export function deviceImageSku(
-    deviceInfo: NonNullable<shelly_device_t['info']>
-): string | undefined {
-    const jwt = deviceInfo.jwt;
-    if (jwt != null && typeof jwt === 'object') {
-        const svcType = jwt?.xt1?.svc0?.type;
-        if (typeof svcType === 'string') return svcType;
-        const prefix = jwt.p;
-        if (typeof prefix === 'string' && prefix.length > 0) return prefix;
-    }
-    return deviceInfo.model;
-}
-
 const CLOUD_CDN = 'https://control.shelly.cloud/images/device_images';
-
-const DEVICE_IMAGE_MODEL_ALIASES: Readonly<Record<string, string>> = {
-    'S4PL-10416EU': 'S4PL-00416EU'
-};
-
-function normalizeModel(model: string): string {
-    model = DEVICE_IMAGE_MODEL_ALIASES[model] ?? model;
-    if (
-        model.length > 5 &&
-        model.charAt(2) === 'S' &&
-        model.charAt(3) === 'W' &&
-        model.charAt(5) !== '0'
-    ) {
-        const temp = model.split('');
-        temp[5] = '0';
-        model = temp.join('');
-    }
-    return model;
-}
 
 /** Local (bundled) → cloud → generic. Models we ship an image for are served
  *  from the same origin (no CDN round-trip, no 404 probe); everything else
@@ -68,7 +40,8 @@ function normalizeModel(model: string): string {
  *  (model, tier) per tab. */
 export function getLogoFromModel(model?: string) {
     if (!model || model === 'S3MX-0A') return GENERIC_LOGO;
-    const normalized = normalizeModel(model);
+    const normalized = normalizeDeviceImageModel(model);
+    if (!normalized) return GENERIC_LOGO;
     const local = `/images/devices/${normalized}.png`;
     // Bundled locally → serve it directly. Fast: same origin, no CDN fetch.
     if (BUNDLED_DEVICE_IMAGES.has(normalized) && !isKnownBadImageUrl(local)) {
@@ -84,7 +57,8 @@ export function getLogoFromModel(model?: string) {
 /** Local fallback when cloud URL fails (private networks, offline). */
 export function getLogoFallback(model?: string): string {
     if (!model || model === 'S3MX-0A') return GENERIC_LOGO;
-    const normalized = normalizeModel(model);
+    const normalized = normalizeDeviceImageModel(model);
+    if (!normalized) return GENERIC_LOGO;
     const local = `/images/devices/${normalized}.png`;
     if (!isKnownBadImageUrl(local)) return local;
     return GENERIC_LOGO;
@@ -145,14 +119,6 @@ export function handleDeviceImgError(e: Event, model?: string): void {
         return;
     }
     img.src = GENERIC_LOGO;
-}
-
-export function getPredefinedImageForEntity(
-    entityType?: string,
-    properties?: Record<string, any>
-) {
-    if (!entityType) return '/images/branding/shelly_logo.png';
-    return getEntityIcon(entityType, properties);
 }
 
 function nonEmptyString(value: unknown): string | undefined {

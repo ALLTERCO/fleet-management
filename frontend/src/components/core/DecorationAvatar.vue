@@ -28,6 +28,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {accentToCss} from '@/config/accentTokens';
 import {resolveAssetSrc} from '@/helpers/deviceLogo';
 

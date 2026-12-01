@@ -124,7 +124,7 @@ import {
     onMounted,
     ref
 } from 'vue';
-import type {EnrollmentTokenSummary} from '@/api/deviceIngressRpc';
+
 import Button from '@/components/core/Button.vue';
 import CountdownRing from '@/components/core/CountdownRing.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
@@ -140,6 +140,8 @@ import {
 } from '@/composables/useEnrollmentTokens';
 import {SECOND_TICK_MS, useNowTicker} from '@/composables/useNowTicker';
 import {formatRelative, formatTime, formatUntil} from '@/helpers/format';
+
+import type {EnrollmentTokenSummary} from '@/api/deviceIngressRpc';
 import type {RouteTab} from '@/types/page-template';
 
 const tabs = inject<ComputedRef<RouteTab[]>>(

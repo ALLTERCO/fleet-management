@@ -73,7 +73,6 @@ declare global {
             floorPlan3dIdleOrbitMs?: number;
             floorPlan3dAutoOrbitRadPerSec?: number;
             floorPlan3dInstanceThreshold?: number;
-            replayTrailLengthSec?: number;
             mapOverviewZoom?: number;
             mapPitchEaseDurationMs?: number;
             topologyAnimationDurationMs?: number;

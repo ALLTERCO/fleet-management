@@ -9,11 +9,13 @@
 </template>
 
 <script setup lang="ts">
-import type {Location as ApiLocation} from '@api/location';
 import {computed} from 'vue';
+
 import Dropdown from '@/components/core/Dropdown.vue';
 import {collectDescendants} from '@/helpers/locationTree';
 import {useLocationsStore} from '@/stores/locations';
+
+import type {Location as ApiLocation} from '@api/location';
 
 const NONE_LABEL = '— Root (no parent) —';
 const LABEL_SEP = '\u2003›\u2003'; // em-space + › + em-space

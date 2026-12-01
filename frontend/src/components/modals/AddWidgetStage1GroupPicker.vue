@@ -30,6 +30,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Input from '@/components/core/Input.vue';
 import CardPreview from '@/components/dashboard/CardPreview.vue';
 import {useNameSearch} from '@/composables/useNameSearch';

@@ -8,7 +8,8 @@ This is the short entrypoint for agents and AI tooling.
 Read in this order:
 
 1. [Repository rules](../../AGENTS.md), then the area rule for your task
-2. `llms.txt` and `docs/generated/ai-index.json`
+2. `docs/generated/ai-index.json` (`llms.txt` is the shorter map for AI tools
+   outside this repository)
 3. The exact generated contract or stable doc named by the index
 
 For Fleet Manager install/deploy commands and `deploy/deploy-public.sh` options,

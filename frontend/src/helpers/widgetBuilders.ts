@@ -46,6 +46,18 @@ export interface CrossBarCfg {
     metric: string;
     limit: number;
 }
+export interface DataTableCfg {
+    sortBy: string;
+    maxRows: number;
+    groupIds: number[];
+}
+const DATA_TABLE_SORT_KEYS = [
+    'name',
+    'online',
+    'signal',
+    'battery',
+    'firmware'
+];
 
 // One bundle so callers pass a single named owner instead of a 9-arg list.
 export interface WidgetConfigBundle {
@@ -58,6 +70,8 @@ export interface WidgetConfigBundle {
     siteGridCfg: SiteGridCfg;
     maintCfg: MaintCfg;
     crossBarCfg: CrossBarCfg;
+    // Optional: the add modal has no data-table form, so it gets the defaults.
+    dataTableCfg?: DataTableCfg;
 }
 
 export type BuildResult =
@@ -227,13 +241,16 @@ const WIDGET_BUILDERS: Partial<Record<UiWidgetId, WidgetBuilder>> = {
             limit: crossBarCfg.limit
         }
     }),
-    data_table_widget: () => ({
+    data_table_widget: ({dataTableCfg}) => ({
         ok: true,
         data: {
             id: 'data_table_widget',
             source: 'device_health',
-            sortBy: 'name',
-            maxRows: 100
+            ...(dataTableCfg?.groupIds.length
+                ? {groupIds: dataTableCfg.groupIds}
+                : {}),
+            sortBy: dataTableCfg?.sortBy ?? 'name',
+            maxRows: dataTableCfg?.maxRows ?? 100
         }
     })
 };
@@ -269,7 +286,8 @@ export function createWidgetCfgBundle(): WidgetConfigBundle {
         heatmapCfg: {shellyId: '', metric: 'temperature'},
         siteGridCfg: {metric: 'power'},
         maintCfg: {maxItems: 20},
-        crossBarCfg: {metric: 'live_power', limit: 10}
+        crossBarCfg: {metric: 'live_power', limit: 10},
+        dataTableCfg: {sortBy: 'name', maxRows: 100, groupIds: []}
     };
 }
 
@@ -352,6 +370,21 @@ export function seedCfgBundleFromConfig(
                 limit: n(config.limit, 10)
             });
             break;
+        case 'data_table_widget': {
+            const sortBy = s(config.sortBy);
+            const maxRows = n(config.maxRows, 0);
+            bundle.dataTableCfg = {
+                sortBy: DATA_TABLE_SORT_KEYS.includes(sortBy) ? sortBy : 'name',
+                maxRows:
+                    Number.isSafeInteger(maxRows) && maxRows > 0
+                        ? maxRows
+                        : 100,
+                groupIds: Array.isArray(config.groupIds)
+                    ? config.groupIds.filter(Number.isSafeInteger)
+                    : []
+            };
+            break;
+        }
     }
     return bundle;
 }

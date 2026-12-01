@@ -1,14 +1,16 @@
 import {type ComputedRef, computed} from 'vue';
+
 import {getDeviceName} from '@/helpers/device';
-import type {ScopeDimensionKey, ScopeOption} from '@/helpers/scopeDimensions';
 import {useAlertsStore} from '@/stores/alerts';
+import {useChannelsStore} from '@/stores/channels';
 import {useDashboardsStore} from '@/stores/dashboards';
 import {useDestinationsStore} from '@/stores/destinations';
 import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';
-import {useChannelsStore} from '@/stores/channels';
 import {useLocationsStore} from '@/stores/locations';
 import {useTagsStore} from '@/stores/tags';
+
+import type {ScopeDimensionKey, ScopeOption} from '@/helpers/scopeDimensions';
 
 // One home for "which store backs each scope dimension, and how its items
 // become {value, label} picks". The picker stays a dumb strategy-map consumer.

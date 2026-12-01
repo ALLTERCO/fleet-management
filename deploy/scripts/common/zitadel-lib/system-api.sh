@@ -16,14 +16,15 @@ system_api_add_instance_domain() {
     if [ -n "${ZITADEL_HOST_HEADER:-}" ]; then
         common_args+=(-H "Host: ${ZITADEL_HOST_HEADER}")
     fi
+    # The bearer JWT is read from stdin (-H @-), never passed in argv.
     common_args+=(
-        -H "Authorization: Bearer ${jwt}"
+        -H @-
         -H "Content-Type: application/json"
         -H "Connect-Protocol-Version: 1"
     )
 
     local instances_response
-    instances_response=$(curl "${common_args[@]}" \
+    instances_response=$(printf 'Authorization: Bearer %s\n' "$jwt" | curl "${common_args[@]}" \
         -X POST "${zitadel_url}/zitadel.instance.v2.InstanceService/ListInstances" \
         -d '{"pagination":{"limit":1}}')
 
@@ -39,7 +40,7 @@ system_api_add_instance_domain() {
     local domains_request
     domains_request=$(jq -cn --arg instanceId "$instance_id" '{instanceId:$instanceId}')
     local domains_response
-    domains_response=$(curl "${common_args[@]}" \
+    domains_response=$(printf 'Authorization: Bearer %s\n' "$jwt" | curl "${common_args[@]}" \
         -X POST "${zitadel_url}/zitadel.instance.v2.InstanceService/ListCustomDomains" \
         -d "$domains_request")
 
@@ -55,7 +56,7 @@ system_api_add_instance_domain() {
         --arg customDomain "$domain" \
         '{instanceId:$instanceId,customDomain:$customDomain}')
     local add_response http_code body
-    add_response=$(curl "${common_args[@]}" -w "\n%{http_code}" \
+    add_response=$(printf 'Authorization: Bearer %s\n' "$jwt" | curl "${common_args[@]}" -w "\n%{http_code}" \
         -X POST "${zitadel_url}/zitadel.instance.v2.InstanceService/AddCustomDomain" \
         -d "$add_request")
     http_code=$(echo "$add_response" | tail -1)

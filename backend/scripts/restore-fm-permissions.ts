@@ -20,8 +20,8 @@
 
 import {readFileSync} from 'node:fs';
 
-import {stableJson} from '../src/modules/authz/stableJson';
-import {zitadelService} from '../src/modules/zitadel';
+import {zitadelService} from '../src/modules/identity-access/application/utils/zitadel';
+import {stableJson} from '../src/platform/shared/utils/stableJson';
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');

@@ -1,4 +1,5 @@
 import {ref} from 'vue';
+
 import {UI_CONFIG} from '@/config/ui';
 
 // Shared save-flash state machine for edit modals.

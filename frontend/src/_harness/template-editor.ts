@@ -1,6 +1,7 @@
 // Preview for the multi-channel template editor + the rule template picker.
 import {createPinia, setActivePinia} from 'pinia';
 import {createApp, defineComponent, h, ref} from 'vue';
+
 import MultiChannelTemplateEditor, {
     type MultiChannelTemplate
 } from '@/components/core/MultiChannelTemplateEditor.vue';

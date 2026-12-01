@@ -9,6 +9,7 @@ import {
     SETTINGS_PATH,
     WAITING_ROOM_PATH
 } from '@/constants';
+
 import type {ComponentName, CrudOperation} from '@/helpers/sharedInfo';
 
 type PageGate = (access: PageAccessContext) => boolean;
@@ -45,11 +46,14 @@ type PageConfig = {
 
 export const NO_ACCESS_PATH = '/no-permissions';
 export const NODE_RED_PATH = '/automations/node-red';
+const OPERATIONS_JOBS_PATH = '/operations/jobs';
 
 export type PageAccessContext = {
     isAdmin: boolean;
     canAccessPlatformAdmin: boolean;
+    canViewServerHealth: boolean;
     canManageAutomations: boolean;
+    canManageOrganizationSettings: boolean;
     canReadPolicies: boolean;
     canViewAuditLog: boolean;
     hasGrafanaAccess: boolean;
@@ -59,7 +63,26 @@ export type PageAccessContext = {
     ): boolean;
 };
 
+const SERVER_HEALTH_PAGES = [
+    'overview',
+    'activity',
+    'device-ingest',
+    'commands',
+    'connections',
+    'events',
+    'runtime',
+    'host',
+    'database',
+    'services',
+    'control-panel'
+].map((page) => `/settings/monitoring/${page}`);
+
 const PAGE_RULES: readonly PageRule[] = [
+    exactPage({
+        path: '/settings/data',
+        gate: organizationSettings(),
+        fallback: SETTINGS_PATH
+    }),
     exactPage({
         path: '/settings/users',
         gate: policiesRead(),
@@ -82,22 +105,23 @@ const PAGE_RULES: readonly PageRule[] = [
     }),
     exactPage({
         path: '/settings/branding',
-        gate: adminOnly(),
+        gate: organizationSettings(),
         fallback: SETTINGS_PATH
     }),
+    // Credentials and certificates answer to canManageOrganizationSettings.
     sectionPage({
         path: '/settings/security',
-        gate: adminOnly(),
+        gate: organizationSettings(),
         fallback: SETTINGS_PATH
     }),
     exactPage({
         path: '/settings/plugins',
-        gate: adminOnly(),
+        gate: componentAccess({component: 'plugins', operation: 'read'}),
         fallback: SETTINGS_PATH
     }),
     exactPage({
         path: '/settings/configurations',
-        gate: adminOnly(),
+        gate: componentAccess({component: 'configurations', operation: 'read'}),
         fallback: SETTINGS_PATH
     }),
     // Same capability the backend checks before it mints an MCP key.
@@ -163,12 +187,28 @@ const PAGE_RULES: readonly PageRule[] = [
     }),
     sectionPage({
         path: '/settings/alerts/channels',
-        gate: adminOnly(),
+        gate: componentAccess({component: 'notifications', operation: 'read'}),
         fallback: SETTINGS_PATH
+    }),
+    // Jobs answer to canViewAuthz; firmware and backups to device updates.
+    sectionPage({
+        path: OPERATIONS_JOBS_PATH,
+        gate: organizationSettings(),
+        fallback: operationsFallback
+    }),
+    sectionPage({
+        path: '/operations/firmware',
+        gate: componentAccess({component: 'devices', operation: 'update'}),
+        fallback: operationsFallback
+    }),
+    sectionPage({
+        path: '/operations/backups',
+        gate: componentAccess({component: 'devices', operation: 'update'}),
+        fallback: operationsFallback
     }),
     sectionPage({
         path: '/operations',
-        gate: adminOnly(),
+        gate: (access) => firstOperationsPage(access) !== null,
         fallback: firstAccessibleSection
     }),
     exactPage({
@@ -181,6 +221,15 @@ const PAGE_RULES: readonly PageRule[] = [
         gate: auditRead(),
         fallback: firstAccessibleSection
     }),
+    // Process-wide health answers to canReadServerHealth, which GetMe reports.
+    ...SERVER_HEALTH_PAGES.map((path) =>
+        exactPage({
+            path,
+            gate: serverHealth(),
+            fallback: firstAccessibleSection
+        })
+    ),
+    // Server logs filter per line; the page itself is for tenant admins.
     sectionPage({
         path: '/settings/monitoring',
         gate: adminOnly(),
@@ -271,6 +320,16 @@ export function resolveDefaultPage(access: PageAccessContext): string {
     return firstAccessibleSection(access);
 }
 
+const OPERATIONS_PAGES = [
+    '/operations/firmware',
+    '/operations/backups',
+    OPERATIONS_JOBS_PATH
+] as const;
+
+export function firstOperationsPage(access: PageAccessContext): string | null {
+    return OPERATIONS_PAGES.find((path) => canAccessPage(path, access)) ?? null;
+}
+
 // Node-RED answers to automation:update, the backend canManageAutomations rule.
 export function firstAutomationsPage(access: PageAccessContext): string | null {
     if (canRead(access, 'actions')) return AUTOMATIONS_PATH;
@@ -314,6 +373,14 @@ function adminOnly(): PageGate {
     return (access) => access.isAdmin;
 }
 
+function organizationSettings(): PageGate {
+    return (access) => access.canManageOrganizationSettings;
+}
+
+function serverHealth(): PageGate {
+    return (access) => access.canViewServerHealth;
+}
+
 function auditRead(): PageGate {
     return (access) => access.canViewAuditLog;
 }
@@ -340,6 +407,10 @@ function organizeAccess(): PageGate {
 
 function nodeRedAccess(): PageGate {
     return (access) => NODE_RED_ENABLED && access.canManageAutomations;
+}
+
+function operationsFallback(access: PageAccessContext): string {
+    return firstOperationsPage(access) ?? firstAccessibleSection(access);
 }
 
 function automationsFallback(access: PageAccessContext): string {

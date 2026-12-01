@@ -19,7 +19,10 @@
  *   Store these tokens securely in your .fleet-managerrc configuration.
  */
 
-import {type FleetUserMetadata, zitadelService} from '../src/modules/zitadel';
+import {
+    type FleetUserMetadata,
+    zitadelService
+} from '../src/modules/identity-access/application/utils/zitadel';
 
 // Service account definitions
 const SERVICE_ACCOUNTS = {

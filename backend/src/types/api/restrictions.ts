@@ -1,5 +1,6 @@
 // Zitadel instance restrictions: allowed UI languages + public-org-registration toggle.
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const RESP_OK: JsonSchema = {

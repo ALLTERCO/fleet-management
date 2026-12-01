@@ -1,34 +1,38 @@
+import {defineStore} from 'pinia';
+import {computed, onScopeDispose, ref, watch} from 'vue';
+
+import {
+    AUTHZ_RESOURCE_BY_COMPONENT,
+    type AUTHZ_SYSTEM_PERSONA_KEYS
+} from '@api/authzCatalog';
+import {deleteNodeRedSession} from '@/api/nodeRedSession';
+import {LOGIN_PATH, NODE_RED_ENABLED} from '@/constants';
+import {isRoutePath} from '@/helpers/appPath';
+import {redirectToLogin} from '@/helpers/authNavigation';
+import {DEV_MODE_TOKEN_KEY, readDevModeToken} from '@/helpers/devModeToken';
+import {isOrganizationReceiptContext} from '@/helpers/organizationReceiptRecovery';
+import {
+    clearCredentialStorage,
+    clearSessionScopedStorage
+} from '@/helpers/sessionScopedStorage';
+import {getZitadelAuth, setAuthLifecycleHandlers} from '@/helpers/zitadelAuth';
+import {createStaleGuard} from '@/stores/staleGuard';
+import {debug} from '@/tools/debug';
+import {getAccessToken, sendRPC} from '@/tools/http';
+import * as ws from '@/tools/websocket';
+
 import type {
     EffectiveScope,
     EffectiveShape,
     EffectiveStatement
 } from '@api/authz';
-import {
-    AUTHZ_RESOURCE_BY_COMPONENT,
-    type AUTHZ_SYSTEM_PERSONA_KEYS
-} from '@api/authzCatalog';
 import type {SelfIdentity} from '@api/user';
-import {defineStore} from 'pinia';
-import {computed, onScopeDispose, ref, watch} from 'vue';
-import {deleteNodeRedSession} from '@/api/nodeRedSession';
-import {LOGIN_PATH, NODE_RED_ENABLED} from '@/constants';
-import {isRoutePath} from '@/helpers/appPath';
-import {redirectToLogin} from '@/helpers/authNavigation';
-import {
-    clearCredentialStorage,
-    clearSessionScopedStorage
-} from '@/helpers/sessionScopedStorage';
 import type {
     ComponentCapabilityMap,
     ComponentName,
     CrudOperation,
     UiCapabilities
 } from '@/helpers/sharedInfo';
-import {getZitadelAuth, setAuthLifecycleHandlers} from '@/helpers/zitadelAuth';
-import {createStaleGuard} from '@/stores/staleGuard';
-import {debug} from '@/tools/debug';
-import {getAccessToken, sendRPC} from '@/tools/http';
-import * as ws from '@/tools/websocket';
 
 // Drive the wire role enum off the catalog so adding/removing a persona
 // updates every consumer (route guards, dropdowns, audit views, etc.).
@@ -42,7 +46,13 @@ interface UserPermissions {
     isAdmin: boolean;
     isViewer: boolean;
     isPlatformAdmin?: boolean;
-    // Null for admin / trusted — gates short-circuit to allow.
+    canReadIdentityInstanceSettings?: boolean;
+    canManageIdentityInstanceSettings?: boolean;
+    // Backend mayReceiveServerLog: the session can be sent any server log line.
+    canViewServerLogs?: boolean;
+    // Backend canReadServerHealth: process-wide health is the operator's.
+    canViewServerHealth?: boolean;
+    // Null only when the caller may do everything and no Deny narrows it.
     effectiveShape: EffectiveShape | null;
     uiCapabilities?: UiCapabilities;
 }
@@ -50,7 +60,6 @@ interface UserPermissions {
 // Caller identity fields of User.GetMe, which is the source of truth.
 type CallerIdentity = SelfIdentity;
 
-const DEV_MODE_TOKEN_KEY = 'dev_mode_token';
 const DEV_MODE_USERNAME_KEY = 'dev_mode_username';
 
 // HttpOnly cookies can only be cleared by the server.
@@ -86,6 +95,7 @@ const EMPTY_UI_CAPABILITIES: UiCapabilities = {
 
 setAuthLifecycleHandlers({
     rotateToken: async (accessToken) => {
+        if (isOrganizationReceiptContext()) return;
         try {
             await ws.sendRPC('FLEET_MANAGER', 'User.RotateToken', {
                 access_token: accessToken
@@ -168,6 +178,32 @@ function allowedBy(
         }
     }
     return out;
+}
+
+// Mirrors backend denyRefuses: 'any' counts a Deny at any scope,
+// 'scope-all' only a tenant-wide one.
+function deniedBy(
+    shape: EffectiveShape,
+    action: string,
+    resource: string,
+    reach: 'any' | 'scope-all'
+): boolean {
+    return shape.statements.some(
+        (s) =>
+            s.effect === 'Deny' &&
+            (reach === 'any' || s.scope.all === true) &&
+            statementMatches(s, action, resource)
+    );
+}
+
+// Mirrors backend hasAnyAllow: a tenant-wide Deny leaves no item to allow.
+function grantsSomewhere(
+    shape: EffectiveShape,
+    action: string,
+    resource: string
+): boolean {
+    if (deniedBy(shape, action, resource, 'scope-all')) return false;
+    return allowedBy(shape, action, resource).length > 0;
 }
 
 // Empty scope grants nothing (matches backend scopeIsExplicit guard).
@@ -268,6 +304,7 @@ function parseSessionMessage(data: unknown): SessionMessage | null {
 
 export const useAuthStore = defineStore('auth', () => {
     const status = ref<SessionStatus>('booting');
+    const signOutGeneration = ref(0);
 
     // Permission state
     const userPermissions = ref<UserPermissions | null>(null);
@@ -288,9 +325,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     // Source: FM_DEV_MODE env → entrypoint → runtime-config.js.
     const devMode = computed(() => !!window.__FM_RUNTIME_CONFIG__?.devMode);
-    const devModeToken = ref<string | null>(
-        localStorage.getItem(DEV_MODE_TOKEN_KEY)
-    );
+    const devModeToken = ref<string | null>(readDevModeToken());
     // Rehydrate the cookie mirror on app boot so already-logged-in dev
     // sessions can fetch authenticated static assets (floor-plans etc.)
     // via <img> before they perform any token-setting action.
@@ -425,55 +460,75 @@ export const useAuthStore = defineStore('auth', () => {
     const canAccessPlatformAdmin = computed(
         () => userPermissions.value?.isPlatformAdmin === true
     );
+    const canReadIdentityInstanceSettings = computed(
+        () => userPermissions.value?.canReadIdentityInstanceSettings === true
+    );
+    const canManageIdentityInstanceSettings = computed(
+        () => userPermissions.value?.canManageIdentityInstanceSettings === true
+    );
+    const canViewServerLogs = computed(
+        () => userPermissions.value?.canViewServerLogs === true
+    );
+    const canViewServerHealth = computed(
+        () => userPermissions.value?.canViewServerHealth === true
+    );
     const isViewer = computed(() => userPermissions.value?.isViewer ?? false);
-    const isAuditor = computed(() => roles.value.includes('auditor'));
-    // Mirrors backend canViewAuditLog: admin, the auditor role, or any grant
-    // that carries the auditor persona's authz_audit:read action.
+    // Mirrors backend canViewAuditLog: an organization manager, or any grant
+    // carrying the auditor persona's authz_audit:read action. Login roles carry no rights.
     const canViewAuditLog = computed(
         () =>
-            isAdmin.value ||
-            isAuditor.value ||
+            canManageOrganizationSettings.value ||
             shapeGrants('authz_audit:read', 'authz_audit')
     );
-    // Admin OR auditor — mirrors backend canReadPolicies.
-    const canReadPolicies = computed(() => isAdmin.value || isAuditor.value);
-    function hasRole(r: UserRole): boolean {
-        return roles.value.includes(r);
-    }
+    // Mirrors backend canReadPolicies (organization read).
+    const canReadPolicies = computed(() =>
+        canPerformComponent('organizations', 'read')
+    );
     const isReadOnly = computed(() => !canWrite.value);
     const effectiveShape = computed<EffectiveShape | null>(
         () => userPermissions.value?.effectiveShape ?? null
     );
-    // Any Allow statement for an action on a resource that has no CRUD
-    // component (authz_audit). Scope is not consulted: tenant-wide resource.
+    // The server sends a null shape only when nothing narrows the caller.
+    // A response without the field grants nothing.
+    const unrestricted = computed(
+        () => userPermissions.value?.effectiveShape === null
+    );
+    // Action on a resource with no CRUD component (authz_audit, automation).
+    // Scope is not consulted: tenant-wide resource.
     function shapeGrants(action: string, resource: string): boolean {
+        if (unrestricted.value) return true;
         const shape = effectiveShape.value;
-        return shape !== null && allowedBy(shape, action, resource).length > 0;
+        return shape !== null && grantsSomewhere(shape, action, resource);
+    }
+    // A Deny on the action at any scope, as the backend automation rule reads it.
+    function shapeDenies(action: string, resource: string): boolean {
+        const shape = effectiveShape.value;
+        return shape !== null && deniedBy(shape, action, resource, 'any');
     }
     const uiCapabilities = computed<UiCapabilities>(
         () => userPermissions.value?.uiCapabilities ?? EMPTY_UI_CAPABILITIES
     );
-    // Mirrors backend requireGrafanaPermission gate. Admin short-circuits;
-    // otherwise we walk the policy shape for a matching Allow on `grafana:read`.
-    const hasGrafanaAccess = computed(() => {
-        if (isAdmin.value) return true;
-        const shape = effectiveShape.value;
-        if (!shape) return false;
-        return allowedBy(shape, 'grafana:read', 'grafana').length > 0;
-    });
+    const hasGrafanaAccess = computed(() =>
+        canPerformComponent('grafana', 'read')
+    );
+    // The server's canManageOrganizationSettings answer: organization
+    // settings, users, personas and access. Missing means no.
+    const canManageOrganizationSettings = computed(
+        () => uiCapabilities.value.manageOrganizationSettings === true
+    );
 
-    // Mirrors backend canManageAutomations for a browser session: admin,
-    // platform admin, or any grant carrying automation:update.
+    // Mirrors backend automationAccessAllowed for a browser session: a Deny on
+    // automation:update wins, then platform admin or any grant carrying it.
     const canManageAutomations = computed(
         () =>
-            isAdmin.value ||
-            canAccessPlatformAdmin.value ||
-            shapeGrants('automation:update', 'automation')
+            !shapeDenies('automation:update', 'automation') &&
+            (canAccessPlatformAdmin.value ||
+                shapeGrants('automation:update', 'automation'))
     );
 
     const hasNoPermissions = computed(() => {
         if (!permissionsLoaded.value) return false;
-        if (isAdmin.value) return false;
+        if (unrestricted.value) return false;
         if (hasAnyBootstrapCapability()) return false;
         const shape = effectiveShape.value;
         if (!shape) return true;
@@ -486,17 +541,18 @@ export const useAuthStore = defineStore('auth', () => {
         );
     }
 
+    // The one component-level check for every user, admins included: the
+    // server's CRUD-gate answer, else the shape with its tenant-wide Deny.
     function hasComponentPermission(
         component: ComponentName,
         operation: CrudOperation
     ): boolean {
-        if (isAdmin.value) return true;
         if (hasBootstrapCapability(component, operation)) return true;
         const shape = effectiveShape.value;
         if (!shape) return false;
         const action = authzAction(component, operation);
         const resource = AUTHZ_RESOURCE_BY_COMPONENT[component];
-        return allowedBy(shape, action, resource).length > 0;
+        return grantsSomewhere(shape, action, resource);
     }
 
     function hasBootstrapCapability(
@@ -511,7 +567,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     function hasAllScope(component: ComponentName): boolean {
-        if (isAdmin.value) return true;
+        if (unrestricted.value) return true;
         const shape = effectiveShape.value;
         if (!shape) return false;
         const resource = AUTHZ_RESOURCE_BY_COMPONENT[component];
@@ -529,7 +585,6 @@ export const useAuthStore = defineStore('auth', () => {
         operation: CrudOperation,
         itemId?: string | number
     ): boolean {
-        if (isAdmin.value) return true;
         if (itemId === undefined) {
             return hasComponentPermission(component, operation);
         }
@@ -661,6 +716,19 @@ export const useAuthStore = defineStore('auth', () => {
     let loginEpoch = 0;
 
     async function handleLoginChanged(isLoggedIn: boolean) {
+        if (isLoggedIn && isOrganizationReceiptContext()) {
+            loginEpoch++;
+            fetchPermissionsGuard.bump();
+            loginLifecycleInFlight = null;
+            ws.close();
+            userPermissions.value = null;
+            identity.value = null;
+            permissionsLoaded.value = false;
+            permissionsLoading.value = false;
+            launchBootstrap.value = null;
+            status.value = 'unauthenticated';
+            return;
+        }
         if (isLoggedIn) {
             if (status.value === 'authenticated' && permissionsLoaded.value)
                 return;
@@ -719,8 +787,8 @@ export const useAuthStore = defineStore('auth', () => {
 
     // Session-lost teardown — distinct from user-initiated logout().
     async function signOut(reason: string, fromBroadcast = false) {
-        if (status.value === 'unauthenticated') return;
         debug(`[session] signOut: ${reason}`);
+        signOutGeneration.value++;
         status.value = 'unauthenticated';
         ws.close();
         userPermissions.value = null;
@@ -777,6 +845,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     // Logout (works for both Zitadel and dev mode)
     async function logout() {
+        signOutGeneration.value++;
         sessionChannel?.postMessage({
             type: 'signOut',
             reason: 'logout',
@@ -819,6 +888,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     return {
         status,
+        signOutGeneration,
         signOut,
 
         // Login state
@@ -840,20 +910,24 @@ export const useAuthStore = defineStore('auth', () => {
         // Permissions
         role,
         roles,
-        hasRole,
         canWrite,
         isAdmin,
         canAccessPlatformAdmin,
+        canReadIdentityInstanceSettings,
+        canManageIdentityInstanceSettings,
+        canViewServerLogs,
+        canViewServerHealth,
         isViewer,
-        isAuditor,
         canViewAuditLog,
         canReadPolicies,
         hasGrafanaAccess,
+        canManageOrganizationSettings,
         canManageAutomations,
         isReadOnly,
         permissionsLoaded,
         fetchUserPermissions,
         effectiveShape,
+        unrestricted,
         uiCapabilities,
         hasComponentPermission,
         canReadComponent,

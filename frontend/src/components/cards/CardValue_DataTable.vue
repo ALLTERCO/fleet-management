@@ -15,7 +15,8 @@
         @drop="(e: DragEvent) => $emit('drop', e)"
     >
         <div class="dt">
-            <div v-if="!rows.length" class="dt-empty">No devices</div>
+            <div v-if="locationScopeUnknown" class="dt-empty">—</div>
+            <div v-else-if="!rows.length" class="dt-empty">No devices</div>
             <div v-else class="dt-scroll">
                 <table class="dt-table">
                     <thead>
@@ -62,12 +63,11 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref} from 'vue';
-import {useDashboardContext} from '@/composables/useDashboardContext';
-import {useLocationDeviceScope} from '@/composables/useLocationDeviceScope';
-import {shellyIdsFromGroups} from '@/helpers/groupDevices';
+import {computed, ref, watch} from 'vue';
+
+import {useWidgetDeviceScope} from '@/composables/useLocationDeviceScope';
 import {useDevicesStore} from '@/stores/devices';
-import {useGroupsStore} from '@/stores/groups';
+
 import CardShell from './CardShell.vue';
 
 export interface DataTableWidgetConfig {
@@ -109,17 +109,22 @@ defineEmits<{
     drop: [e: DragEvent];
 }>();
 
-const groupsStore = useGroupsStore();
 const devicesStore = useDevicesStore();
-const context = useDashboardContext();
-const {allDeviceIds: contextLocationDeviceIds} = useLocationDeviceScope(
-    computed(() =>
-        context.value.locationId !== null ? [context.value.locationId] : []
-    )
+const {scopedShellyIds, locationScopeUnknown} = useWidgetDeviceScope(
+    () => props.config.groupIds
 );
 
 const sortBy = ref<SortKey>(props.config.sortBy ?? 'name');
 const sortAsc = ref(true);
+
+// Follow only the configured sort, so a header-click sort survives other prop changes.
+watch(
+    () => props.config.sortBy ?? 'name',
+    (key) => {
+        sortBy.value = key;
+        sortAsc.value = true;
+    }
+);
 
 function setSort(key: SortKey) {
     if (sortBy.value === key) sortAsc.value = !sortAsc.value;
@@ -132,16 +137,6 @@ function setSort(key: SortKey) {
 const sortIcon = computed(() =>
     sortAsc.value ? 'fas fa-sort-up' : 'fas fa-sort-down'
 );
-
-const scopedShellyIds = computed<Set<string> | null>(() => {
-    if (props.config.groupIds?.length) {
-        return shellyIdsFromGroups(props.config.groupIds, groupsStore.groups);
-    }
-    if (context.value.locationId !== null) {
-        return new Set(contextLocationDeviceIds.value);
-    }
-    return null;
-});
 
 const rows = computed<HealthRow[]>(() => {
     const result: HealthRow[] = [];

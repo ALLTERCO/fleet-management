@@ -208,10 +208,12 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue';
+
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import Button from './Button.vue';
 import Dropdown from './Dropdown.vue';
 import Spinner from './Spinner.vue';

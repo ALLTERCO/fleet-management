@@ -12,6 +12,7 @@ import {
     irrigationZoneRun
 } from './scenarios';
 import {virtualRoles} from './telemetry';
+
 import type {ExpandedDeviceProfile} from './types';
 
 const SECONDS_PER_DAY = 24 * 3600;

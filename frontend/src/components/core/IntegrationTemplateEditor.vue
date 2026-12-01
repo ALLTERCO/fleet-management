@@ -120,6 +120,7 @@
 
 <script setup lang="ts">
 import {computed, nextTick, onMounted, ref, shallowRef, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import RichTextEditor from '@/components/core/RichTextEditor.vue';
 import {

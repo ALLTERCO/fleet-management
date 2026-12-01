@@ -1,8 +1,3 @@
-import type {
-    SensorQueryResponse,
-    SensorQueryRow,
-    SensorSource
-} from '@api/sensor';
 import {
     computed,
     type MaybeRefOrGetter,
@@ -11,7 +6,14 @@ import {
     toValue,
     watch
 } from 'vue';
+
 import * as ws from '@/tools/websocket';
+
+import type {
+    SensorQueryResponse,
+    SensorQueryRow,
+    SensorSource
+} from '@api/sensor';
 
 export type ChartRange = '24h' | '7d' | '30d';
 
@@ -30,7 +32,7 @@ export type ChartMetric =
     | 'neutral_current'
     | 'temperature'
     | 'humidity'
-    | 'luminance';
+    | 'illuminance';
 
 export interface ChartDataPoint {
     bucket: string;
@@ -39,10 +41,8 @@ export interface ChartDataPoint {
     max?: number | null;
 }
 
-// Legacy metric name → energy.query tag. Environmental metrics map 1:1;
-// voltage/current historically merged min/max, which the new contract
-// expresses via optional min/max fields on the env rows (and raw
-// aggregation only on the energy rows, so min/max collapse away cleanly).
+// Legacy metric name → energy.query tag. Environmental metrics never reach
+// energy.query: METRIC_TO_SENSOR_KIND routes them to sensor.query first.
 export const METRIC_TO_TAG: Record<ChartMetric, string> = {
     consumption: 'total_act_energy',
     returned_energy: 'total_act_ret_energy',
@@ -58,22 +58,22 @@ export const METRIC_TO_TAG: Record<ChartMetric, string> = {
     neutral_current: 'neutral_current',
     temperature: 'temperature',
     humidity: 'humidity',
-    luminance: 'luminance'
+    illuminance: 'illuminance'
 };
 
 // Environmental metrics come from the sensor rollup (Sensor.Query), not the
 // energy tables — so they read the same source, channel and kind the Environment
-// dashboard uses. The ChartMetric maps to its stored sensor kind (lux is stored
-// as 'illuminance'). Absent here → an energy metric, served by energy.query.
-const METRIC_TO_SENSOR_KIND: Partial<Record<ChartMetric, string>> = {
+// dashboard uses. The ChartMetric maps to its stored sensor kind.
+// Absent here → an energy metric, served by energy.query.
+export const METRIC_TO_SENSOR_KIND: Partial<Record<ChartMetric, string>> = {
     temperature: 'temperature',
     humidity: 'humidity',
-    luminance: 'illuminance'
+    illuminance: 'illuminance'
 };
 
 // One entity is one sensor channel; a device reports many. Fold the kind's rows
 // for the window into one point per bucket, sample-weighted like the rollup.
-function bucketSensorRows(
+export function bucketSensorRows(
     rows: SensorQueryRow[],
     channel: number | undefined
 ): ChartDataPoint[] {
@@ -115,7 +115,7 @@ const ENTITY_CHART_METRIC: Readonly<Record<string, ChartMetric>> = {
     pm1: 'power',
     temperature: 'temperature',
     humidity: 'humidity',
-    illuminance: 'luminance'
+    illuminance: 'illuminance'
 };
 
 // Energy meters — energy history lives on a sibling component (an EM splits
@@ -161,7 +161,7 @@ export function entityChartMetrics(
     const env: ChartMetric[] = [];
     if (s.tC != null) env.push('temperature');
     if (s.rh != null) env.push('humidity');
-    if (s.lux != null || s.illuminance != null) env.push('luminance');
+    if (s.lux != null || s.illuminance != null) env.push('illuminance');
     if (env.length) return env;
 
     const byType = ENTITY_CHART_METRIC[entityType];

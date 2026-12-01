@@ -83,78 +83,14 @@
         </div>
 
         <template #modals>
-            <Modal :visible="rotateOpen" @close="closeRotate">
-                <template #title>Rotate credentials</template>
-                <div class="cred-form">
-                    <template v-if="!rotateResult">
-                        <p class="cred-form-hint">
-                            {{ selected.size }} device(s) selected. Each rotation
-                            generates a new strong password and pushes it via
-                            Shelly.SetAuth. Failed rotations stay flagged in the list.
-                        </p>
-                        <Checkbox
-                            v-model="includeFlagged"
-                            label="Include previously-failed devices"
-                        />
-                    </template>
-                    <template v-else>
-                        <p class="cred-form-hint">
-                            New password for each of
-                            <b>{{ rotateResult.results.length }}</b> device(s).
-                            Download the list now — it is shown only once.
-                        </p>
-                        <PasswordResultList :rows="rotateResult.results" />
-                    </template>
-                    <div class="cred-form-actions">
-                        <Button type="blue-hollow" @click="closeRotate">Close</Button>
-                        <Button
-                            v-if="!rotateResult"
-                            type="green"
-                            :disabled="rotating || selected.size === 0"
-                            @click="submitRotate"
-                        >
-                            Rotate {{ selected.size }}
-                        </Button>
-                    </div>
-                </div>
-            </Modal>
-
-            <Modal :visible="revealOpen" @close="closeReveal">
-                <template #title>Reveal password</template>
-                <div class="cred-form">
-                    <p class="cred-form-hint">
-                        Justification is logged for audit. Password is fetched from
-                        the credentials vault.
-                    </p>
-                    <FormField label="Device">
-                        <Input :model-value="revealDeviceId" disabled />
-                    </FormField>
-                    <FormField label="Justification" :error="revealError">
-                        <Input
-                            v-model="revealJust"
-                            placeholder="e.g. on-site service call"
-                        />
-                    </FormField>
-                    <SecretReveal
-                        v-if="revealResult"
-                        :token="revealResult"
-                        warning="This reveal is logged for audit."
-                        copy-label="Copy password"
-                        @copy="copyRevealed"
-                    />
-                    <div class="cred-form-actions">
-                        <Button type="blue-hollow" @click="closeReveal">Close</Button>
-                        <Button
-                            v-if="!revealResult"
-                            type="blue"
-                            :disabled="revealing"
-                            @click="submitReveal"
-                        >
-                            Reveal
-                        </Button>
-                    </div>
-                </div>
-            </Modal>
+            <CredentialRotateDialog
+                :visible="rotateOpen" :busy="rotating" :count="selected.size" :result="rotateResult"
+                v-model:include-flagged="includeFlagged" @close="closeRotate" @rotate="submitRotate"
+            />
+            <CredentialRevealDialog
+                :visible="revealOpen" :busy="revealing" :device-id="revealDeviceId" :error="revealError" :result="revealResult"
+                v-model:justification="revealJust" @close="closeReveal" @reveal="submitReveal" @copy="copyRevealed"
+            />
 
             <ConfirmationModal ref="confirmModal" />
 
@@ -176,18 +112,20 @@
 
 <script setup lang="ts">
 import {
-    CREDENTIAL_ROTATION_STATUS_LABELS,
-    type CredentialRotationStatus,
-    type DeviceCredentialResponse
-} from '@api/credential';
-import {
     type ComputedRef,
     computed,
     inject,
+    onBeforeUnmount,
     onMounted,
     reactive,
     ref
 } from 'vue';
+
+import {
+    CREDENTIAL_ROTATION_STATUS_LABELS,
+    type CredentialRotationStatus,
+    type DeviceCredentialResponse
+} from '@api/credential';
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
@@ -195,19 +133,17 @@ import FilterModal, {
     type FilterSection,
     type FilterState
 } from '@/components/core/FilterModal.vue';
-import FormField from '@/components/core/FormField.vue';
-import Input from '@/components/core/Input.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
-import SecretReveal from '@/components/core/SecretReveal.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
-import Modal from '@/components/modals/Modal.vue';
+import CredentialRevealDialog from '@/components/pages/device-auth/CredentialRevealDialog.vue';
+import CredentialRotateDialog from '@/components/pages/device-auth/CredentialRotateDialog.vue';
 import DeviceAuthSubTabs from '@/components/pages/device-auth/DeviceAuthSubTabs.vue';
-import PasswordResultList from '@/components/pages/device-auth/PasswordResultList.vue';
 import SetPasswordModal from '@/components/pages/device-auth/SetPasswordModal.vue';
 import {copyText} from '@/helpers/clipboard';
 import {formatTime} from '@/helpers/format';
 import {useCredentialsStore} from '@/stores/credentials';
 import {useToastStore} from '@/stores/toast';
+
 import type {RouteTab} from '@/types/page-template';
 
 type Status = '' | CredentialRotationStatus;
@@ -292,6 +228,7 @@ const rotateResult = ref<{
 } | null>(null);
 
 function openRotate(): void {
+    if (rotating.value) return;
     rotateResult.value = null;
     includeFlagged.value = false;
     rotateOpen.value = true;
@@ -299,19 +236,19 @@ function openRotate(): void {
 
 // Plaintext leaves state with the modal.
 function closeRotate(): void {
+    if (rotating.value) return;
     rotateOpen.value = false;
     rotateResult.value = null;
 }
 
+let active = true;
 async function submitRotate(): Promise<void> {
-    if (selected.size === 0) return;
+    if (!rotateOpen.value || rotating.value || selected.size === 0) return;
     rotating.value = true;
-    const r = await store.rotate({
-        target: {deviceIds: Array.from(selected)},
-        includeFlagged: includeFlagged.value
-    });
-    rotating.value = false;
-    if (r) rotateResult.value = r;
+    try {
+        const result = await store.rotate({target: {deviceIds: Array.from(selected)}, includeFlagged: includeFlagged.value});
+        if (active && rotateOpen.value && result) rotateResult.value = result;
+    } finally { rotating.value = false; }
 }
 
 const revealOpen = ref(false);
@@ -320,8 +257,11 @@ const revealJust = ref('');
 const revealResult = ref<string | null>(null);
 const revealDeviceId = ref('');
 const revealError = ref('');
+let revealRequest = 0;
 
 function doReveal(row: DeviceCredentialResponse): void {
+    revealRequest++;
+    revealing.value = false;
     revealOpen.value = true;
     revealJust.value = '';
     revealResult.value = null;
@@ -331,6 +271,8 @@ function doReveal(row: DeviceCredentialResponse): void {
 
 // Plaintext leaves state with the modal.
 function closeReveal(): void {
+    revealRequest++;
+    revealing.value = false;
     revealOpen.value = false;
     revealResult.value = null;
     revealJust.value = '';
@@ -344,17 +286,29 @@ async function copyRevealed(): Promise<void> {
 }
 
 async function submitReveal(): Promise<void> {
+    if (!revealOpen.value || revealing.value) return;
     revealError.value = '';
     if (!revealDeviceId.value) return;
     if (!revealJust.value.trim()) {
         revealError.value = 'Justification is required for the audit log.';
         return;
     }
+    const request = ++revealRequest;
     revealing.value = true;
-    const r = await store.reveal(revealDeviceId.value, revealJust.value.trim());
-    revealing.value = false;
-    if (r) revealResult.value = r.password;
+    try {
+        const result = await store.reveal(revealDeviceId.value, revealJust.value.trim());
+        if (active && revealOpen.value && request === revealRequest && result) revealResult.value = result.password;
+    } finally {
+        if (request === revealRequest) revealing.value = false;
+    }
 }
+
+onBeforeUnmount(() => {
+    active = false;
+    revealRequest++;
+    revealResult.value = null;
+    rotateResult.value = null;
+});
 
 const confirmModal = ref<InstanceType<typeof ConfirmationModal> | null>(null);
 
@@ -416,20 +370,7 @@ onMounted(() => {
 .cred-action-btn--clear:hover:not(:disabled) {
     color: var(--color-danger-text);
 }
-.cred-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    min-width: var(--floating-w-xs);
-}
-.cred-form-hint {
-    font-size: var(--type-caption);
-    color: var(--color-text-tertiary);
-}
-.cred-form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-}
+
+
+
 </style>

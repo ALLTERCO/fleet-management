@@ -49,13 +49,14 @@
 </template>
 
 <script setup lang="ts">
-import type {VirtualDeviceProfile} from '@host/virtualDevices';
 import {computed, onMounted, ref} from 'vue';
+
 import FilterPill from '@/components/core/FilterPill.vue';
 import PickRow from '@/components/core/wizard/PickRow.vue';
 import PickRowSkeleton from '@/components/core/wizard/PickRowSkeleton.vue';
 import WizardState from '@/components/core/wizard/WizardState.vue';
 import WizardStep from '@/components/core/wizard/WizardStep.vue';
+import {useNameSearch} from '@/composables/useNameSearch';
 import {
     MANUAL_TEMPLATE,
     MANUAL_TEMPLATE_KEY,
@@ -65,8 +66,9 @@ import {
     templateMeta,
     type VirtualTemplateMeta
 } from '@/helpers/virtualDeviceTemplates';
-import {useNameSearch} from '@/composables/useNameSearch';
 import {useVirtualDeviceDraftStore} from '@/stores/virtualDeviceDraftStore';
+
+import type {VirtualDeviceProfile} from '@host/virtualDevices';
 
 // Order is what an operator reaches for most, not alphabetical.
 const CATEGORY_ORDER = ['lighting', 'climate', 'energy', 'safety', 'custom'] as const;

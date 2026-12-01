@@ -59,16 +59,27 @@ verify_images() {
     fi
 }
 
+public_fleet_image() {
+    [ "${FM_DEV_MODE:-false}" != "true" ] || return 0
+    local image="${public_fleet_image_override:-}" content
+    if [ -z "$image" ] && [ -f "$(manifest_path)" ]; then
+        content="$(manifest_read)" || return 1
+        image="$(printf '%s' "$content" | jq -r '.shared_services.fleet_manager.image // empty')" || return 1
+    fi
+    printf '%s' "$image"
+}
+
 # Compose labels every container with FM_BUILD_COMMIT, and smoke compares the
 # Fleet Manager label with /version, which reports the commit baked into the
 # image. So each command that starts Fleet Manager reads it from the image it
 # starts. An image without the label keeps a commit the operator exported.
 # Usage: public_resolve_build_identity <Fleet Manager image tag>
 public_resolve_build_identity() {
-    local tag="$1" commit
+    local tag="$1" commit image
+    image="$(public_fleet_image)" || return 1
     commit="$(docker image inspect \
         --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' \
-        "${DOCKER_HUB_IMAGE:-shellygroup/fleet-management}:${tag}" 2>/dev/null || true)"
+        "${image:-${DOCKER_HUB_IMAGE:-shellygroup/fleet-management}:${tag}}" 2>/dev/null || true)"
     [ -n "$commit" ] || return 0
     FM_BUILD_COMMIT="$commit"
     export FM_BUILD_COMMIT
@@ -127,6 +138,10 @@ compose_cmd() {
 
     compose_files=(-f "$COMPOSE_DIR/docker-compose.yml")
     if [ "$FM_DEV_MODE" = "true" ]; then
+        case "${FM_DEV_BIND_HOST:-127.0.0.1}" in
+            127.0.0.1|localhost|::1) ;;
+            *) warn "FM_DEV_BIND_HOST=${FM_DEV_BIND_HOST} exposes dev Postgres and Redis (no password) to that network" ;;
+        esac
         # Dev runs Fleet Manager from source, so only the database and Redis are containers.
         compose_files+=(
             -f "$COMPOSE_DIR/docker-compose.selfhosted.yml"
@@ -211,6 +226,18 @@ compose_cmd() {
         return 0
     fi
 
+    local fleet_image
+    fleet_image="$(public_fleet_image)" || return 1
+    if [ -n "$fleet_image" ]; then
+        local image_override
+        image_override="$(jq -cn --arg image "$fleet_image" '{services:{"fleet-manager":{image:$image}}}')" || return 1
+        docker compose \
+            -p "$COMPOSE_PROJECT_NAME" \
+            "${env_args[@]}" \
+            "${compose_files[@]}" -f - \
+            "$@" <<<"$image_override"
+        return $?
+    fi
     docker compose \
         -p "$COMPOSE_PROJECT_NAME" \
         "${env_args[@]}" \

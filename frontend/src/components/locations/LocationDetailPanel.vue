@@ -87,6 +87,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import DetailTabs from '@/components/core/DetailTabs.vue';
 import LocationBreadcrumbs from '@/components/core/LocationBreadcrumbs.vue';
 import SubjectTagPicker from '@/components/core/SubjectTagPicker.vue';
@@ -108,9 +109,10 @@ import {
     type DetailTabKey,
     isDetailTabKey
 } from '@/helpers/locationsUrlState';
-import type {ApiLocation, LocationBreadcrumbEntry} from '@/stores/locations';
 import {useLocationsStore} from '@/stores/locations';
 import {trackInteraction} from '@/tools/observability';
+
+import type {ApiLocation, LocationBreadcrumbEntry} from '@/stores/locations';
 
 export type {DetailTabKey} from '@/helpers/locationsUrlState';
 

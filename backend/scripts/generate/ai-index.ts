@@ -2,6 +2,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
 import {
     GENERATED_DIR,
     mdEscape,
@@ -170,8 +171,8 @@ const RESOURCE_INPUTS: ResourceInput[] = [
         audience: 'frontend-agents',
         kind: 'stable-doc',
         format: 'markdown',
-        role: 'Guide for BM template UIs and fully separate UIs using Fleet Manager.',
-        aiUse: 'Use before building a separate UI, BM template UI, or Host SDK adapter.',
+        role: 'Guide for template UIs and fully separate UIs using Fleet Manager.',
+        aiUse: 'Use before building a separate UI, a template UI, or a Host SDK adapter.',
         readFirst: true
     },
     {
@@ -599,24 +600,222 @@ export function renderMarkdown(index: AiIndex): string {
     ].join('\n');
 }
 
-function renderLlms(index: AiIndex): string {
-    const first = index.resources.filter((item) => item.readFirst);
+interface LlmsLink {
+    title: string;
+    path: string;
+    note?: string;
+    // Repo file the export copies to `path`, when the two differ.
+    source?: string;
+}
+
+interface LlmsSection {
+    heading: string;
+    links: LlmsLink[];
+}
+
+// Every server serves this exact file without login, SaaS included, so it
+// must stay true everywhere and never hold version, host, add-on or tenant data.
+// Links are absolute to the default branch (llmstxt.org), never a release tag.
+export const LLMS_PUBLIC_BASE =
+    'https://raw.githubusercontent.com/ALLTERCO/fleet-management/main';
+
+const LLMS_SUMMARY = [
+    '> Service for managing fleets of Shelly Gen2+ (Plus, Pro, Mini) and Wall',
+    '> Display devices. Devices connect out to it over WebSocket. It has live',
+    '> monitoring and control, alerts, energy and environment dashboards and',
+    '> reports, device settings, firmware updates, role-based access, plugins, an',
+    '> MCP endpoint for AI tools, and an HTTP and WebSocket API.'
+];
+
+const LLMS_NOTES = [
+    'Every Fleet Manager server serves its API docs at `/api/docs` and the OpenAPI',
+    'file at `/api/docs/openapi.json`, both behind login. They are the source of',
+    'truth for that server.',
+    'To look up one method, use the MCP tool `get_api_method` or `/api/docs`.',
+    'The OpenAPI file and the full API reference are too large to read whole.'
+];
+
+export const LLMS_SECTIONS: LlmsSection[] = [
+    {
+        heading: 'Run your own server',
+        links: [
+            {
+                title: 'README',
+                path: 'README.md',
+                source: 'deploy/public/README.md',
+                note: 'what it is, requirements, quick start'
+            },
+            {
+                title: 'Deployment guide',
+                path: 'docs/deployment.md',
+                source: 'deploy/public/deployment.md',
+                note: 'install, upgrade, backup, rollback'
+            },
+            {
+                title: 'Installer reference',
+                path: 'docs/public/reference/deploy-public-reference.md',
+                note: 'every command and option'
+            },
+            {
+                title: 'Settings reference',
+                path: 'docs/public/reference/env-reference.md',
+                note: 'all FM_* settings'
+            },
+            {
+                title: 'Tuning',
+                path: 'docs/public/reference/tuning.md',
+                note: 'sizing for large fleets'
+            }
+        ]
+    },
+    {
+        heading: 'Connect an AI agent (MCP)',
+        links: [
+            {
+                title: 'MCP for AI agents',
+                path: 'docs/api/guides/23-mcp-for-ai-agents.md',
+                note: 'POST /mcp, scoped keys'
+            },
+            {
+                title: 'MCP operations',
+                path: 'docs/reference/ai-mcp-operations.md',
+                note: 'tools, limits, approvals, audit'
+            },
+            {
+                title: 'MCP client example',
+                path: 'mcp.example.json',
+                note: 'client config to copy'
+            }
+        ]
+    },
+    {
+        heading: 'API',
+        links: [
+            {title: 'Introduction', path: 'docs/api/guides/00-introduction.md'},
+            {title: 'Quickstart', path: 'docs/api/guides/01-quickstart.md'},
+            {
+                title: 'Authentication',
+                path: 'docs/api/guides/02-authentication.md'
+            },
+            {
+                title: 'Authorization',
+                path: 'docs/api/guides/03-authorization.md'
+            },
+            {title: 'Errors', path: 'docs/api/guides/06-errors.md'},
+            {title: 'Rate limits', path: 'docs/api/guides/08-rate-limits.md'},
+            {
+                title: 'API catalog',
+                path: 'docs/generated/api-catalog.md',
+                note: 'every method by area, one line each'
+            },
+            {
+                title: 'OpenAPI spec',
+                path: 'docs/generated/api.openapi.json',
+                note: 'exact inputs and outputs; large, for tools'
+            }
+        ]
+    },
+    {
+        heading: 'Concepts and guides',
+        links: [
+            {
+                title: 'Concepts',
+                path: 'docs/public/concepts/README.md',
+                note: 'names, tags, groups'
+            },
+            {
+                title: 'Device model',
+                path: 'docs/public/concepts/device-model.md'
+            },
+            {
+                title: 'Energy and reports',
+                path: 'docs/public/architecture/energy-and-reports.md'
+            },
+            {title: 'Energy API', path: 'docs/api/guides/16-energy.md'},
+            {title: 'Alerts', path: 'docs/api/guides/15-alerts.md'},
+            {title: 'Schedules', path: 'docs/api/guides/17-schedules.md'},
+            {title: 'Webhooks', path: 'docs/api/guides/22-webhooks.md'},
+            {title: 'Dashboards', path: 'docs/public/guides/dashboards.md'},
+            {title: 'Backups', path: 'docs/reference/backups.md'},
+            {title: 'Rollback', path: 'docs/reference/rollback.md'}
+        ]
+    },
+    {
+        heading: 'Build on Fleet Manager',
+        links: [
+            {
+                title: 'Plugins',
+                path: 'docs/reference/plugins.md',
+                note: 'write your own plugin; large'
+            },
+            {
+                title: 'Build your own UI',
+                path: 'docs/reference/separate-ui-host-sdk.md',
+                note: 'separate or template UI on the Host SDK'
+            },
+            {
+                title: 'Host SDK index',
+                path: 'docs/generated/host-sdk-index.md',
+                note: 'UI-facing domains and helpers'
+            }
+        ]
+    },
+    {
+        heading: 'Project',
+        links: [
+            {
+                title: 'Changelog',
+                path: 'CHANGELOG.md',
+                source: 'deploy/public/CHANGELOG.md'
+            },
+            {
+                title: 'Security policy',
+                path: 'SECURITY.md',
+                source: 'deploy/public/SECURITY.md'
+            },
+            {title: 'License', path: 'LICENSE', source: 'deploy/public/LICENSE'}
+        ]
+    },
+    {
+        heading: 'Optional',
+        links: [
+            {
+                title: 'API reference',
+                path: 'docs/generated/api.md',
+                note: 'every method in full; very large'
+            },
+            {
+                title: 'RPC inventory',
+                path: 'docs/generated/backend-rpc-inventory.md',
+                note: 'owners and permissions per method; large'
+            },
+            {
+                title: 'AI index',
+                path: 'docs/generated/ai-index.json',
+                note: 'machine-readable map of all docs'
+            }
+        ]
+    }
+];
+
+function renderLlmsLink(link: LlmsLink): string {
+    const line = `- [${link.title}](${LLMS_PUBLIC_BASE}/${link.path})`;
+    return link.note ? `${line}: ${link.note}` : line;
+}
+
+export function renderLlms(): string {
     return [
-        '# Shelly Fleet Manager AI Context',
+        '# Shelly Fleet Manager',
         '',
-        'Use this file as the small entrypoint before reading large docs.',
+        ...LLMS_SUMMARY,
         '',
-        '## Start Here',
-        '',
-        ...first.map((item) => `- ${item.id}: ${item.path} — ${item.aiUse}`),
-        '',
-        '## Main Rule',
-        '',
-        index.summary.rule,
-        '',
-        '## MCP Direction',
-        '',
-        index.summary.mcpStatus,
+        ...LLMS_NOTES,
+        ...LLMS_SECTIONS.flatMap((section) => [
+            '',
+            `## ${section.heading}`,
+            '',
+            ...section.links.map(renderLlmsLink)
+        ]),
         ''
     ].join('\n');
 }
@@ -634,8 +833,8 @@ export function writeAiIndex(): AiIndex {
     );
     // Two outputs, one source: repo root for GitHub convention, and
     // docs/generated for the Docker image (which only ships that folder).
-    fs.writeFileSync(ROOT_LLMS_PATH, renderLlms(index));
-    fs.writeFileSync(path.join(GENERATED_DIR, 'llms.txt'), renderLlms(index));
+    fs.writeFileSync(ROOT_LLMS_PATH, renderLlms());
+    fs.writeFileSync(path.join(GENERATED_DIR, 'llms.txt'), renderLlms());
     console.log(
         `[ai-index] wrote ${relPath(path.join(GENERATED_DIR, 'ai-index.json'))} + ${relPath(path.join(GENERATED_DIR, 'ai-index.md'))} + ${relPath(ROOT_LLMS_PATH)}`
     );

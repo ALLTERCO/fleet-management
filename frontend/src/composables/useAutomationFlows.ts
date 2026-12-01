@@ -1,4 +1,5 @@
 import {type Ref, ref} from 'vue';
+
 import {
     type AutomationActivityResult,
     type AutomationListItem,

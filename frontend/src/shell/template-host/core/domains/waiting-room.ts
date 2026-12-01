@@ -7,14 +7,16 @@
 // this the entry reached the template with no `logo` at all and every card in
 // the waiting room fell back to a grey glyph.
 
+import {namespaceCaller} from '../namespace-caller';
+import {visualField} from '../visual';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess, HostVisual} from '../types';
-import {visualField} from '../visual';
+import type {FleetRpcAccess} from '../rpc-access';
+import type {HostVisual} from '../visual';
 
 type WaitingRoomMethod = Extract<HostMethod, `waitingroom.${string}`>;
 

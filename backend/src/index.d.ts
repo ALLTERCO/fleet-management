@@ -1,6 +1,12 @@
 declare module 'migration-collection/lib/postgres' {
     export default function (cfg: any): Promise<void>;
 }
+declare module 'migration-collection/lib/postgres/queries/createTables' {
+    export default function (config: {
+        database: string;
+        schema: string;
+    }): string[];
+}
 declare module 'pg-copy-streams' {
     import type {Duplex} from 'node:stream';
     import type {Submittable} from 'pg';

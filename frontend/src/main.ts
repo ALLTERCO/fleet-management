@@ -1,27 +1,47 @@
 import {createApp, h} from 'vue';
 import './styles/style.css';
+
+import {createPinia} from 'pinia';
+
 import App from '@app-root';
 import {IS_CLIENT_BUILD} from '@build-mode';
-import {createPinia} from 'pinia';
 import {LOGIN_PATH} from '@/constants';
 import {setLoginRedirectHandler} from '@/helpers/authNavigation';
+import {
+    BleDeviceBoard,
+    DeviceBoard,
+    EntityBoard,
+    GroupBoard
+} from '@/helpers/components';
+import {purgeDevModeStorage} from '@/helpers/devModeToken';
 import {
     installCorruptTokenTrap,
     purgeCorruptOidcStorage
 } from '@/helpers/oidcStorage';
 import {initWebVitals} from '@/helpers/webVitals';
 import {initZitadelAuth} from '@/helpers/zitadelAuth';
-import {installCustomization, loadCustomization} from '@/shell/customization';
+import {
+    applyBootBrand,
+    installCustomization,
+    loadCustomization
+} from '@/shell/customization';
 import {
     EMPTY_OPERATIONAL_BINDINGS,
     installOperationalBindings,
     loadOperationalBindings
 } from '@/shell/operational-bindings';
+import {connectDeviceEntitySync} from '@/stores/deviceEntitySync';
+import {useEntityStore} from '@/stores/entities';
+import {connectInspectorBoards} from '@/stores/inspectorBoards';
 import {initLaunchSync} from '@/tools/launchSync';
 import {initPwaInstall} from '@/tools/pwaInstall';
 import {initReportAnomalyToasts} from '@/tools/reportAnomalyToast';
 import {initSwUpdate} from '@/tools/swUpdate';
 import {initSystemAlertBanners} from '@/tools/systemAlertBanners';
+import {connectTelemetryRpc} from '@/tools/telemetryRpc';
+import {connectWebsocketStores, sendRPC} from '@/tools/websocket';
+import * as websocketStores from '@/tools/websocketStores';
+
 import router from './router';
 
 setLoginRedirectHandler(async () => {
@@ -29,6 +49,28 @@ setLoginRedirectHandler(async () => {
 });
 
 installCorruptTokenTrap();
+
+// Icon sheets the first paint does not need: duotone second layers and the
+// Material Design icons users can pick. Script-inserted, so they never block.
+for (const href of [
+    '/fontawesome/css/fa-duotone.css',
+    '/mdi/css/materialdesignicons.min.css'
+]) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.append(link);
+}
+// Every link that would otherwise be an import loop is wired here, in one place.
+connectWebsocketStores(websocketStores);
+connectTelemetryRpc(sendRPC);
+connectDeviceEntitySync(() => useEntityStore());
+connectInspectorBoards({
+    device: DeviceBoard,
+    entity: EntityBoard,
+    group: GroupBoard,
+    bleDevice: BleDeviceBoard
+});
 
 function mountBootError(err: unknown): void {
     console.error('[Boot] startup failed:', err);
@@ -53,6 +95,7 @@ async function init() {
             ? loadOperationalBindings()
             : Promise.resolve(EMPTY_OPERATIONAL_BINDINGS)
     ]);
+    if (IS_CLIENT_BUILD) applyBootBrand(customization);
     const pinia = createPinia();
 
     const app = createApp(App);
@@ -116,6 +159,8 @@ async function init() {
 }
 
 if (!window.__FM_RUNTIME_CONFIG__?.devMode) {
+    // A token left from a dev build is never used here; do not keep it.
+    purgeDevModeStorage();
     purgeCorruptOidcStorage();
     initZitadelAuth()
         .then((auth) => auth?.oidcAuth.startup())

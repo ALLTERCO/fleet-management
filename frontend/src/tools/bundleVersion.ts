@@ -41,9 +41,9 @@ export async function newBundleIsServed(): Promise<boolean> {
     const running = runningEntryModuleSrc();
     if (!running) return false;
     try {
-        // Unique query bypasses the SW precache (keyed on bare "/") to read live.
+        // Read this bundle's HTML so another UI cannot trigger a false update.
         const res = await fetch(
-            `${window.location.origin}/?_swcheck=${Date.now()}`,
+            `${window.location.origin}${import.meta.env.BASE_URL}?_swcheck=${Date.now()}`,
             {cache: 'no-store'}
         );
         if (!res.ok) return false;

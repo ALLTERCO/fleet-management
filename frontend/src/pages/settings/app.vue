@@ -31,12 +31,14 @@
 <script setup lang="ts">
 import {type ComputedRef, computed, inject} from 'vue';
 import {RouterLink} from 'vue-router';
+
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import AppSettings from '@/components/pages/settings/AppSettings.vue';
 import Developer from '@/components/pages/settings/Developer.vue';
 import OrganizationSettings from '@/components/pages/settings/OrganizationSettings.vue';
 import {useRpcPermissions} from '@/helpers/rpcPermissions';
 import {useAuthStore} from '@/stores/auth';
+
 import type {RouteTab} from '@/types/page-template';
 
 // Displayed app version. Decoupled from package.json so a frontend cut

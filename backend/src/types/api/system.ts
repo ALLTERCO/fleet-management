@@ -1,8 +1,9 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {EFFECTIVE_SHAPE_SCHEMA, type EffectiveShape} from './authz';
 import {AUTHZ_SYSTEM_PERSONA_KEYS, type FleetRole} from './authzCatalog';
 import {type OrganizationProfile, PROFILE_SCHEMA} from './organization';
+
+import type {JsonSchema} from './_schema';
 
 export interface EntityCapabilityDescribe {
     shellyComponent: string | null;
@@ -192,10 +193,212 @@ const SYSTEM_DESCRIBE_RESPONSE_SCHEMA: JsonSchema = {
     }
 };
 
+export interface BrowserResourcePage {
+    page: string;
+    visibility: 'visible' | 'hidden';
+    observedMs: number;
+    resources: number;
+    transferBytes: number;
+    zeroTransferResources: number;
+    longTasks: number;
+    longTaskMs: number;
+    slowEvents: number;
+    slowEventMaxMs: number;
+    // Route change (the first one: tab opened) to the next paint. Optional, so
+    // a tab still running an older build keeps reporting.
+    navigations?: number;
+    navigationMaxMs?: number;
+    // 75th percentile of the tab's recent loads of this page.
+    navigationP75Ms?: number;
+}
+
+export interface BrowserResourceReport {
+    ui: string;
+    enabled: boolean;
+    startedAt: number | null;
+    sampledAt: number;
+    availability: Record<
+        'resource' | 'longtask' | 'event',
+        'off' | 'active' | 'unsupported' | 'failed'
+    >;
+    memory: {
+        status: 'unsupported' | 'idle' | 'pending' | 'measured' | 'failed';
+        bytes?: number;
+        measuredAt?: number;
+    };
+    pages: BrowserResourcePage[];
+}
+
+export interface SystemBrowserResourcesResponse {
+    enabled: boolean;
+    collectedAt: number;
+    total: number;
+    truncated: boolean;
+    reports: Array<{
+        connectionId: string;
+        receivedAt: number;
+        snapshot: BrowserResourceReport;
+    }>;
+}
+
+const BROWSER_RESOURCE_NUMBER: JsonSchema = {
+    type: 'number',
+    minimum: 0,
+    maximum: Number.MAX_SAFE_INTEGER
+};
+const BROWSER_RESOURCE_COUNT: JsonSchema = {
+    ...BROWSER_RESOURCE_NUMBER,
+    type: 'integer'
+};
+const BROWSER_RESOURCE_AVAILABILITY: JsonSchema = {
+    type: 'string',
+    enum: ['off', 'active', 'unsupported', 'failed']
+};
+export const BROWSER_RESOURCE_REPORT_SCHEMA: JsonSchema = {
+    type: 'object',
+    additionalProperties: false,
+    required: [
+        'ui',
+        'enabled',
+        'startedAt',
+        'sampledAt',
+        'availability',
+        'memory',
+        'pages'
+    ],
+    properties: {
+        ui: {
+            type: 'string',
+            maxLength: 73,
+            pattern: '^(fleet|unknown|template:[a-z0-9][a-z0-9-]{0,63})$'
+        },
+        enabled: {type: 'boolean'},
+        startedAt: {...BROWSER_RESOURCE_NUMBER, type: ['number', 'null']},
+        sampledAt: BROWSER_RESOURCE_NUMBER,
+        availability: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['resource', 'longtask', 'event'],
+            properties: {
+                resource: BROWSER_RESOURCE_AVAILABILITY,
+                longtask: BROWSER_RESOURCE_AVAILABILITY,
+                event: BROWSER_RESOURCE_AVAILABILITY
+            }
+        },
+        memory: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['status'],
+            properties: {
+                status: {
+                    type: 'string',
+                    enum: [
+                        'unsupported',
+                        'idle',
+                        'pending',
+                        'measured',
+                        'failed'
+                    ]
+                },
+                bytes: BROWSER_RESOURCE_NUMBER,
+                measuredAt: BROWSER_RESOURCE_NUMBER
+            }
+        },
+        pages: {
+            type: 'array',
+            maxItems: 30,
+            items: {
+                type: 'object',
+                additionalProperties: false,
+                required: [
+                    'page',
+                    'visibility',
+                    'observedMs',
+                    'resources',
+                    'transferBytes',
+                    'zeroTransferResources',
+                    'longTasks',
+                    'longTaskMs',
+                    'slowEvents',
+                    'slowEventMaxMs'
+                ],
+                properties: {
+                    page: {
+                        type: 'string',
+                        enum: [
+                            'overview',
+                            'devices',
+                            'organize',
+                            'dash',
+                            'settings',
+                            'alerts',
+                            'energy',
+                            'reports',
+                            'operations',
+                            'map',
+                            'billing',
+                            'parking',
+                            'bookings',
+                            'login',
+                            'other'
+                        ]
+                    },
+                    visibility: {type: 'string', enum: ['visible', 'hidden']},
+                    observedMs: BROWSER_RESOURCE_NUMBER,
+                    resources: BROWSER_RESOURCE_COUNT,
+                    transferBytes: BROWSER_RESOURCE_NUMBER,
+                    zeroTransferResources: BROWSER_RESOURCE_COUNT,
+                    longTasks: BROWSER_RESOURCE_COUNT,
+                    longTaskMs: BROWSER_RESOURCE_NUMBER,
+                    slowEvents: BROWSER_RESOURCE_COUNT,
+                    slowEventMaxMs: BROWSER_RESOURCE_NUMBER,
+                    navigations: BROWSER_RESOURCE_COUNT,
+                    navigationMaxMs: BROWSER_RESOURCE_NUMBER,
+                    navigationP75Ms: BROWSER_RESOURCE_NUMBER
+                }
+            }
+        }
+    }
+};
+export const SYSTEM_GET_BROWSER_RESOURCES_PARAMS_SCHEMA: JsonSchema = {
+    type: 'object',
+    additionalProperties: false,
+    properties: {limit: {type: 'integer', minimum: 1, maximum: 100}}
+};
+const SYSTEM_BROWSER_RESOURCES_RESPONSE_SCHEMA: JsonSchema = {
+    type: 'object',
+    additionalProperties: false,
+    required: ['enabled', 'collectedAt', 'total', 'truncated', 'reports'],
+    properties: {
+        enabled: {type: 'boolean'},
+        collectedAt: BROWSER_RESOURCE_NUMBER,
+        total: BROWSER_RESOURCE_COUNT,
+        truncated: {type: 'boolean'},
+        reports: {
+            type: 'array',
+            maxItems: 100,
+            items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['connectionId', 'receivedAt', 'snapshot'],
+                properties: {
+                    connectionId: {type: 'string'},
+                    receivedAt: BROWSER_RESOURCE_NUMBER,
+                    snapshot: BROWSER_RESOURCE_REPORT_SCHEMA
+                }
+            }
+        }
+    }
+};
+
 export const SYSTEM_SUBMIT_TELEMETRY_PARAMS_SCHEMA: JsonSchema = {
     type: 'object',
     additionalProperties: false,
     properties: {
+        browserResources: {
+            ...BROWSER_RESOURCE_REPORT_SCHEMA,
+            type: ['object', 'null']
+        },
         counts: {type: 'object', additionalProperties: {type: 'number'}},
         clicks: {type: 'integer', minimum: 1},
         // Frontend WS-patch telemetry (B1-B3) for the perf-bottleneck
@@ -349,6 +552,22 @@ export const SYSTEM_STREAMS_RESPONSE_SCHEMA: JsonSchema = {
     }
 };
 
+export interface SystemHealthGetHistoryParams {
+    range?: '15m' | '1h' | '24h';
+    points?: number;
+}
+
+// 15m and 1h read the 5 s ring, 24h the 1 min ring; points caps the series by
+// merging neighbours into their peak. Without params: the whole 5 s ring.
+export const SYSTEM_HEALTH_GET_HISTORY_PARAMS_SCHEMA: JsonSchema = {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+        range: {type: 'string', enum: ['15m', '1h', '24h']},
+        points: {type: 'integer', minimum: 10, maximum: 1440}
+    }
+};
+
 export const SYSTEM_HISTORY_RESPONSE_SCHEMA: JsonSchema = {
     type: 'object',
     additionalProperties: false,
@@ -362,7 +581,7 @@ export const SYSTEM_HISTORY_RESPONSE_SCHEMA: JsonSchema = {
                 required: ['ts', 'metrics'],
                 properties: {
                     ts: {type: 'integer'},
-                    // The same snapshot GetDebugReport spreads in.
+                    // Only the series the Monitoring charts read; Health.GetFull has the full report.
                     metrics: {type: 'object', additionalProperties: true}
                 }
             }
@@ -1014,7 +1233,16 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         params: SYSTEM_SUBMIT_TELEMETRY_PARAMS_SCHEMA,
         response: NULL_RESPONSE,
         permission: {note: 'authenticated'},
-        description: 'Submit frontend interaction counters for observability.'
+        description:
+            'Submit frontend counters and an optional latest browser resource snapshot. Browser snapshots require a live authenticated WebSocket; null clears the report.'
+    })
+    .registerMethod('GetBrowserResources', {
+        safety: {operation: 'read'},
+        params: SYSTEM_GET_BROWSER_RESOURCES_PARAMS_SCHEMA,
+        response: SYSTEM_BROWSER_RESOURCES_RESPONSE_SCHEMA,
+        permission: {note: 'tenant-admin'},
+        description:
+            'Read latest browser resource reports for live connections in the caller organization on this process. Reports are diagnostic claims, not authorization or fleet-wide history.'
     })
     .registerMethod('Subscribe', {
         safety: {operation: 'read'},
@@ -1066,35 +1294,35 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: EMPTY_PARAMS,
         response: SYSTEM_HEALTH_FULL_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description: 'Return rich instance health and authz runtime status.'
     })
     .registerMethod('Health.GetDebugReport', {
         safety: {operation: 'read'},
         params: EMPTY_PARAMS,
         response: SYSTEM_DEBUG_REPORT_RESPONSE_SCHEMA,
-        permission: {note: 'authenticated'},
+        permission: {note: 'operator-only'},
         description: 'Return the current in-memory debug report.'
     })
     .registerMethod('Health.GetStreams', {
         safety: {operation: 'read'},
         params: EMPTY_PARAMS,
         response: SYSTEM_STREAMS_RESPONSE_SCHEMA,
-        permission: {note: 'authenticated'},
+        permission: {note: 'operator-only'},
         description: 'Return Redis stream and ingest overflow health.'
     })
     .registerMethod('Health.GetHistory', {
         safety: {operation: 'read'},
-        params: EMPTY_PARAMS,
+        params: SYSTEM_HEALTH_GET_HISTORY_PARAMS_SCHEMA,
         response: SYSTEM_HISTORY_RESPONSE_SCHEMA,
-        permission: {note: 'authenticated'},
+        permission: {note: 'operator-only'},
         description: 'Return recent in-memory runtime metric history.'
     })
     .registerMethod('GetTopology', {
         safety: {operation: 'read'},
         params: EMPTY_PARAMS,
         response: SYSTEM_TOPOLOGY_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description:
             'Return the auto-derived module topology for the monitoring diagram.'
     })
@@ -1102,7 +1330,7 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: SYSTEM_GET_SLOW_RPCS_PARAMS_SCHEMA,
         response: SYSTEM_SLOW_RPCS_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description:
             'Return slow RPC calls (above P95 + 100ms) in the requested time window.'
     })
@@ -1110,7 +1338,7 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: SYSTEM_GET_SLOW_BUILDS_PARAMS_SCHEMA,
         response: SYSTEM_SLOW_BUILDS_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description:
             'Return slow device builds (probe + compose) with their per-stage breakdown in the requested window.'
     })
@@ -1118,7 +1346,7 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: SYSTEM_GET_SLOW_DEVICE_COMMANDS_PARAMS_SCHEMA,
         response: SYSTEM_SLOW_DEVICE_COMMANDS_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description:
             'Return slow device commands (FM→device RPCs) with method and round-trip ms in the requested window.'
     })
@@ -1126,7 +1354,7 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: SYSTEM_GET_SLOW_CLIENTS_PARAMS_SCHEMA,
         response: SYSTEM_SLOW_CLIENTS_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description:
             'Return browser WS clients that hit send backpressure (paused or dropped) in the requested window.'
     })
@@ -1134,7 +1362,7 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: SYSTEM_GET_MODULE_HISTORY_PARAMS_SCHEMA,
         response: SYSTEM_MODULE_HISTORY_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description:
             'Return per-module stats samples within the requested time window.'
     })
@@ -1142,14 +1370,14 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: EMPTY_PARAMS,
         response: SYSTEM_LIST_CONNECTIONS_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description: 'Return active WebSocket connection summaries.'
     })
     .registerMethod('GetConnectionInspector', {
         safety: {operation: 'read'},
         params: SYSTEM_GET_CONNECTION_INSPECTOR_PARAMS_SCHEMA,
         response: SYSTEM_CONNECTION_INSPECTOR_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description:
             'Return recent events and metadata for a single WebSocket connection.'
     })
@@ -1157,7 +1385,7 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: SYSTEM_GET_TOPOLOGY_DIFF_PARAMS_SCHEMA,
         response: SYSTEM_TOPOLOGY_DIFF_RESPONSE_SCHEMA,
-        permission: {note: 'admin-only'},
+        permission: {note: 'operator-only'},
         description:
             'Return notable edge throughput + node status changes over the requested window.'
     })
@@ -1165,7 +1393,7 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: EMPTY_PARAMS,
         response: SYSTEM_DB_WRITES_RESPONSE_SCHEMA,
-        permission: {note: 'authenticated'},
+        permission: {note: 'operator-only'},
         description: 'Return whether diagnostic DB writes are disabled.'
     })
     .registerMethod('DbWrites.Set', {
@@ -1198,7 +1426,7 @@ export const SYSTEM_DESCRIBE: DescribeOutput = new DescribeBuilder('system', {
         safety: {operation: 'read'},
         params: EMPTY_PARAMS,
         response: SYSTEM_LOG_LEVELS_RESPONSE_SCHEMA,
-        permission: {note: 'authenticated'},
+        permission: {note: 'operator-only'},
         description: 'Return runtime log levels for known categories.'
     })
     .registerMethod('Log.SetLevel', {

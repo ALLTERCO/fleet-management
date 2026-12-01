@@ -1,7 +1,6 @@
 /** Public API types for the `organization.*` namespace. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {METADATA_SCHEMA} from './_shared';
 import {ALERT_SEVERITIES, type AlertSeverity} from './alert';
 import {GROUP_MEMBER_SUBJECT_TYPES, GROUP_TYPES} from './group';
@@ -12,10 +11,13 @@ import {
 } from './location';
 import {TAG_SUBJECT_TYPES} from './tag';
 
+import type {JsonSchema} from './_schema';
+
 export interface OrganizationProfile {
     id: string;
     name: string | null;
     displayName: string | null;
+    countryCode: string | null;
     /** Resolved by Fleet to UTC when the stored organization value is unset. */
     timezoneDefault: string;
     /** Resolved by Fleet to en-US when the stored organization value is unset. */
@@ -29,12 +31,244 @@ export interface OrganizationProfile {
     metadata: Record<string, unknown>;
 }
 
+export type OrganizationProfilePatch = Partial<
+    Pick<
+        OrganizationProfile,
+        | 'displayName'
+        | 'countryCode'
+        | 'currencyDefault'
+        | 'unitSystemDefault'
+        | 'brandInitials'
+        | 'brandColor'
+        | 'metadata'
+    >
+> & {timezoneDefault?: string | null; localeDefault?: string | null};
+
 export interface OrganizationDefaults {
     /** Resolved by Fleet to UTC when the stored organization value is unset. */
     timezoneDefault: string;
     /** Resolved by Fleet to en-US when the stored organization value is unset. */
     localeDefault: string;
 }
+
+export interface OrganizationExportJob {
+    id: string;
+    state: 'queued' | 'preparing' | 'ready' | 'failed' | 'expired' | 'revoked';
+    requestedAt: string;
+    expiresAt: string | null;
+    failureCode: string | null;
+}
+
+export const ORGANIZATION_REQUEST_EXPORT_PARAMS: JsonSchema = {
+    type: 'object',
+    required: ['idempotencyKey'],
+    additionalProperties: false,
+    properties: {
+        idempotencyKey: {
+            type: 'string',
+            minLength: 8,
+            maxLength: 128,
+            pattern: '^[A-Za-z0-9_-]+$',
+            examples: ['export-request-example']
+        }
+    }
+};
+export const ORGANIZATION_GET_EXPORT_PARAMS: JsonSchema = {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+        exportId: {
+            type: 'string',
+            format: 'uuid',
+            pattern:
+                '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+            examples: ['11111111-1111-4111-8111-111111111111']
+        }
+    }
+};
+const EXPORT_JOB_SCHEMA: JsonSchema = {
+    type: 'object',
+    required: ['id', 'state', 'requestedAt', 'expiresAt', 'failureCode'],
+    additionalProperties: false,
+    properties: {
+        id: {type: 'string', format: 'uuid'},
+        state: {
+            type: 'string',
+            enum: [
+                'queued',
+                'preparing',
+                'ready',
+                'failed',
+                'expired',
+                'revoked'
+            ]
+        },
+        requestedAt: {type: 'string', format: 'date-time'},
+        expiresAt: {type: ['string', 'null'], format: 'date-time'},
+        failureCode: {type: ['string', 'null']}
+    }
+};
+
+export interface OrganizationDeletionRequest {
+    id: string;
+    organizationId: string;
+    kind: 'organization_deletion';
+    scopeVersion: 1 | 2;
+    state:
+        | 'pending'
+        | 'cancelled'
+        | 'deleting'
+        | 'awaiting_handlers'
+        | 'active_data_deleted';
+    stage?: 'pending_sql' | 'sql_core_deleted' | 'active_data_deleted';
+    backupDisposition?: 'pending_policy';
+    failureCode?: string | null;
+    waitingFor?:
+        | 'journal'
+        | 'writers'
+        | 'archives'
+        | 'provider'
+        | 'redis'
+        | null;
+    requestedBy: string;
+    requestedAt: string;
+    cancelledBy: string | null;
+    cancelledAt: string | null;
+}
+
+export const ORGANIZATION_DELETION_OWNER_PARAMS: JsonSchema = {
+    type: 'object',
+    properties: {userId: {type: 'string', minLength: 1, maxLength: 120}},
+    required: ['userId'],
+    additionalProperties: false
+};
+
+export interface OrganizationRequestDeletionParams {
+    idempotencyKey: string;
+    confirmation: 'DELETE_ORGANIZATION_IRREVERSIBLY';
+    organizationName: string;
+    scopeVersion: 2;
+}
+
+export interface OrganizationListDeletionRequestsParams {
+    limit?: number;
+    cursor?: string;
+}
+
+export interface OrganizationDeletionRequestList {
+    requests: OrganizationDeletionRequest[];
+    nextCursor: string | null;
+}
+
+const DELETION_REQUEST_ID_SCHEMA: JsonSchema = {
+    type: 'string',
+    format: 'uuid',
+    examples: ['11111111-1111-4111-8111-111111111111'],
+    pattern:
+        '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+};
+
+export const ORGANIZATION_REQUEST_DELETION_PARAMS: JsonSchema = {
+    type: 'object',
+    required: [
+        'idempotencyKey',
+        'confirmation',
+        'scopeVersion',
+        'organizationName'
+    ],
+    additionalProperties: false,
+    properties: {
+        idempotencyKey: {
+            type: 'string',
+            minLength: 8,
+            maxLength: 128,
+            pattern: '^[A-Za-z0-9_-]+$',
+            examples: ['deletion-request-example']
+        },
+        confirmation: {
+            type: 'string',
+            enum: ['DELETE_ORGANIZATION_IRREVERSIBLY']
+        },
+        organizationName: {type: 'string', minLength: 1, maxLength: 300},
+        scopeVersion: {type: 'integer', enum: [2]}
+    }
+};
+
+export const ORGANIZATION_LIST_DELETION_REQUESTS_PARAMS: JsonSchema = {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+        limit: {type: 'integer', minimum: 1, maximum: 100},
+        cursor: DELETION_REQUEST_ID_SCHEMA
+    }
+};
+
+export const ORGANIZATION_CANCEL_DELETION_REQUEST_PARAMS: JsonSchema = {
+    type: 'object',
+    required: ['requestId'],
+    additionalProperties: false,
+    properties: {requestId: DELETION_REQUEST_ID_SCHEMA}
+};
+
+const DELETION_REQUEST_SCHEMA: JsonSchema = {
+    type: 'object',
+    additionalProperties: false,
+    required: [
+        'id',
+        'organizationId',
+        'kind',
+        'scopeVersion',
+        'state',
+        'requestedBy',
+        'requestedAt',
+        'cancelledBy',
+        'cancelledAt'
+    ],
+    properties: {
+        id: DELETION_REQUEST_ID_SCHEMA,
+        organizationId: {type: 'string'},
+        kind: {type: 'string', enum: ['organization_deletion']},
+        scopeVersion: {type: 'integer', enum: [1, 2]},
+        state: {
+            type: 'string',
+            enum: [
+                'pending',
+                'cancelled',
+                'deleting',
+                'awaiting_handlers',
+                'active_data_deleted'
+            ]
+        },
+        stage: {
+            type: 'string',
+            enum: ['pending_sql', 'sql_core_deleted', 'active_data_deleted']
+        },
+        backupDisposition: {type: 'string', enum: ['pending_policy']},
+        failureCode: {type: ['string', 'null']},
+        waitingFor: {
+            type: ['string', 'null'],
+            enum: ['journal', 'writers', 'archives', 'provider', 'redis', null]
+        },
+        requestedBy: {type: 'string'},
+        requestedAt: {type: 'string', format: 'date-time'},
+        cancelledBy: {type: ['string', 'null']},
+        cancelledAt: {type: ['string', 'null'], format: 'date-time'}
+    }
+};
+
+const DELETION_REQUEST_LIST_SCHEMA: JsonSchema = {
+    type: 'object',
+    required: ['requests', 'nextCursor'],
+    additionalProperties: false,
+    properties: {
+        requests: {
+            type: 'array',
+            maxItems: 100,
+            items: DELETION_REQUEST_SCHEMA
+        },
+        nextCursor: {...DELETION_REQUEST_ID_SCHEMA, type: ['string', 'null']}
+    }
+};
 
 export interface LocationKindDescriptor {
     key: LocationKind;
@@ -82,6 +316,12 @@ export interface OrganizationScopeModel {
     };
 }
 
+const COUNTRY_SCHEMA: JsonSchema = {
+    type: ['string', 'null'],
+    pattern: '^[A-Z]{2}$',
+    examples: ['BG']
+};
+
 // ISO 4217 currency code (three upper-case letters) or null.
 const CURRENCY_SCHEMA: JsonSchema = {
     type: ['string', 'null'],
@@ -110,6 +350,7 @@ export const PROFILE_SCHEMA: JsonSchema = {
         'id',
         'name',
         'displayName',
+        'countryCode',
         'timezoneDefault',
         'localeDefault',
         'currencyDefault',
@@ -122,6 +363,7 @@ export const PROFILE_SCHEMA: JsonSchema = {
         id: {type: 'string'},
         name: {type: ['string', 'null']},
         displayName: {type: ['string', 'null']},
+        countryCode: COUNTRY_SCHEMA,
         timezoneDefault: {type: 'string', minLength: 1},
         localeDefault: {type: 'string', minLength: 1},
         currencyDefault: CURRENCY_SCHEMA,
@@ -285,6 +527,7 @@ export const ORGANIZATION_SET_PROFILE_PARAMS: JsonSchema = {
             additionalProperties: false,
             properties: {
                 displayName: DISPLAY_NAME_SCHEMA,
+                countryCode: COUNTRY_SCHEMA,
                 timezoneDefault: TIMEZONE_SCHEMA,
                 localeDefault: LOCALE_SCHEMA,
                 currencyDefault: CURRENCY_SCHEMA,
@@ -318,6 +561,111 @@ export const ORGANIZATION_DESCRIBE: DescribeOutput = new DescribeBuilder(
         permission: {component: 'organizations', operation: 'update'},
         description:
             'Partial-update the caller organization profile. Null field = clear.'
+    })
+    .registerMethod('RequestExport', {
+        params: ORGANIZATION_REQUEST_EXPORT_PARAMS,
+        response: EXPORT_JOB_SCHEMA,
+        permission: {
+            component: 'organizations',
+            operation: 'update',
+            note: 'current human tenant settings manager'
+        },
+        description:
+            'Prepare an organization ZIP in the background. Only the requester can download it; prepared copies expire after seven days.'
+    })
+    .registerMethod('GetExport', {
+        safety: {operation: 'read'},
+        params: ORGANIZATION_GET_EXPORT_PARAMS,
+        response: {
+            type: 'object',
+            required: ['job'],
+            additionalProperties: false,
+            properties: {job: {anyOf: [EXPORT_JOB_SCHEMA, {type: 'null'}]}}
+        },
+        permission: {
+            component: 'organizations',
+            operation: 'update',
+            note: 'current original requester only'
+        },
+        description:
+            'Read the requested export or the latest export owned by the current caller.'
+    })
+    .registerMethod('GetDeletionEligibility', {
+        safety: {operation: 'read'},
+        params: ORGANIZATION_GET_PROFILE_PARAMS,
+        response: {
+            type: 'object',
+            required: ['eligible', 'reason', 'ownerUserId'],
+            additionalProperties: false,
+            properties: {
+                eligible: {type: 'boolean'},
+                reason: {type: 'string'},
+                ownerUserId: {type: ['string', 'null']}
+            }
+        },
+        permission: {component: 'organizations', operation: 'update'},
+        description:
+            'Read designated owner eligibility and closure readiness without requesting deletion.'
+    })
+    .registerMethod('AssignDeletionOwner', {
+        params: ORGANIZATION_DELETION_OWNER_PARAMS,
+        response: {
+            type: 'object',
+            required: ['ownerUserId'],
+            additionalProperties: false,
+            properties: {ownerUserId: {type: 'string'}}
+        },
+        permission: {
+            note: 'freshly verified platform administrator; initial explicit assignment only'
+        },
+        description:
+            'Explicitly assign the initial organization owner to a current human member.'
+    })
+    .registerMethod('TransferDeletionOwner', {
+        params: ORGANIZATION_DELETION_OWNER_PARAMS,
+        response: {
+            type: 'object',
+            required: ['ownerUserId'],
+            additionalProperties: false,
+            properties: {ownerUserId: {type: 'string'}}
+        },
+        permission: {note: 'current designated human owner'},
+        description:
+            'Transfer organization ownership to another current human member.'
+    })
+    .registerMethod('RequestDeletion', {
+        params: ORGANIZATION_REQUEST_DELETION_PARAMS,
+        response: DELETION_REQUEST_SCHEMA,
+        permission: {
+            component: 'organizations',
+            operation: 'update',
+            note: 'designated human owner with current tenant-wide settings grant; activation gated; no PAT/service/system callers'
+        },
+        description:
+            'Confirm irreversible automatic deletion using the exact current organization name. Requires a designated owner with current tenant-wide authority. Admission fails closed until all activation integrations are verified. SQL-stage acknowledgment is not full erasure.'
+    })
+    .registerMethod('ListDeletionRequests', {
+        safety: {operation: 'read'},
+        params: ORGANIZATION_LIST_DELETION_REQUESTS_PARAMS,
+        response: DELETION_REQUEST_LIST_SCHEMA,
+        permission: {
+            component: 'organizations',
+            operation: 'update',
+            note: 'designated human owner with current tenant-wide settings grant; no PAT/service/system callers'
+        },
+        description:
+            'List automatic operations and legacy manual requests in the caller organization, newest first. SQL-stage completion is not full erasure. Cursor is the last returned ID; default limit 20, maximum 100.'
+    })
+    .registerMethod('CancelDeletionRequest', {
+        params: ORGANIZATION_CANCEL_DELETION_REQUEST_PARAMS,
+        response: DELETION_REQUEST_SCHEMA,
+        permission: {
+            component: 'organizations',
+            operation: 'update',
+            note: 'designated human owner with current tenant-wide settings grant; legacy manual requests only'
+        },
+        description:
+            'Cancel legacy manual pending intent only. Automatic irreversible deletion cannot be cancelled.'
     })
     .registerMethod('GetDefaults', {
         safety: {operation: 'read'},

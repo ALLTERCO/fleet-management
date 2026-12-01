@@ -58,7 +58,16 @@ _seed_validate_environment() {
     # bm-demo is a Business Manager demo platform: its whole reason to exist is
     # the seeded fixture, and the launcher asks for it on purpose.
     case "${FM_ENVIRONMENT_ID:-${ENV_NAME:-}}" in
-        dev|local|office-test|cloud-test|public|bm-demo) return 0 ;;
+        dev|local|office-test|cloud-test|bm-demo) return 0 ;;
+        public)
+            # A community install holds real data: demo objects need a stated yes.
+            if [ "${FM_SEED_CONFIRM_DEMO:-false}" = "true" ]; then
+                echo "[WARN]  Seeding demo data into a public install (--demo-data)." >&2
+                return 0
+            fi
+            error "Demo seed on a public install needs --demo-data."
+            return 1
+            ;;
         *)
             error "Demo seed is not allowed in ${FM_ENVIRONMENT_ID:-${ENV_NAME:-unknown}}."
             return 1
@@ -79,6 +88,8 @@ _seed_generic_demo_enabled() {
 
 seed_load_token_zitadel() {
     export FM_SEED_AUTH_MODE=zitadel
+    # Fleet's runtime account holds no Fleet assignment; CI passes a tenant admin token.
+    [ -n "${FM_SEED_TOKEN:-}" ] && return 0
     local zitadel_env="$DEPLOY_DIR/state/zitadel.env"
     if [ ! -f "$zitadel_env" ]; then
         error "deploy/state/zitadel.env not found — run 'up' first."
@@ -115,11 +126,12 @@ _seed_post_json() {
     local retry_delay="${FM_SEED_RPC_RETRY_DELAY_SECONDS:-1}"
     local -a headers=(-H 'Content-Type: application/json')
     if [ -n "$authorization" ]; then
-        headers+=(-H "Authorization: $authorization")
+        headers+=(-H @-)
     fi
     while true; do
-        if response=$(curl -sk --connect-timeout 5 --max-time 60 \
-            -X POST "$url" "${headers[@]}" -d "$body"); then
+        # Token on stdin, body (it may hold a password) on fd 3: neither in argv.
+        if response=$(printf 'Authorization: %s\n' "$authorization" | curl -sk --connect-timeout 5 --max-time 60 \
+            -X POST "$url" "${headers[@]}" --data-binary @/dev/fd/3 3< <(printf '%s' "$body")); then
             printf '%s' "$response"
             return 0
         else

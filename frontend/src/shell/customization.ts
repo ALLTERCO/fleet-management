@@ -1,5 +1,7 @@
-import type {App, InjectionKey, Ref} from 'vue';
 import {inject, ref} from 'vue';
+
+import {appConfigurationPath} from '@/helpers/appPath';
+
 import {
     DEFAULT_CUSTOMIZATION,
     mergeProjectOverrides,
@@ -9,6 +11,8 @@ import {
 } from './customizationSchema';
 import {validateTemplateCustomization} from './template-customization-gate';
 import {resolvePresentationCustomization} from './template-host/core/customization-presentation';
+
+import type {App, InjectionKey, Ref} from 'vue';
 
 // Templates following @template-contract read `customization.value.X`,
 // so this key must hold a Ref, not a plain object. Without the Ref wrap
@@ -44,10 +48,29 @@ export function applyThemeTokens(
     }
 }
 
+// Business Manager builds paint their brand on the shared loading screen as
+// soon as customization.json is read. Values are already validated: hex colors
+// and an http(s) or root-relative logo URL.
+export function applyBootBrand(
+    customization: Readonly<ProjectOverrides>
+): void {
+    const root = document.documentElement.style;
+    const {background, text, primary} = customization.theme ?? {};
+    if (background) root.setProperty('--boot-bg', background);
+    if (text) root.setProperty('--boot-fg', text);
+    if (primary) root.setProperty('--boot-accent', primary);
+    if (customization.logoUrl) {
+        root.setProperty(
+            '--boot-logo',
+            `url(${JSON.stringify(customization.logoUrl)})`
+        );
+    }
+}
+
 async function fetchCustomization(): Promise<unknown> {
     let response: Response;
     try {
-        response = await fetch('/customization.json', {
+        response = await fetch(appConfigurationPath('customization.json'), {
             cache: 'no-store',
             headers: {Accept: 'application/json'}
         });

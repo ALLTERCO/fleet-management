@@ -1,14 +1,16 @@
 // React binding of the shared physical-command state machine.
 
 import {useCallback, useRef} from 'react';
+
 import {
     createCommand,
     type FleetCommandOptions,
     type FleetCommandToken
 } from '../../core/command';
-import type {FleetCommandState} from '../../core/types';
 import {useFleetStore} from './useFleetStore';
 import {useRetained} from './useRetained';
+
+import type {FleetCommandState} from '../../core/types';
 
 export type UseFleetCommandResult<T> = FleetCommandState<T> & {
     run(next: T): Promise<FleetCommandToken>;

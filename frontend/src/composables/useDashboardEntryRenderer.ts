@@ -10,36 +10,63 @@
  * the live dashboard.
  */
 
-import type {Component} from 'vue';
+import {type Component, defineAsyncComponent} from 'vue';
+
 import CardValue_Action from '@/components/cards/CardValue_Action.vue';
-import CardValue_ActivityHeatmap from '@/components/cards/CardValue_ActivityHeatmap.vue';
-import CardValue_CrossSiteBarChart from '@/components/cards/CardValue_CrossSiteBarChart.vue';
-import CardValue_DataTable from '@/components/cards/CardValue_DataTable.vue';
-import CardValue_EnergyFlowSankey from '@/components/cards/CardValue_EnergyFlowSankey.vue';
-import CardValue_FleetKPIStrip from '@/components/cards/CardValue_FleetKPIStrip.vue';
-import CardValue_Gauge from '@/components/cards/CardValue_Gauge.vue';
 import CardValue_Group from '@/components/cards/CardValue_Group.vue';
 import CardValue_Location from '@/components/cards/CardValue_Location.vue';
-import CardValue_MaintenanceList from '@/components/cards/CardValue_MaintenanceList.vue';
-import CardValue_SiteGrid from '@/components/cards/CardValue_SiteGrid.vue';
-import CardValue_StateTimeline from '@/components/cards/CardValue_StateTimeline.vue';
-import CardValue_StatsSummary from '@/components/cards/CardValue_StatsSummary.vue';
 import CardValue_Tag from '@/components/cards/CardValue_Tag.vue';
-import CardValue_TimeSeriesChart from '@/components/cards/CardValue_TimeSeriesChart.vue';
-import CardValue_TopConsumers from '@/components/cards/CardValue_TopConsumers.vue';
 import DeviceWidget from '@/components/widgets/DeviceWidget.vue';
 import EntityWidget from '@/components/widgets/EntityWidget.vue';
-import ClockWidget from '@/components/widgets/IntegratedWidgets/ClockWidget.vue';
 import {resolveEntityCard} from '@/composables/useEntityCardResolver';
-import type {SensorVariant} from '@/config/bthome-presentation';
 import {getBThomeVariant} from '@/config/bthome-presentation';
 import {
     allowedSizesForWidget,
     clampSizeForEntity,
     clampSizeForWidget
 } from '@/helpers/widgetCatalog';
+
+import type {SensorVariant} from '@/config/bthome-presentation';
 import type {action_t, entity_t} from '@/types';
 import type {DashboardEntry, UiWidgetId} from '@/types/dashboard-entry';
+
+// Widget types load only when a dashboard shows one.
+const CardValue_ActivityHeatmap = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_ActivityHeatmap.vue')
+);
+const CardValue_CrossSiteBarChart = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_CrossSiteBarChart.vue')
+);
+const CardValue_DataTable = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_DataTable.vue')
+);
+const CardValue_EnergyFlowSankey = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_EnergyFlowSankey.vue')
+);
+const CardValue_FleetKPIStrip = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_FleetKPIStrip.vue')
+);
+const CardValue_Gauge = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_Gauge.vue')
+);
+const CardValue_MaintenanceList = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_MaintenanceList.vue')
+);
+const CardValue_SiteGrid = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_SiteGrid.vue')
+);
+const CardValue_StateTimeline = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_StateTimeline.vue')
+);
+const CardValue_StatsSummary = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_StatsSummary.vue')
+);
+const CardValue_TopConsumers = defineAsyncComponent(
+    () => import('@/components/cards/CardValue_TopConsumers.vue')
+);
+const ClockWidget = defineAsyncComponent(
+    () => import('@/components/widgets/IntegratedWidgets/ClockWidget.vue')
+);
 
 /** Cached entity record matching pages/dash/[id].vue's `entityCache` shape. */
 export interface CachedEntity {
@@ -91,7 +118,9 @@ export type MissingReason =
 export type ResolvedEntry = RenderedCard | MissingCard;
 
 const UI_WIDGET_COMPONENTS: Record<UiWidgetId, Component | null> = {
-    chart_widget: CardValue_TimeSeriesChart,
+    chart_widget: defineAsyncComponent(
+        () => import('@/components/cards/CardValue_TimeSeriesChart.vue')
+    ),
     gauge_widget: CardValue_Gauge,
     stats_summary_widget: CardValue_StatsSummary,
     top_consumers_widget: CardValue_TopConsumers,

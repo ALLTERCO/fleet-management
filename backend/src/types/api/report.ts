@@ -5,7 +5,6 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {
     BILL_RECONCILIATION_SELECTOR_SCHEMA,
     type BillReconciliationSelector
@@ -18,6 +17,8 @@ import {
 import {DASHBOARD_SCOPE_SCHEMA, type DashboardScope} from './fleet';
 import {REPORT_SECTION_IDS, type ReportSectionId} from './reporttemplate';
 import {SENSOR_SOURCES, type SensorSource} from './sensor';
+
+import type {JsonSchema} from './_schema';
 import type {TariffBilledUnit} from './tariff';
 
 // Named relative ranges; resolved to {from,to} at run time (see reportPeriod).
@@ -708,7 +709,8 @@ export const REPORT_GENERATION_STATUS_SCHEMA: JsonSchema = {
         progress: {oneOf: [{type: 'null'}, REPORT_PROGRESS_SCHEMA]},
         expiresAt: {type: ['string', 'null'], format: 'date-time'},
         bytes: {type: ['integer', 'null']},
-        error: {type: ['string', 'null']}
+        error: {type: ['string', 'null']},
+        errorCode: {type: ['integer', 'null']}
     }
 };
 

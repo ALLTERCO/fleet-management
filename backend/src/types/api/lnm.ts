@@ -2,8 +2,9 @@
 // Create/Delete; ids in 200-299 range per Shelly docs.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const PERM_READ = {component: 'devices', operation: 'read' as const};
 const PERM_UPDATE = {component: 'devices', operation: 'update' as const};

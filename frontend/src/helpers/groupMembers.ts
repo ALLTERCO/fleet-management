@@ -1,6 +1,8 @@
 // Helpers for group.addmembers / removemembers payload construction.
-import type {GroupMemberRef} from '@api/group';
+
 import {subjectRefKey} from '@/helpers/subjectRefs';
+
+import type {GroupMemberRef} from '@api/group';
 
 export function subjectMembers(
     subjectType: GroupMemberRef['subjectType'],
@@ -11,14 +13,6 @@ export function subjectMembers(
 
 export function deviceMembers(shellyIDs: string[]): GroupMemberRef[] {
     return subjectMembers('device', shellyIDs);
-}
-
-export function entityMembers(entityIds: string[]): GroupMemberRef[] {
-    return subjectMembers('entity', entityIds);
-}
-
-export function locationMembers(locationIds: string[]): GroupMemberRef[] {
-    return subjectMembers('location', locationIds);
 }
 
 export function chunkBy<T>(items: T[], size: number): T[][] {

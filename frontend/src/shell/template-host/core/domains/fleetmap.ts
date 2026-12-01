@@ -4,13 +4,14 @@
 // one thing at a time and fetching all three to show one is wasted work on
 // every pan and zoom.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type FleetmapMethod = Extract<HostMethod, `fleetmap.${string}`>;
 

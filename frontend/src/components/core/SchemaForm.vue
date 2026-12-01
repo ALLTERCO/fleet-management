@@ -86,13 +86,15 @@
 </template>
 
 <script setup lang="ts">
-import type {JsonSchema} from '@api/_schema';
 import {computed} from 'vue';
+
 import Checkbox from '@/components/core/Checkbox.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
 import DurationField from '@/components/core/DurationField.vue';
 import Input from '@/components/core/Input.vue';
 import SecretField from '@/components/core/SecretField.vue';
+
+import type {JsonSchema} from '@api/_schema';
 
 const model = defineModel<Record<string, unknown>>({required: true});
 

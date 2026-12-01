@@ -6,7 +6,6 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {
     keysetListResponseSchema,
     LIST_CURSOR_SCHEMA,
@@ -14,6 +13,8 @@ import {
     listResponseSchema,
     SUCCESS_RESPONSE_SCHEMA
 } from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 export const CREDENTIAL_ROTATION_STATUSES = [
     'ok',

@@ -2,7 +2,9 @@
     "compilerOptions": {
         "incremental": true,
         "target": "ES2022",
-        "lib": ["ES2022", "ESNext.Decorators", "DOM"],
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "lib": ["ES2022", "DOM"],
         "module": "NodeNext",
         "rootDir": "src",
         "sourceMap": true,
@@ -18,8 +20,14 @@
         "noImplicitOverride": true,
         "skipLibCheck": true,
         "listEmittedFiles": true,
-        "typeRoots": ["./types"]
+        "typeRoots": ["./types"],
+        "paths": {
+            "@platform/*": ["./src/platform/*"],
+            "@modules/*": ["./src/modules/*"],
+            "@contracts/*": ["./src/types/api/*"],
+            "@test/*": ["./test/*"]
+        }
     },
     "include": ["src/**/*.ts"],
-    "exclude": ["node_modules"]
+    "exclude": ["node_modules", "src/**/test/**"]
 }

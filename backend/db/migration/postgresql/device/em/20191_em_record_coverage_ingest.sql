@@ -9,7 +9,7 @@
 -- write, and in batches by fn_em_coverage_bootstrap. v4 stays for rollback and
 -- clears the coverage it bypasses, so v5 rebuilds it.
 -- Design: report/local-ci/architecture-review-2026-10-07/em-ingest-cost-design.md.
--- Decision: docs/internal/decisions/em-record-ingest-incremental-coverage.md.
+-- Decision record: em-record-ingest-incremental-coverage (maintainers).
 --------------UP
 SET search_path TO device_em, public;
 

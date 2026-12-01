@@ -73,11 +73,13 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {useDeviceConfigPanel} from '@/composables/useDeviceConfigPanel';
 import {useDevicesStore} from '@/stores/devices';
+
+import CardToggle from '../cards/CardToggle.vue';
 import Button from './Button.vue';
 import ConfigPanelFooter from './ConfigPanelFooter.vue';
-import CardToggle from '../cards/CardToggle.vue';
 
 interface ZigbeeConfig {
     enable?: boolean;

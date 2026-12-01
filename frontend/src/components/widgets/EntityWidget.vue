@@ -413,11 +413,14 @@
 
 <script lang="ts" setup>
 import {computed, onMounted, onUnmounted, ref, toRef, toRefs, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import CoverControls from '@/components/core/Cover/CoverControls.vue';
 import {getBThomeBinaryStateWords} from '@/config/bthome-presentation';
-import {getEntityDef} from '@/config/entity-registry';
-import {getPredefinedImageForEntity} from '@/helpers/device';
+import {
+    getEntityDef,
+    getPredefinedImageForEntity
+} from '@/config/entity-registry';
 import {isInstantEntityAction} from '@/helpers/instantEntityActions';
 import {formatWatts} from '@/helpers/numbers';
 import {rpcErrorMessage} from '@/helpers/rpcError';
@@ -426,6 +429,14 @@ import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useToastStore} from '@/stores/toast';
 import {debug} from '@/tools/debug';
+
+import Dropdown from '../core/Dropdown.vue';
+import HorizontalProgress from '../core/HorizontalProgress.vue';
+import HorizontalSlider from '../core/HorizontalSlider.vue';
+import Input from '../core/Input.vue';
+import Spinner from '../core/Spinner.vue';
+import Widget from './WidgetsTemplates/EntityWidget.vue';
+
 import type {
     bthomesensor_entity,
     entity_t,
@@ -436,12 +447,6 @@ import type {
     virtual_number_entity,
     virtual_text_entity
 } from '@/types';
-import Dropdown from '../core/Dropdown.vue';
-import HorizontalProgress from '../core/HorizontalProgress.vue';
-import HorizontalSlider from '../core/HorizontalSlider.vue';
-import Input from '../core/Input.vue';
-import Spinner from '../core/Spinner.vue';
-import Widget from './WidgetsTemplates/EntityWidget.vue';
 
 type props_t = {
     entity: entity_t;

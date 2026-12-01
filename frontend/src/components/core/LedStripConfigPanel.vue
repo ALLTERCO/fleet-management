@@ -42,12 +42,15 @@
 </template>
 
 <script setup lang="ts">
-import type {LedStripCatalog, LedStripUiField} from '@api/ledstrip';
 import {computed} from 'vue';
+
 import {useDeviceConfigPanel} from '@/composables/useDeviceConfigPanel';
+
 import Button from './Button.vue';
 import ConfigPanelFooter from './ConfigPanelFooter.vue';
 import LedStripField from './LedStripField.vue';
+
+import type {LedStripCatalog, LedStripUiField} from '@api/ledstrip';
 
 type LocalForm = Record<string, unknown>;
 

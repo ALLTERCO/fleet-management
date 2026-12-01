@@ -3,13 +3,14 @@
 // pause are the same rules for every renderer, so they live here once. A copy
 // per binding is a second set of bugs, and only one of them ever gets fixed.
 
+import {createExternalStore, type ExternalStore} from './external-store';
+
 import type {
     EnergyCurrentParams,
     EnergyCurrentResponse,
     EnergyQueryParams,
     EnergyQueryResponse
 } from '@api/energy';
-import {createExternalStore, type ExternalStore} from './external-store';
 import type {HostLifecycle, HostLoadState} from './types';
 
 // Floor on the live poll period — a template cannot hammer the backend

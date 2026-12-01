@@ -46,6 +46,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+
 import {loadMdiCatalog, type MdiIcon, searchMdi} from '@/api/mdiCatalog';
 import FormField from '@/components/core/FormField.vue';
 import Input from '@/components/core/Input.vue';

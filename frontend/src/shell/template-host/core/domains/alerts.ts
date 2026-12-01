@@ -6,6 +6,14 @@
 // implement went out unnoticed and came back empty. The alert list pages by
 // cursor through `rpc` until the contract is regenerated with `cursor`.
 
+import {createFleetSdkError, FLEET_PAGINATION_NO_PROGRESS} from '../errors';
+import {namespaceCaller} from '../namespace-caller';
+import {
+    type CursorPage,
+    DEFAULT_PAGE_SIZE,
+    paginateByCursor
+} from '../pagination';
+
 import type {
     AlertInstance,
     AlertInstanceGetManyResult,
@@ -18,14 +26,7 @@ import type {
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {createFleetSdkError, FLEET_PAGINATION_NO_PROGRESS} from '../errors';
-import {namespaceCaller} from '../namespace-caller';
-import {
-    type CursorPage,
-    DEFAULT_PAGE_SIZE,
-    paginateByCursor
-} from '../pagination';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type AlertMethod = Extract<HostMethod, `alert.${string}`>;
 

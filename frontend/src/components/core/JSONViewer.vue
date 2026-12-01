@@ -21,6 +21,7 @@
 
 <script setup lang="ts">
 import {computed, ref, toRef} from 'vue';
+
 import CopyButton from './CopyButton.vue';
 
 // expand: render at full content height (no inner scroll) so the parent is the

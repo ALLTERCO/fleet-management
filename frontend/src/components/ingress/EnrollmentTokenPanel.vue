@@ -88,8 +88,8 @@
 </template>
 
 <script setup lang="ts">
-import type {DeviceIngressProfileId} from '@api/deviceIngress';
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+
 import {
     createEnrollmentToken,
     type EnrollmentToken,
@@ -111,6 +111,8 @@ import {
 import {useIngressMutation} from '@/composables/useIngressMutation';
 import {SECOND_TICK_MS, useNowTicker} from '@/composables/useNowTicker';
 import {useToastStore} from '@/stores/toast';
+
+import type {DeviceIngressProfileId} from '@api/deviceIngress';
 
 // The enrollment-token flow, the main way a physical device joins the
 // fleet. One home for it; every surface embeds this panel.

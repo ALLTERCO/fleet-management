@@ -13,10 +13,10 @@
  * Refuses to run without an explicit flag.
  */
 
-import {configRc} from '../src/config';
-import {fmClientOrgId} from '../src/config/zitadel';
-import * as store from '../src/modules/PostgresProvider';
-import {zitadelService} from '../src/modules/zitadel';
+import {zitadelService} from '../src/modules/identity-access/application/utils/zitadel';
+import {configRc} from '../src/platform/config';
+import {fmClientOrgId} from '../src/platform/config/services/configZitadel.service';
+import * as store from '../src/platform/database/PostgresProvider';
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');

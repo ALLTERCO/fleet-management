@@ -1,123 +1,97 @@
 <template>
     <div class="org-panel">
-        <div class="org-panel__head">
+        <div class="org-panel__head flex items-center">
             <span class="org-panel__title">Organization defaults</span>
         </div>
         <div class="org-panel__body">
+            <p v-if="loadFailed" role="alert" class="org-panel__error">
+                Could not load organization settings.
+                <Button type="blue-hollow" size="sm" @click="load">Try again</Button>
+            </p>
             <div class="org-panel__field">
-                <div class="org-panel__row">
-                    <div class="org-panel__row-label">
-                        <i class="fas fa-flag" />
+                <div class="org-panel__row flex items-center justify-between">
+                    <div class="org-panel__row-label flex items-center">
+                        <i class="fas fa-flag" aria-hidden="true" />
                         <span>Country</span>
                     </div>
-                    <div class="org-panel__control">
+                    <div ref="countryControl" class="org-panel__control">
                         <Dropdown
                             :groups="countryGroups"
                             :default="pickedCountry ?? undefined"
-                            placeholder="Pick a starting point"
+                            :to-default="!countryDialogOpen"
+                            placeholder="Choose country"
+                            aria-label="Country"
+                            aria-describedby="country-review-hint"
                             searchable
-                            :disabled="!canEdit || saving"
-                            @selected="(value: string) => pickCountry(value)"
+                            :disabled="!canEdit || saving || !loaded"
+                            @selected="pickCountry"
                         />
+                        <p id="country-review-hint" class="org-panel__hint">Review changes before saving.</p>
                     </div>
                 </div>
-                <p class="org-panel__hint">
-                    A starting point, not a lock: suggests Region, Currency and
-                    Unit system below from where the organization is. Nothing
-                    saves until you apply it below, everything stays editable
-                    after, and it never sets what a tariff bills in or the
-                    clock its billing period runs on.
-                </p>
-                <div v-if="countryPreview" class="org-panel__country-preview">
-                    <div
-                        v-for="line in countryPreviewLines"
-                        :key="line.key"
-                        class="org-panel__country-preview-row"
-                    >
-                        <span class="org-panel__country-preview-label">{{
-                            line.label
-                        }}</span>
-                        <span class="org-panel__country-preview-value">{{
-                            line.value
-                        }}</span>
-                        <span
-                            v-if="line.alreadySet"
-                            class="org-panel__country-preview-note"
-                        >
-                            already set — left unchanged
-                        </span>
-                    </div>
-                    <p class="org-panel__country-preview-week">
-                        Week starts {{ countryPreviewWeekStartLabel }}.
-                    </p>
-                    <Button
-                        type="green"
-                        size="sm"
-                        :disabled="!canEdit || saving || !countryPreviewHasChanges"
-                        @click="applyCountryDefaults"
-                    >
-                        Apply suggested defaults
-                    </Button>
-                </div>
-                <p
-                    v-else-if="pickedCountry"
-                    class="org-panel__hint org-panel__hint--muted"
-                >
-                    No defaults known for this country yet — nothing changed.
-                    Pick values below by hand.
-                </p>
             </div>
             <div v-for="field in fields" :key="field.key" class="org-panel__field">
-                <div class="org-panel__row">
-                    <div class="org-panel__row-label">
-                        <i :class="field.icon" />
+                <div class="org-panel__row flex items-start justify-between">
+                    <div class="org-panel__row-label flex items-center">
+                        <i :class="field.icon" aria-hidden="true" />
                         <span>{{ field.label }}</span>
                     </div>
                     <div class="org-panel__control">
                         <Dropdown
                             :groups="field.groups"
                             :default="selected[field.key] ?? UNSET"
+                            :aria-label="field.label"
                             :searchable="field.searchable"
-                            :disabled="!canEdit || saving"
+                            :disabled="!canEdit || saving || !loaded"
                             @selected="(value: string) => commit(field, value)"
                         />
+                        <p v-if="resolvedHint(field)" class="org-panel__hint">{{ resolvedHint(field) }}</p>
                     </div>
                 </div>
-                <p class="org-panel__hint">{{ resolvedHint(field) }}</p>
             </div>
-            <!-- Language is not a stored org default (English only, nothing to
-                 pick yet), so it sits outside the data-driven fields loop
-                 above — a fixed row, same shape, always disabled, kept last
-                 so it never displaces which control existing tests find
-                 first. -->
             <div class="org-panel__field">
-                <div class="org-panel__row">
-                    <div class="org-panel__row-label">
-                        <i class="fas fa-language" />
+                <div class="org-panel__row flex items-center justify-between">
+                    <div class="org-panel__row-label flex items-center">
+                        <i class="fas fa-language" aria-hidden="true" />
                         <span>Language</span>
                     </div>
                     <div class="org-panel__control">
-                        <Dropdown :groups="languageGroups" :default="'en'" disabled />
+                        <Dropdown :groups="languageGroups" :default="'en'" aria-label="Language" disabled />
                     </div>
                 </div>
-                <p class="org-panel__hint">{{ languageHint }}</p>
             </div>
         </div>
     </div>
+    <CountryChangeDialog
+        v-model:include-regional-settings="includeRegionalSettings"
+        :visible="countryDialogOpen"
+        :saving="saving"
+        :can-edit="canEdit"
+        :current-country="countryName(savedCountry)"
+        :next-country="countryName(pickedCountry)"
+        :rows="countryReviewRows"
+        :error="countrySaveError"
+        @cancel="cancelCountry"
+        @save="saveCountry"
+    />
 </template>
 
 <script setup lang="ts">
-import type {OrganizationProfile} from '@api/organization';
-import {computed, onMounted, reactive, ref} from 'vue';
+import {computed, onMounted, reactive, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
+import CountryChangeDialog from '@/components/pages/settings/CountryChangeDialog.vue';
 import {
     listKnownCountries,
+    localeForRegion,
     resolveCountryDefaults
 } from '@/helpers/countryDefaults';
 import {useAuthStore} from '@/stores/auth';
+import {useOrganizationStore} from '@/stores/organization';
 import {useToastStore} from '@/stores/toast';
-import {sendRPC} from '@/tools/websocket';
+
+import type {OrganizationProfile, OrganizationProfilePatch} from '@api/organization';
 
 /** The four defaults an organization can set. Every one is nullable on the
  * wire, and null means "no organization default" — never a substituted value,
@@ -155,9 +129,14 @@ interface OrgDefaultField {
 const UNSET = '__unset__';
 
 const toast = useToastStore();
-// Org settings are an admin action; the backend also enforces organizations:update.
+const organization = useOrganizationStore();
+const loaded = ref(false);
+const loadFailed = ref(false);
+// Organization.SetProfile is gated on organizations:update.
 const auth = useAuthStore();
-const canEdit = computed(() => auth.isAdmin);
+const canEdit = computed(() =>
+    auth.canPerformComponent('organizations', 'update')
+);
 
 const selected = reactive<Record<DefaultKey, string | null>>({
     timezoneDefault: null,
@@ -275,22 +254,30 @@ const timezoneGroups = computed<DropdownGroup[]>(() => {
     ];
 });
 
-// Value is always `en-<region>`: this product's one language plus the
-// region the person picked. Picking a place can never change what a bill is
-// charged in — that stays currencyDefault, wired below, untouched here.
+// Formatting locale and interface language are independent preferences.
 const regionGroups = computed<DropdownGroup[]>(() => {
     const seen = new Set<string>();
     const items: {value: string; label: string}[] = [];
     for (const code of [...extraRegions.value, ...listRegions()]) {
         if (seen.has(code)) continue;
         seen.add(code);
+        const locale = localeForRegion(code);
+        if (!locale) continue;
         items.push({
-            value: `en-${code}`,
+            value: locale,
             label: displayName(code, 'region') ?? code
         });
     }
     items.sort((a, b) => a.label.localeCompare(b.label));
-    return [unsetGroup('No region set'), {label: 'Regions', items}];
+    const groups = [unsetGroup('Browser default'), {label: 'Regions', items}];
+    const saved = selected.localeDefault;
+    if (saved && !items.some((item) => item.value === saved)) {
+        groups.splice(1, 0, {label: 'Current format', items: [{
+            value: saved,
+            label: displayName(saved, 'language') ?? saved
+        }]});
+    }
+    return groups;
 });
 
 const currencyGroups = computed<DropdownGroup[]>(() => [
@@ -317,26 +304,29 @@ const unitSystemGroups: DropdownGroup[] = [
     }
 ];
 
-// Proof the region choice is live before it saves: today's date and a plain
-// number, written the way that region writes them. Deliberately not
-// currency-styled — a formatting preview must never look like it is
-// pricing something, that is currencyDefault's job alone.
-function describeRegionExample(tag: string): string | null {
-    const clean = tag.trim();
+// A fixed day above twelve makes date order clear in every preview.
+function regionExamples(tag: string | null): {date: string; number: string} | null {
+    const clean = tag?.trim();
     if (!clean) return null;
     try {
-        const dateStr = new Date().toLocaleDateString(clean, {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
+        const dateStr = new Date(Date.UTC(2026, 9, 15)).toLocaleDateString(clean, {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: 'UTC'
         });
         const amountStr = (1234.5).toLocaleString(clean, {
             minimumFractionDigits: 2
         });
-        return `${dateStr} · ${amountStr}`;
+        return {date: dateStr, number: amountStr};
     } catch {
         return null;
     }
+}
+
+function describeRegionExample(tag: string): string | null {
+    const examples = regionExamples(tag);
+    return examples ? `${examples.date} · ${examples.number}` : null;
 }
 
 // The one language this product ships, named the same way every other
@@ -346,22 +336,13 @@ const LANGUAGE_NAME = displayName('en', 'language') ?? 'English';
 const languageGroups: DropdownGroup[] = [
     {label: 'Language', items: [{value: 'en', label: LANGUAGE_NAME}]}
 ];
-const languageHint = `The words shown in the interface. ${LANGUAGE_NAME} today — more languages are coming.`;
 
 const fields = computed<OrgDefaultField[]>(() => [
     {
-        key: 'timezoneDefault',
-        label: 'Timezone',
-        icon: 'fas fa-clock',
-        hint: 'IANA zone name. Anchors how billing periods map to a calendar day. Reports can still override it per run.',
-        searchable: true,
-        groups: timezoneGroups.value
-    },
-    {
         key: 'localeDefault',
-        label: 'Region',
+        label: 'Date & number format',
         icon: 'fas fa-globe',
-        hint: 'Where the organization is based. Sets how dates, numbers and amounts are written — never what a bill is charged in.',
+        hint: 'Uses your browser’s regional format.',
         searchable: true,
         groups: regionGroups.value,
         describe: describeRegionExample
@@ -370,7 +351,7 @@ const fields = computed<OrgDefaultField[]>(() => [
         key: 'currencyDefault',
         label: 'Currency',
         icon: 'fas fa-coins',
-        hint: 'ISO 4217 code money is presented in. A tariff still bills in its own currency.',
+        hint: 'Tariffs keep their own currency.',
         searchable: true,
         groups: currencyGroups.value
     },
@@ -378,126 +359,115 @@ const fields = computed<OrgDefaultField[]>(() => [
         key: 'unitSystemDefault',
         label: 'Unit system',
         icon: 'fas fa-ruler',
-        hint: 'Which units readings are presented in. Energy stays in kWh either way.',
+        hint: '',
         searchable: false,
         groups: unitSystemGroups
-    }
-]);
-
-// Country defaults: one country picked here suggests Region, Currency and
-// Unit system together — the way Apple, Google, Microsoft and Slack all do
-// it. All the facts live in helpers/countryDefaults.ts; this is only the
-// wiring: show the country's suggestion before anything saves, apply it
-// through the same per-field commit() every other control here uses, and
-// never touch a field the organization already set. Never offers
-// timezoneDefault — the billing clock stays the tariff's alone.
-const COUNTRY_APPLICABLE_KEYS = [
-    'localeDefault',
-    'currencyDefault',
-    'unitSystemDefault'
-] as const;
-type CountryApplicableKey = (typeof COUNTRY_APPLICABLE_KEYS)[number];
-
-const WEEKDAY_NAMES = [
-    'Sunday',
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday'
-];
-
-const pickedCountry = ref<string | null>(null);
-
-const countryGroups = computed<DropdownGroup[]>(() => [
+    },
     {
-        label: 'Country',
-        items: listKnownCountries().map((c) => ({value: c.code, label: c.name}))
+        key: 'timezoneDefault',
+        label: 'Timezone',
+        icon: 'fas fa-clock',
+        hint: 'Default timezone for reports.',
+        searchable: true,
+        groups: timezoneGroups.value
     }
 ]);
 
-const countryPreview = computed(() =>
-    pickedCountry.value ? resolveCountryDefaults(pickedCountry.value) : null
-);
+const countryControl = ref<HTMLElement | null>(null);
+const savedCountry = ref<string | null>(null);
+const pickedCountry = ref<string | null>(null);
+const countryDialogOpen = ref(false);
+const includeRegionalSettings = ref(false);
+const countrySaveError = ref('');
 
-function pickCountry(code: string): void {
-    pickedCountry.value = code;
+function countryName(code: string | null): string {
+    return code ? displayName(code, 'region') ?? code : 'Not set';
 }
 
-interface CountryPreviewLine {
-    key: CountryApplicableKey;
-    label: string;
-    value: string;
-    /** Set when the org already has a value for this field — it is shown,
-     *  never silently overwritten. Same test applyCountryDefaults skips on,
-     *  so the row and the button can never disagree with the click. */
-    alreadySet: boolean;
-}
-
-// One row per applicable field, reusing the same describe/display helpers
-// the fields below already use — no second formatter for the same value.
-const countryPreviewLines = computed<CountryPreviewLine[]>(() => {
-    const d = countryPreview.value;
-    if (!d) return [];
-    const suggestions: {
-        key: CountryApplicableKey;
-        label: string;
-        display: string;
-    }[] = [
-        {
-            key: 'localeDefault',
-            label: 'Region',
-            display: describeRegionExample(d.locale) ?? d.locale
-        },
-        {
-            key: 'currencyDefault',
-            label: 'Currency',
-            display: displayName(d.suggestedCurrency, 'currency')
-                ? `${d.suggestedCurrency} — ${displayName(d.suggestedCurrency, 'currency')}`
-                : d.suggestedCurrency
-        },
-        {
-            key: 'unitSystemDefault',
-            label: 'Unit system',
-            display:
-                d.measurementSystem === 'metric'
-                    ? 'Metric (°C, kWh, m)'
-                    : 'Imperial (°F, kWh, ft)'
-        }
-    ];
-    return suggestions.map((s) => ({
-        key: s.key,
-        label: s.label,
-        value: s.display,
-        alreadySet: selected[s.key] !== null
-    }));
+const countryGroups = computed<DropdownGroup[]>(() => {
+    const items = listKnownCountries().map((country) => ({value: country.code, label: country.name}));
+    if (savedCountry.value && !items.some((item) => item.value === savedCountry.value)) {
+        items.push({value: savedCountry.value, label: countryName(savedCountry.value)});
+    }
+    return [{label: 'Country', items}];
 });
 
-const countryPreviewWeekStartLabel = computed(
-    () => WEEKDAY_NAMES[countryPreview.value?.weekStart ?? 0]
-);
+function pickCountry(code: string): void {
+    if (!canEdit.value || saving.value || !loaded.value || code === savedCountry.value) return;
+    pickedCountry.value = code;
+    includeRegionalSettings.value = false;
+    countrySaveError.value = '';
+    countryControl.value?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
+    countryDialogOpen.value = true;
+}
 
-const countryPreviewHasChanges = computed(() =>
-    countryPreviewLines.value.some((line) => !line.alreadySet)
-);
+function cancelCountry(): void {
+    if (saving.value) return;
+    countryDialogOpen.value = false;
+    pickedCountry.value = savedCountry.value;
+    includeRegionalSettings.value = false;
+    countrySaveError.value = '';
+}
 
-/** Applies the suggestion for every field that is currently unset. A field
- *  the organization already set is left exactly as it is — the person can
- *  still copy the suggested value onto it by hand from the row shown here. */
-async function applyCountryDefaults(): Promise<void> {
-    const d = countryPreview.value;
-    if (!d) return;
-    const suggestionByKey: Record<CountryApplicableKey, string> = {
-        localeDefault: d.locale,
-        currencyDefault: d.suggestedCurrency,
-        unitSystemDefault: d.measurementSystem
-    };
-    for (const key of COUNTRY_APPLICABLE_KEYS) {
-        if (selected[key] !== null) continue;
-        const field = fields.value.find((f) => f.key === key);
-        if (!field) continue;
-        await commit(field, suggestionByKey[key]);
+const countryChanges = computed(() => {
+    const defaults = pickedCountry.value ? resolveCountryDefaults(pickedCountry.value) : null;
+    if (!defaults) return [];
+    const suggestions = [
+        {key: 'localeDefault' as const, label: 'Date & number format', value: defaults.locale},
+        {key: 'currencyDefault' as const, label: 'Currency', value: defaults.suggestedCurrency},
+        {key: 'unitSystemDefault' as const, label: 'Units', value: defaults.measurementSystem}
+    ];
+    return suggestions.filter(({key, value}) => selected[key] !== value);
+});
+
+const countryReviewRows = computed(() => countryChanges.value.flatMap((change) => {
+    if (change.key === 'localeDefault') {
+        const current = regionExamples(selected.localeDefault);
+        const next = regionExamples(change.value);
+        return [
+            {key: 'dateFormat', label: 'Date format', current: current?.date ?? 'Not set', next: next?.date ?? 'Unavailable'},
+            {key: 'numberFormat', label: 'Number format', current: current?.number ?? 'Not set', next: next?.number ?? 'Unavailable'}
+        ];
+    }
+    return [{
+        key: change.key,
+        label: change.label,
+        current: regionalValue(change.key, selected[change.key]),
+        next: regionalValue(change.key, change.value)
+    }];
+}));
+
+function regionalValue(key: DefaultKey, value: string | null): string {
+    if (!value) return 'Not set';
+    if (key === 'unitSystemDefault') return value === 'metric' ? 'Metric' : 'Imperial';
+    return value;
+}
+
+async function saveCountry(): Promise<void> {
+    if (!canEdit.value || saving.value || !loaded.value || !pickedCountry.value) return;
+    const patch: OrganizationProfilePatch = {countryCode: pickedCountry.value};
+    if (includeRegionalSettings.value) {
+        for (const change of countryChanges.value) {
+            if (change.key === 'unitSystemDefault') {
+                patch.unitSystemDefault = change.value === 'metric' ? 'metric' : 'imperial';
+            } else {
+                patch[change.key] = change.value;
+            }
+        }
+    }
+    saving.value = true;
+    countrySaveError.value = '';
+    try {
+        const profile = await organization.setProfile(patch);
+        if (!profile) {
+            countrySaveError.value = organization.error ?? 'Could not save changes. Try again.';
+            return;
+        }
+        applyProfile(profile);
+        countryDialogOpen.value = false;
+        toast.success(includeRegionalSettings.value ? 'Organization settings updated' : 'Country updated');
+    } finally {
+        saving.value = false;
     }
 }
 
@@ -505,60 +475,60 @@ function resolvedHint(field: OrgDefaultField): string {
     return field.describe?.(drafts[field.key]) ?? field.hint;
 }
 
-async function load(): Promise<void> {
-    try {
-        const profile = await sendRPC<OrganizationProfile>(
-            'FLEET_MANAGER',
-            'organization.getprofile',
-            {}
-        );
-        // A saved zone the runtime does not list must still be selectable,
-        // otherwise opening this page silently offers to clear it.
-        if (profile.timezoneDefault) {
-            extraZones.value = [profile.timezoneDefault];
-        }
-        const savedRegion = profile.localeDefault
-            ? regionCodeOf(profile.localeDefault)
-            : null;
-        if (savedRegion) {
-            extraRegions.value = [savedRegion];
-        }
-        for (const field of fields.value) {
-            const value = profile[field.key] ?? null;
-            selected[field.key] = value;
-            drafts[field.key] = value ?? '';
-        }
-    } catch (err) {
-        console.error('Failed to load organization profile', err);
+function applyProfile(profile: OrganizationProfile): void {
+    if (profile.timezoneDefault) extraZones.value = [profile.timezoneDefault];
+    const region = profile.localeDefault ? regionCodeOf(profile.localeDefault) : null;
+    if (region) extraRegions.value = [region];
+    savedCountry.value = profile.countryCode ?? null;
+    pickedCountry.value = savedCountry.value;
+    for (const field of fields.value) {
+        const value = profile[field.key] ?? null;
+        selected[field.key] = value;
+        drafts[field.key] = value ?? '';
     }
 }
 
-/** One write path for every default: patch, confirm, and put the previous
- * value back when the server refuses, so the control never shows a value the
- * organization does not have. */
-async function commit(field: OrgDefaultField, raw: string): Promise<void> {
-    const trimmed = raw === UNSET ? '' : raw.trim();
-    const next = trimmed === '' ? null : trimmed;
-    if (next === selected[field.key]) return;
+async function load(): Promise<void> {
+    loaded.value = false;
+    loadFailed.value = false;
+    const profile = await organization.refetchProfile();
+    if (!profile) {
+        loadFailed.value = true;
+        return;
+    }
+    applyProfile(profile);
+    loaded.value = true;
+}
 
+async function commit(field: OrgDefaultField, raw: string): Promise<void> {
+    if (!canEdit.value || saving.value || !loaded.value) return;
+    const next = raw === UNSET || !raw.trim() ? null : raw.trim();
+    if (next === selected[field.key]) return;
     const previous = selected[field.key];
     selected[field.key] = next;
     drafts[field.key] = next ?? '';
     saving.value = true;
+    const patch: OrganizationProfilePatch = field.key === 'unitSystemDefault'
+        ? {unitSystemDefault: next === null ? null : next === 'metric' ? 'metric' : 'imperial'}
+        : {[field.key]: next};
     try {
-        await sendRPC('FLEET_MANAGER', 'organization.setprofile', {
-            patch: {[field.key]: next}
-        });
-        toast.success(`${field.label} updated`);
-    } catch (err) {
-        console.error(`Failed to update ${field.key}`, err);
-        toast.error(`Could not update ${field.label.toLowerCase()}`);
-        selected[field.key] = previous;
-        drafts[field.key] = previous ?? '';
+        const profile = await organization.setProfile(patch);
+        if (profile) {
+            applyProfile(profile);
+            toast.success(`${field.label} updated`);
+        } else {
+            selected[field.key] = previous;
+            drafts[field.key] = previous ?? '';
+            toast.error(`Could not update ${field.label.toLowerCase()}`);
+        }
     } finally {
         saving.value = false;
     }
 }
+
+watch(() => organization.profile, (profile) => {
+    if (profile && loaded.value && !saving.value && !countryDialogOpen.value) applyProfile(profile);
+});
 
 onMounted(load);
 </script>
@@ -572,89 +542,69 @@ onMounted(load);
     margin-top: var(--gap-sm);
 }
 .org-panel__head {
-    display: flex;
-    align-items: center;
-    padding: var(--gap-xs) var(--gap-sm);
+    padding: var(--gap-sm) var(--gap-md);
     min-height: var(--touch-target-min);
     border-bottom: 1px solid var(--color-border-default);
     background-color: var(--color-surface-2);
 }
 .org-panel__title {
     font-size: var(--type-body);
-    font-weight: 700;
+    font-weight: var(--font-bold);
     color: var(--color-text-primary);
 }
-.org-panel__body {
-    padding: var(--gap-sm);
+.org-panel__field {
+    padding: var(--gap-sm) var(--gap-md);
 }
-/* Each default is one block: control and the line explaining it stay together
-   so a long hint never reads as belonging to the row below. */
 .org-panel__field + .org-panel__field {
-    margin-top: var(--gap-sm);
-    padding-top: var(--gap-sm);
-    border-top: 1px solid var(--color-border-subtle);
+    border-top: 1px solid var(--color-border-default);
 }
 .org-panel__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-sm);
-    padding: var(--gap-xs) 0;
+    gap: var(--gap-md);
 }
 .org-panel__row-label {
-    display: flex;
-    align-items: center;
+    min-height: var(--touch-target-min);
     gap: var(--gap-xs);
     font-size: var(--type-body);
+    font-weight: var(--font-semibold);
+    color: var(--color-text-primary);
+}
+.org-panel__row-label i {
+    width: var(--icon-size-md);
+    text-align: center;
     color: var(--color-text-secondary);
 }
 .org-panel__control {
-    min-width: 14rem;
-    max-width: 18rem;
-    flex: 1 1 auto;
+    width: 28rem;
+    max-width: 100%;
+    flex: 0 0 auto;
 }
 .org-panel__hint {
     font-size: var(--type-body);
-    color: var(--color-text-quaternary);
-    margin-top: var(--gap-xs);
+    color: var(--color-text-tertiary);
+    margin-top: var(--gap-2xs);
     max-width: var(--prose-max-width);
 }
-.org-panel__hint--muted {
-    color: var(--color-text-tertiary);
+@media (max-width: 768px) {
+    .org-panel__row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--gap-xs);
+    }
+    .org-panel__row-label {
+        min-height: auto;
+    }
+    .org-panel__control {
+        width: 100%;
+    }
+    .org-panel__field {
+        padding: var(--gap-sm);
+    }
+    .org-panel__head {
+        padding: var(--gap-sm);
+    }
 }
-/* The country suggestion: shown before anything saves, so it reads as a
-   proposal (bordered, inset) rather than more settled state. */
-.org-panel__country-preview {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-2xs);
-    margin-top: var(--gap-xs);
-    padding: var(--gap-xs) var(--gap-sm);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-md);
-    background-color: var(--color-surface-2);
-}
-.org-panel__country-preview-row {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: var(--gap-2xs) var(--gap-xs);
-    font-size: var(--type-body);
-}
-.org-panel__country-preview-label {
-    min-width: 6rem;
-    color: var(--color-text-tertiary);
-}
-.org-panel__country-preview-value {
-    color: var(--color-text-primary);
-}
-.org-panel__country-preview-note {
-    font-size: var(--type-caption);
-    color: var(--color-text-quaternary);
-}
-.org-panel__country-preview-week {
-    font-size: var(--type-caption);
-    color: var(--color-text-tertiary);
-    margin: 0;
+.org-panel__error {
+    color: var(--color-danger-text);
+    padding: var(--gap-sm);
 }
 </style>

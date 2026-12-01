@@ -70,16 +70,17 @@
 </template>
 
 <script setup lang="ts">
-import type {EnergyBucket} from '@api/energy';
+import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+import {useRoute} from 'vue-router';
+
 import {
     SENSOR_EVENTS_LIMITS,
+    type SensorBucket,
     type SensorEventRow,
     type SensorEventsResponse,
     type SensorQueryResponse,
     type SensorQueryRow
 } from '@api/sensor';
-import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
-import {useRoute} from 'vue-router';
 import FilterModal, {
     type FilterSection
 } from '@/components/core/FilterModal.vue';
@@ -97,6 +98,7 @@ import {
 } from '@/components/dashboard/environment/environmentDashboard.types';
 import {useDomainDashboardChrome} from '@/composables/useDomainDashboardChrome';
 import {fetchDashboardRecordSummary} from '@/helpers/dashboardRecord';
+import {presetRange} from '@/helpers/dashboardTime';
 import {getDeviceName} from '@/helpers/device';
 import {
     DEVICE_TYPE_LABELS,
@@ -104,6 +106,7 @@ import {
     type DeviceType,
     deviceTypeOf
 } from '@/helpers/deviceTypeFilter';
+import {readDevModeToken} from '@/helpers/devModeToken';
 import {generateReportFile} from '@/helpers/reportGeneration';
 import {useDashboardChromeStore} from '@/stores/dashboardChrome';
 import {useDevicesStore} from '@/stores/devices';
@@ -154,7 +157,7 @@ const error = ref<string | null>(null);
 
 const history = ref<EnvHistoryRow[]>([]);
 const events = ref<EnvEventRow[]>([]);
-const granularity = ref<EnergyBucket>('1 hour');
+const granularity = ref<SensorBucket>('1 hour');
 const generatedAt = ref(Date.now());
 
 // Comfort/air/daylight thresholds, persisted per-dashboard in chartSettings.
@@ -173,33 +176,10 @@ const rangeKey = ref('7d');
 
 // Resolve a range-chip preset key → concrete from/to (mirrors the energy page).
 function onPickRange(p: {key: string; from?: string; to?: string}) {
-    if (p.key === 'custom' && p.from && p.to) {
-        // Date inputs are day-only; span the full to-day (inclusive) to 23:59:59.
-        const from = new Date(`${p.from}T00:00:00.000Z`);
-        const to = new Date(`${p.to}T23:59:59.999Z`);
-        if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to)
-            return;
-        rangeKey.value = p.key;
-        dateRange.value = {from: from.toISOString(), to: to.toISOString()};
-        return;
-    }
+    const range = presetRange(p);
+    if (!range) return;
     rangeKey.value = p.key;
-    const to = new Date();
-    const from = new Date(to);
-    if (p.key === '24h') from.setDate(to.getDate() - 1);
-    else if (p.key === '7d') from.setDate(to.getDate() - 7);
-    else if (p.key === '30d') from.setDate(to.getDate() - 30);
-    else if (p.key === '90d') from.setDate(to.getDate() - 90);
-    else if (p.key === 'month') from.setDate(1);
-    else if (p.key === 'last_month') {
-        from.setMonth(from.getMonth() - 1, 1);
-        to.setDate(0);
-    } else if (p.key === 'ytd') from.setMonth(0, 1);
-    else if (p.key === 'last_year') {
-        from.setFullYear(from.getFullYear() - 1, 0, 1);
-        to.setFullYear(to.getFullYear() - 1, 11, 31);
-    }
-    dateRange.value = {from: from.toISOString(), to: to.toISOString()};
+    dateRange.value = range;
 }
 
 const groupName = computed(() =>
@@ -388,7 +368,7 @@ const liveEnv = computed(() => {
     return {
         temperature: scopedReadings(m.temperature?.values ?? []),
         humidity: scopedReadings(m.humidity?.values ?? []),
-        luminance: scopedReadings(m.luminance?.values ?? [])
+        illuminance: scopedReadings(m.illuminance?.values ?? [])
     };
 });
 
@@ -420,7 +400,7 @@ const envSensorIds = computed(() => {
     for (const r of [
         ...liveEnv.value.temperature,
         ...liveEnv.value.humidity,
-        ...liveEnv.value.luminance
+        ...liveEnv.value.illuminance
     ])
         ids.add(r.deviceId);
     for (const r of scopedHistory.value) ids.add(r.deviceId);
@@ -460,7 +440,7 @@ const dashboardData = computed(() =>
 
 // ── Fetching ──
 
-function pickBucket(from: string, to: string): EnergyBucket {
+function pickBucket(from: string, to: string): SensorBucket {
     const hours = (new Date(to).getTime() - new Date(from).getTime()) / 3_600_000;
     if (hours <= 12) return '15 minutes';
     if (hours <= 72) return '1 hour';
@@ -511,7 +491,7 @@ async function queryHistory(
     kinds: string[],
     from: string,
     to: string,
-    bucket: EnergyBucket
+    bucket: SensorBucket
 ): Promise<EnvHistoryRow[]> {
     const res = await ws.sendRPC<SensorQueryResponse>(
         'FLEET_MANAGER',
@@ -638,7 +618,7 @@ function dismissReportError() {
 
 function reportToken(): string {
     return (
-        localStorage.getItem('dev_mode_token') ??
+        readDevModeToken() ??
         sessionStorage.getItem('access_token') ??
         ''
     );
@@ -796,10 +776,6 @@ watch(
     },
     {deep: true}
 );
-
-watch(allShellyIds, (ids) => {
-    if (ids.length > 0 && !liveMetrics.value) load();
-});
 
 onMounted(async () => {
     // Filter dimensions the scope picker never loaded (locations especially).

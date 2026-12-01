@@ -1,5 +1,6 @@
-import type {Metric} from 'web-vitals';
 import {debug} from '@/tools/debug';
+
+import type {Metric} from 'web-vitals';
 
 /**
  * Initializes Web Vitals tracking.

@@ -4,6 +4,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Pill from '@/components/core/Pill.vue';
 
 const props = defineProps<{source: 'set' | 'inherited'}>();

@@ -91,6 +91,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
 import Spinner from '@/components/core/Spinner.vue';
 import {generateMatterQR} from '@/helpers/matter-qr';
 import {useDevicesStore} from '@/stores/devices';

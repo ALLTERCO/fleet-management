@@ -1,10 +1,10 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {
-    buildKindsDescribeResponse,
-    type LocationKindsDescribeResponse
-} from '../../src/modules/location/kindDescriptors.js';
+
+import {buildKindsDescribeResponse} from '../../src/modules/places-dashboards/application/services/location/kindDescriptors.js';
 import {formatWithBiome, REPO_ROOT, relPath} from './_shared.js';
+
+import type {LocationKindsDescribeResponse} from '../../src/modules/places-dashboards/application/types/placesDashboardsKindDescriptors.types.js';
 
 const PACKAGE_GENERATED_DIR = path.join(
     REPO_ROOT,

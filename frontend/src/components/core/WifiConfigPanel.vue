@@ -580,12 +580,14 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref, watch} from 'vue';
+
 import Collapse from '@/components/core/Collapse.vue';
 import {ipv4Valid} from '@/helpers/ipv4';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import CardToggle from '../cards/CardToggle.vue';
 import Button from './Button.vue';
 import Dropdown from './Dropdown.vue';

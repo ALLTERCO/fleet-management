@@ -1,6 +1,7 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID = SHELLY_ID_SCHEMA;
 const PERM_READ = {component: 'devices', operation: 'read' as const};
@@ -122,12 +123,6 @@ export interface BluAssistConnectParams {
     shellyID: string;
     addr: string;
     timeout_ms?: number;
-}
-
-export interface BluAssistConnectResponse {
-    conn_id: number;
-    addr: string;
-    mtu?: number;
 }
 
 const P_CONNECT: JsonSchema = {

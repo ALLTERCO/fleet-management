@@ -1,17 +1,20 @@
-import type {FirmwareCheckForUpdateBulkResponse} from '@api/firmware';
 import {defineStore} from 'pinia';
 import {computed, reactive, ref} from 'vue';
+
 import {useDeviceSelection} from '@/composables/useDeviceSelection';
 import {getDeviceName} from '@/helpers/device';
 import {toastRpcError} from '@/helpers/domainErrors';
 import {clearObject} from '@/helpers/objects';
 import {trackInteraction} from '@/tools/observability';
+
 import * as ws from '../tools/websocket';
 import {JOB_EVENT} from '../tools/wsEvents';
 import {useDevicesStore} from './devices';
 import {useJobsStore} from './jobs';
 import {createStaleGuard} from './staleGuard';
 import {useToastStore} from './toast';
+
+import type {FirmwareCheckForUpdateBulkResponseDto} from '@api/firmware.dto';
 
 export interface FirmwareVersion {
     version: string;
@@ -592,7 +595,7 @@ export const useFirmwareStore = defineStore('firmware', () => {
             const slice = capable.slice(i, i + FIRMWARE_CHECK_BULK_CHUNK);
             try {
                 const resp =
-                    await ws.sendRPC<FirmwareCheckForUpdateBulkResponse>(
+                    await ws.sendRPC<FirmwareCheckForUpdateBulkResponseDto>(
                         'FLEET_MANAGER',
                         'Firmware.CheckForUpdateBulk',
                         {shellyIDs: slice},

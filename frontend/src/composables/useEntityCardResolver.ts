@@ -8,7 +8,7 @@
  * composed primitives (CardShell + EntityControl_{type}).
  * For now, this resolver eliminates the v-if/v-else-if chain in the dashboard.
  */
-import type {Component} from 'vue';
+
 import CardValue_Audio from '@/components/cards/CardValue_Audio.vue';
 import CardValue_Battery from '@/components/cards/CardValue_Battery.vue';
 import CardValue_BluRemote from '@/components/cards/CardValue_BluRemote.vue';
@@ -38,6 +38,8 @@ import CardValue_Virtual from '@/components/cards/CardValue_Virtual.vue';
 import CardValue_VirtualGroup from '@/components/cards/CardValue_VirtualGroup.vue';
 import CardValue_WallDisplay from '@/components/cards/CardValue_WallDisplay.vue';
 import {useDevicesStore} from '@/stores/devices';
+
+import type {Component} from 'vue';
 
 export interface CardMapping {
     component: Component;

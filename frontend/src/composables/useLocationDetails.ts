@@ -1,8 +1,10 @@
-import {computed, ref, toValue, type MaybeRefOrGetter} from 'vue';
+import {computed, type MaybeRefOrGetter, ref, toValue } from 'vue';
+
 import {
     type TagRejectionReason,
     tagRejectionReason
 } from '@/helpers/location-drawer-steps';
+
 import type {
     LocationFieldDescriptor,
     LocationFieldGroup

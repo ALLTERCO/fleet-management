@@ -54,9 +54,11 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import FormField from '@/components/core/FormField.vue';
-import type {ErrorMap} from '@/helpers/channelValidators';
 import {generateHmacSecret} from '@/helpers/randomSecret';
+
+import type {ErrorMap} from '@/helpers/channelValidators';
 
 export interface WebhookSignedFieldsetForm {
     url: string;

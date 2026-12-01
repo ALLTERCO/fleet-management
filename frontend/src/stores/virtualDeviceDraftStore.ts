@@ -1,3 +1,6 @@
+import {defineStore} from 'pinia';
+import {computed, ref, watch} from 'vue';
+
 import {
     commodityForTag,
     type EnergyMeasurementPoint,
@@ -19,8 +22,6 @@ import {
     type VirtualDeviceVisual,
     virtualDevices
 } from '@host/virtualDevices';
-import {defineStore} from 'pinia';
-import {computed, ref, watch} from 'vue';
 import {DEVICE_CATEGORY_KEYS} from '@/helpers/deviceCategories';
 import {
     deriveEnergyPhaseMode,
@@ -32,6 +33,7 @@ import {uploadVisualAsset} from '@/helpers/uploadVisualAsset';
 import {manualVisual, profileVisual} from '@/helpers/virtualDeviceTemplates';
 import {useToastStore} from '@/stores/toast';
 import {listMeasurementPoints, saveLogicalMeter} from '@/tools/logicalMeters';
+
 import type {shelly_device_t} from '@/types/device';
 import type {entity_t} from '@/types/entities';
 

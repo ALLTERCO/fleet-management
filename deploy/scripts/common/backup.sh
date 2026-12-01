@@ -2,8 +2,18 @@
 # DB backup + restore + rotation for the update orchestrator.
 set -o pipefail
 
-BACKUP_DIR="${BACKUP_DIR:-deploy/state/backups}"
+# Absolute, so the dump never lands in whatever folder the operator ran from.
+_BK_DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=deploy/scripts/common/organization-deletion-restore.sh
+source "$_BK_DEPLOY_DIR/scripts/common/organization-deletion-restore.sh"
+BACKUP_DIR="${BACKUP_DIR:-${STATE_DIR:-$_BK_DEPLOY_DIR/state}/backups}"
+# Newest local dumps kept after a successful update; 0 keeps all.
 BACKUP_KEEP="${BACKUP_KEEP:-5}"
+
+# Owner-only folder; the dump holds every table.
+bk_prepare_dir() {
+    mkdir -p "$1" && chmod 700 "$1" 2>/dev/null || true
+}
 
 # Shared-infra DBs — never drop via rollback.
 BK_SHARED_DB_DENYLIST="${BK_SHARED_DB_DENYLIST:-postgres template0 template1}"
@@ -29,8 +39,9 @@ bk_dump() {
     local label="${4:-pre-update}"
     local ts container out
     ts="$(date -u +%Y%m%dT%H%M%SZ)"
-    mkdir -p "$BACKUP_DIR"
+    bk_prepare_dir "$BACKUP_DIR"
     out="$BACKUP_DIR/${label}-${ts}.dump"
+    install -m 600 /dev/null "$out" || return 1
     container="$(bk_db_container "$db_service")"
 
     local -a dump_args=()
@@ -77,7 +88,8 @@ bk_dump_plain() {
     local container stderr_log size
 
     container="$(bk_db_container "$db_service")"
-    mkdir -p "$(dirname "$out")" || return 1
+    bk_prepare_dir "$(dirname "$out")" || return 1
+    install -m 600 /dev/null "$out" || return 1
     stderr_log="$(mktemp "${TMPDIR:-/tmp}/fm-pg-dump.XXXXXX")" || return 1
 
     docker exec "$container" pg_dump -U "$db_user" "$db_name" 2>"$stderr_log" | gzip > "$out"
@@ -186,6 +198,7 @@ bk_write_manifest() {
         --arg fromImage "$from_image" \
         --arg toImage "$to_image" \
         --arg buildCommit "${FM_BUILD_COMMIT:-${GIT_COMMIT:-}}" \
+        --argjson recovery "${UPDATE_RECOVERY_REF:-null}" \
         '{
             schemaVersion: $schemaVersion,
             kind: $kind,
@@ -194,7 +207,8 @@ bk_write_manifest() {
             database: {service: $dbService, name: $dbName},
             artifact: {path: $path, sha256: $sha256, sizeBytes: ($sizeBytes | tonumber)},
             update: {fromImage: $fromImage, toImage: $toImage},
-            build: {commit: $buildCommit}
+            build: {commit: $buildCommit},
+            recovery: $recovery
         }' > "$tmp" || {
             rm -f "$tmp"
             return 1
@@ -332,6 +346,7 @@ bk_restore() {
     container="$(bk_db_container "$db_service")"
     jobs="${BK_RESTORE_JOBS:-4}"
 
+    organization_restore_require_quiet "$container" "$db_user" "$db_name" || return 1
     bk_recreate_database "$container" "$db_user" "$db_name" "$owner" || return 1
     bk_timescale_pre_restore "$container" "$db_user" "$db_name" "$backup_path" || return 1
     if ! bk_restore_artifact "$container" "$db_user" "$db_name" "$backup_path" "$jobs"; then
@@ -339,9 +354,21 @@ bk_restore() {
         return 1
     fi
     bk_timescale_post_restore "$container" "$db_user" "$db_name" || return 1
+    organization_restore_quarantine "$container" "$db_user" "$db_name" || return 1
+    bk_energy_revision_bump "$container" "$db_user" "$db_name" || return 1
     local audit
     audit="$(bk_post_restore_audit "$container" "$db_user" "$db_name")" || return 1
     echo "[bk_restore] post-restore audit of $db_name: $audit" >&2
+}
+
+# A restored fleet database brings back the energy revision that kept Energy.Query answers in Redis were stored under.
+bk_energy_revision_bump() {
+    local container="$1"
+    local db_user="$2"
+    local db_name="$3"
+
+    docker exec "$container" psql -U "$db_user" -d "$db_name" -v ON_ERROR_STOP=1 \
+        -c "DO \$\$ BEGIN IF to_regproc('device_em.fn_bump_energy_revision') IS NOT NULL THEN PERFORM device_em.fn_bump_energy_revision(); END IF; END \$\$;" >/dev/null
 }
 
 bk_restore_drill() {
@@ -579,14 +606,27 @@ bk_timescale_post_restore() {
         -c "SELECT timescaledb_post_restore();" >/dev/null
 }
 
-# bk_rotate [<keep>] — keep N newest dumps in BACKUP_DIR, delete rest.
+bk_recovery_paths() {
+    local manifest="${MANIFEST_PATH:-${STATE_DIR:-$_BK_DEPLOY_DIR/state}/contract/manifest.json}"
+    [ -e "$manifest" ] || return 0
+    jq -r '(.recovery_points // {})[] | (.backup // empty),
+        (.reference.path // empty | sub("/receipt.json$"; ""))' "$manifest"
+}
+
+# Referenced recovery artifacts survive ordinary backup retention.
 bk_rotate() {
     local keep="${1:-$BACKUP_KEEP}"
-    local listing
+    case "$keep" in
+        '' | *[!0-9]*) echo "[bk_rotate] BACKUP_KEEP must be a whole number; nothing removed" >&2; return 0 ;;
+        0) return 0 ;;
+    esac
+    local listing retained
+    retained="$(bk_recovery_paths)" || return 1
     listing="$(bk_list_dumps_mtime_sorted)"
     [ -z "$listing" ] && return 0
     echo "$listing" | awk -v keep="$keep" 'NR>keep {sub(/^[0-9]+ /, ""); print}' \
         | while IFS= read -r f; do
+            printf '%s\n' "$retained" | grep -Fxq -- "$f" && continue
             [ -n "$f" ] && rm -f "$f" "$(bk_manifest_path "$f")"
         done
 }
@@ -597,6 +637,12 @@ bk_rotate() {
 bk_rotate_snapshot_dirs() {
     local prefix="$1"
     local keep="${2:-$BACKUP_KEEP}"
+    case "$keep" in
+        '' | *[!0-9]*) return 1 ;;
+        0) return 0 ;;
+    esac
+    local retained
+    retained="$(bk_recovery_paths)" || return 1
     [ -d "$BACKUP_DIR" ] || return 0
     find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name "${prefix}*" 2>/dev/null |
         while IFS= read -r path; do
@@ -606,6 +652,7 @@ bk_rotate_snapshot_dirs() {
             printf '%s %s\n' "$mtime" "$path"
         done | sort -rn | awk -v keep="$keep" 'NR>keep {sub(/^[0-9]+ /, ""); print}' |
         while IFS= read -r stale; do
+            printf '%s\n' "$retained" | grep -Fxq -- "$stale" && continue
             [ -n "$stale" ] && rm -rf "$stale"
         done
 }
@@ -618,7 +665,8 @@ bk_rotate_time_based() {
     local keep_daily="${BACKUP_KEEP_DAILY:-7}"
     local keep_weekly="${BACKUP_KEEP_WEEKLY:-4}"
     local keep_monthly="${BACKUP_KEEP_MONTHLY:-12}"
-    local listing
+    local listing retained
+    retained="$(bk_recovery_paths)" || return 1
     listing="$(bk_list_dumps_mtime_sorted)"
     [ -z "$listing" ] && return 0
 
@@ -641,6 +689,7 @@ bk_rotate_time_based() {
             else                                    seen[bucket] = 1
         }
     ' | while IFS= read -r f; do
+        printf '%s\n' "$retained" | grep -Fxq -- "$f" && continue
         [ -n "$f" ] && rm -f "$f" "$(bk_manifest_path "$f")"
     done
 }

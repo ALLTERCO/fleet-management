@@ -118,7 +118,9 @@
 
 <script setup lang="ts">
 import {computed, inject, onBeforeUnmount, ref, watch} from 'vue';
+
 import {OPEN_DASHBOARD_PALETTE_KEY} from '@/helpers/dashboardKeys';
+
 import type {DashChromeActions} from '@/stores/dashboardChrome';
 
 // Nullable: pages that don't register chrome (map, analytics) still get the

@@ -13,7 +13,7 @@
  *   npx tsx backend/scripts/audit-service-users.ts --output json > su-audit.json
  */
 
-import {zitadelService} from '../src/modules/zitadel';
+import {zitadelService} from '../src/modules/identity-access/application/utils/zitadel';
 
 const args = process.argv.slice(2);
 const OUTPUT = (args.find((a) => a.startsWith('--output='))?.split('=')[1] ??

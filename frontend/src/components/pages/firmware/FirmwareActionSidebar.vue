@@ -125,9 +125,11 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Spinner from '@/components/core/Spinner.vue';
-import type {FirmwareLibraryItem} from '@/components/firmware/FirmwareLibraryModal.vue';
+
+import type {FirmwareLibraryItemDto} from '@/components/firmware/FirmwareLibraryModal.vue';
 
 const props = defineProps<{
     selectedCount: number;
@@ -135,8 +137,8 @@ const props = defineProps<{
     betaEligibleCount: number;
     updatingCount: number;
     loadingLibrary: boolean;
-    library: FirmwareLibraryItem[];
-    canUseItem: (item: FirmwareLibraryItem) => boolean;
+    library: FirmwareLibraryItemDto[];
+    canUseItem: (item: FirmwareLibraryItemDto) => boolean;
     autoUpdateSummary: 'stable' | 'beta' | 'off' | 'mixed';
 }>();
 
@@ -158,8 +160,8 @@ defineEmits<{
     'enable-stable-auto': [];
     'enable-beta-auto': [];
     'disable-auto': [];
-    'use-library-item': [item: FirmwareLibraryItem];
-    'delete-library-item': [item: FirmwareLibraryItem];
+    'use-library-item': [item: FirmwareLibraryItemDto];
+    'delete-library-item': [item: FirmwareLibraryItemDto];
 }>();
 
 // Library starts collapsed and remembers each user's preference — some users
@@ -191,7 +193,7 @@ const compatibleCount = computed(
 
 // Secondary line under the file name; "beta" is rendered separately so it can
 // carry its own colour.
-function libMetaRest(item: FirmwareLibraryItem): string {
+function libMetaRest(item: FirmwareLibraryItemDto): string {
     const parts: string[] = [];
     if (item.ver) parts.push(`v${item.ver}`);
     if (item.model) parts.push(item.model);

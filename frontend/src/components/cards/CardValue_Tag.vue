@@ -68,12 +68,14 @@
 </template>
 
 <script setup lang="ts">
-import type {Tag as ApiTag} from '@api/tag';
 import {computed} from 'vue';
+
 import TagChip from '@/components/core/TagChip.vue';
 import {accentToCss} from '@/config/accentTokens';
 import {useDevicesStore} from '@/stores/devices';
 import {useTagsStore} from '@/stores/tags';
+
+import type {Tag as ApiTag} from '@api/tag';
 
 const props = withDefaults(
     defineProps<{

@@ -117,10 +117,13 @@
 </template>
 
 <script setup lang="ts">
-import type {LedStripCatalogEntry, LedStripUiField} from '@api/ledstrip';
 import {computed} from 'vue';
+
 import {labelizeKey} from '@/helpers/labelize';
+
 import CardToggle from '../cards/CardToggle.vue';
+
+import type {LedStripCatalogEntry, LedStripUiField} from '@api/ledstrip';
 
 // Classic LED strip palette — one click for the common cases, the custom
 // picker for everything else.

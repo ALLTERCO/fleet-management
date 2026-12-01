@@ -158,13 +158,15 @@
 </template>
 
 <script setup lang="ts">
+import {computed, useId} from 'vue';
+
+import Checkbox from '@/components/core/Checkbox.vue';
+import Input from '@/components/core/Input.vue';
+
 import type {
     Channel,
     ChannelProviderDescriptor
 } from '@api/channel';
-import {computed, useId} from 'vue';
-import Checkbox from '@/components/core/Checkbox.vue';
-import Input from '@/components/core/Input.vue';
 
 interface SmtpPreset {
     key: string;

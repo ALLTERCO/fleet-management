@@ -12,7 +12,7 @@
         </div>
         <figure class="widget-avatar w-11 h-11 aspect-square border rounded-full flex-shrink-0" :class="{ 'mt-3': vc }">
             <slot name="image">
-                <img class="rounded-full w-11 h-11" src="/images/branding/shelly_logo_black.jpg" alt="Shelly" />
+                <img class="rounded-full w-11 h-11" :src="GENERIC_LOGO" alt="Shelly" />
             </slot>
         </figure>
         <div class="flex-grow text-left overflow-hidden min-w-0">
@@ -45,7 +45,7 @@
         <div
             class="widget-image-bg w-full h-[50%] absolute top-0 left-0 border-none [&>img]:mx-auto [&>img]:h-full [&>img]:brightness-75">
             <slot name="image">
-                <img class="rounded-full" src="/images/branding/shelly_logo_black.jpg" alt="Shelly" />
+                <img class="rounded-full" :src="GENERIC_LOGO" alt="Shelly" />
             </slot>
             <div class="ew-name-shadow absolute text-center bottom-1 w-full">
                 <slot name="name">
@@ -77,6 +77,8 @@
 
 <script setup lang="ts">
 import {toRefs} from 'vue';
+
+import {GENERIC_LOGO} from '@/helpers/device';
 
 type props_t = {
     selected?: boolean;

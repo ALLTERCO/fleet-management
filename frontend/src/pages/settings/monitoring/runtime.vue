@@ -53,7 +53,7 @@
                     <MonitoringSectionHeader title="Containers" />
                     <MonitoringGrid :columns="5">
                         <StatCard label="Expected" :value="containerSummary.expected" />
-                        <StatCard label="Running" :value="containerSummary.running" />
+                        <StatCard label="Running" :value="containerSummary.running ?? 'unknown'" />
                         <StatCard label="Missing" :value="containerSummary.missing" :warn="containerSummary.missing > 0" />
                         <StatCard label="Unexpected" :value="containerSummary.unexpected" :warn="containerSummary.unexpected > 0" />
                         <StatCard label="Unknown Owner" :value="containerSummary.unknownOwner" :warn="containerSummary.unknownOwner > 0" />
@@ -66,7 +66,8 @@
                             empty-message="No containers recorded"
                         >
                             <template #cell-status="{row}">
-                                <span :class="statusClass(row.status)">{{ row.status }}</span>
+                                <span v-if="row.health === 'unhealthy'" :class="statusClass('warning')">unhealthy</span>
+                                <span v-else :class="statusClass(row.status)">{{ row.status }}</span>
                             </template>
                         </DataList>
                     </div>
@@ -122,9 +123,10 @@ import {
     defineComponent,
     h,
     inject,
-    onMounted,
-    ref
+    ref,
+    watch
 } from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
@@ -140,16 +142,19 @@ import {
     deployCheckStatus,
     deviceUsageStatusClass,
     deviceUsageStatusLabel,
-    redactRuntimePayload,
     type RuntimeRecord,
+    redactRuntimePayload,
     runtimeStatusClass,
     shortSha
 } from '@/helpers/monitoringRuntime';
 import {loadRuntimeContractPayloads} from '@/helpers/monitoringRuntimeClient';
+import {useAuthStore} from '@/stores/auth';
+
 import type {FlowStatus} from '@/stores/monitoring';
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');
+const authStore = useAuthStore();
 
 const loadedAt = ref<number | null>(null);
 const versionInfo = ref<RuntimeRecord>({});
@@ -244,12 +249,23 @@ const StatusTile = defineComponent({
     }
 });
 
-onMounted(() => {
-    void loadRuntime();
-});
+let refreshSequence = 0;
+watch(
+    () => authStore.canViewServerHealth,
+    () => {
+        deviceUsagePayload.value = null;
+        deviceUsageError.value = authStore.canViewServerHealth ? null : 'not_allowed';
+        void loadRuntime();
+    },
+    {immediate: true, flush: 'sync'}
+);
 
 async function loadRuntime(): Promise<void> {
-    const payloads = await loadRuntimeContractPayloads();
+    const sequence = ++refreshSequence;
+    const payloads = await loadRuntimeContractPayloads(
+        authStore.canViewServerHealth
+    );
+    if (sequence !== refreshSequence) return;
     versionInfo.value = payloads.versionInfo;
     manifestPayload.value = payloads.manifestPayload;
     manifestError.value = payloads.manifestError;

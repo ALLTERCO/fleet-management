@@ -66,7 +66,7 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import {useRouter} from 'vue-router';
-import type {PendingDevice} from '@/api/waitingRoomRpc';
+
 import {useKeyboardShortcuts} from '@/composables/useKeyboardShortcuts';
 import {useLazySearchSources} from '@/composables/useLazySearchSources';
 import {nextRowSelection} from '@/helpers/keyboardShortcuts';
@@ -99,7 +99,10 @@ import {
 import {useTagsStore} from '@/stores/tags';
 import {useUsersStore} from '@/stores/users';
 import {getPreloadedRpc} from '@/tools/websocket';
+
 import GlobalSearchResults from './GlobalSearchResults.vue';
+
+import type {PendingDevice} from '@/api/waitingRoomRpc';
 
 /**
  * The one search that reaches the whole app. The header shows a box, not a

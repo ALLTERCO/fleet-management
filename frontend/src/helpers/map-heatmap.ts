@@ -1,6 +1,8 @@
 import {HeatmapLayer} from '@deck.gl/aggregation-layers';
-import type {Layer} from '@deck.gl/core';
+
 import {viridisColorRange} from '@/helpers/viridis';
+
+import type {Layer} from '@deck.gl/core';
 
 export interface HeatmapPoint {
     lat: number;

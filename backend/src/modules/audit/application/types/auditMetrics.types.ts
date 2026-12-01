@@ -1,0 +1,25 @@
+/** The counter names the audit module reports through the observability counters. */
+export const AUDIT_METRIC = {
+    entries: 'audit_entries',
+    evictedOldest: 'audit_evicted_oldest',
+    flushes: 'audit_flushes',
+    flushesSkipped: 'audit_flushes_skipped',
+    logUnarmedCalls: 'audit_log_unarmed_calls',
+    overflowAckErrors: 'audit_overflow_ack_errors',
+    overflowCapacityRejectedTotal: 'audit_overflow_capacity_rejected_total',
+    overflowDrainErrors: 'audit_overflow_drain_errors',
+    overflowDrained: 'audit_overflow_drained',
+    overflowEntriesDeletedTotal: 'audit_overflow_entries_deleted_total',
+    overflowPerRowFallbacks: 'audit_overflow_per_row_fallbacks',
+    overflowPoison: 'audit_overflow_poison',
+    overflowPoisonDropped: 'audit_overflow_poison_dropped',
+    overflowReclaimed: 'audit_overflow_reclaimed',
+    overflowSaturated: 'audit_overflow_saturated',
+    overflowSpillErrors: 'audit_overflow_spill_errors',
+    overflowSpilled: 'audit_overflow_spilled',
+    perRowFallbacks: 'audit_per_row_fallbacks',
+    retentionSweepErrors: 'audit_retention_sweep_errors',
+    retentionSwept: 'audit_retention_swept',
+    writeDropped: 'audit_write_dropped',
+    writeErrors: 'audit_write_errors'
+} as const;

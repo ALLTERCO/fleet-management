@@ -9,7 +9,7 @@
         <div class="hs__left">
             <HealthDot :status="overall" />
             <div class="hs__overall-text">
-                <h2 class="hs__overall-label">{{ OVERALL_LABELS[overall] }}</h2>
+                <h2 class="hs__overall-label">{{ headline }}</h2>
                 <span v-if="uptimeText" class="hs__uptime">Uptime {{ uptimeText }}</span>
             </div>
         </div>
@@ -46,12 +46,14 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import HealthDot from '@/components/monitoring/HealthDot.vue';
 import {formatDuration} from '@/helpers/format';
 import {countByStatus} from '@/helpers/topologyStatusCounts';
 import {type FlowStatus, useMonitoringStore} from '@/stores/monitoring';
 import {useTopologyStore} from '@/stores/topology';
 import {OBS_LEVEL_LABELS} from '@/tools/observability';
+
 import type {ModuleStatus} from '@/types/topology';
 
 interface BucketSpec {
@@ -60,7 +62,7 @@ interface BucketSpec {
 }
 
 const OVERALL_LABELS: Record<FlowStatus, string> = {
-    healthy: 'All systems nominal',
+    healthy: 'No problems found',
     warning: 'Degraded',
     critical: 'Critical',
     unknown: 'No signal'
@@ -76,7 +78,34 @@ const BUCKET_ORDER: ReadonlyArray<BucketSpec> = [
 const monitoring = useMonitoringStore();
 const topology = useTopologyStore();
 
-const overall = computed<FlowStatus>(() => monitoring.overallStatus);
+const nodeCounts = computed(() => countByStatus(topology.current?.nodes ?? []));
+
+// Why the latest topology sample cannot back an all-clear, or null when it can.
+const topologyGap = computed<string | null>(() => {
+    if (topology.schemaUnsupported) return 'Topology version not supported';
+    if (topology.lastError) return 'Topology update failed';
+    if (!topology.current) return 'No topology data yet';
+    if (topology.isStale) return 'Topology data is stale';
+    return null;
+});
+
+const overall = computed<FlowStatus>(() => {
+    const pipelines = monitoring.overallStatus;
+    // A user denied topology access gets the pipeline state only.
+    if (pipelines !== 'healthy' || topology.accessDenied) return pipelines;
+    if (topologyGap.value) return 'unknown';
+    if (nodeCounts.value.critical > 0) return 'critical';
+    if (nodeCounts.value.warning > 0) return 'warning';
+    return 'healthy';
+});
+
+const headline = computed(() =>
+    monitoring.overallStatus === 'healthy' &&
+    !topology.accessDenied &&
+    topologyGap.value
+        ? topologyGap.value
+        : OVERALL_LABELS[overall.value]
+);
 const obsLevel = computed(() => monitoring.obsLevel);
 const obsLevelKey = computed(() => {
     switch (monitoring.obsLevel) {
@@ -95,10 +124,9 @@ const uptimeText = computed(() => {
     return typeof s === 'number' ? formatDuration(s) : null;
 });
 
-const buckets = computed(() => {
-    const counts = countByStatus(topology.current?.nodes ?? []);
-    return BUCKET_ORDER.map((b) => ({...b, count: counts[b.status]}));
-});
+const buckets = computed(() =>
+    BUCKET_ORDER.map((b) => ({...b, count: nodeCounts.value[b.status]}))
+);
 </script>
 
 <style scoped>

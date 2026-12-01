@@ -6,9 +6,11 @@
 
 import {randomUUID} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
+
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {request} from 'undici';
+
 import {
     authRequestIdFrom,
     clientIdsByLevel,

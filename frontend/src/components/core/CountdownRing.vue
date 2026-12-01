@@ -38,6 +38,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {formatCountdown, formatUntil} from '@/helpers/format';
 
 // Countdown pill: a draining ring beside a live H:MM:SS clock. Amber

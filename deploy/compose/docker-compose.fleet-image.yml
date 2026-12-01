@@ -6,7 +6,7 @@
 
 services:
   redis:
-    image: redis:${REDIS_VERSION:-7.4.11-alpine}
+    image: redis:${REDIS_VERSION:-7.4.12-alpine}
     container_name: fm-redis
     logging:
       driver: json-file
@@ -18,7 +18,7 @@ services:
       fleet.client: "${FM_CLIENT_ID:-shared}"
       fleet.environment: "${FM_ENVIRONMENT_ID:-unknown}"
       fleet.mode: "${FM_TOPOLOGY_MODE:-single-tenant}"
-      fleet.version: "${REDIS_VERSION:-7.4.11-alpine}"
+      fleet.version: "${REDIS_VERSION:-7.4.12-alpine}"
       fleet.commit: "${FM_BUILD_COMMIT:-unknown}"
       fleet.compose_project: "${FM_COMPOSE_PROJECT_NAME:-unknown}"
       fleet.service: "redis"

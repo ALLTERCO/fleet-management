@@ -1,13 +1,14 @@
 /** Public API types for the `tag.*` namespace — label/category layer. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {
     MAX_BATCH_SIZE,
     METADATA_SCHEMA,
     NAME_SCHEMA,
     ORG_ID_SCHEMA
 } from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 // Sync with CHECK in 2004_tags.sql (tag_assignment_subject_valid).
 export const TAG_SUBJECT_TYPES = [

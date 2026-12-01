@@ -84,11 +84,13 @@
 import {storeToRefs} from 'pinia';
 import {computed, ref} from 'vue';
 import {useRouter} from 'vue-router';
+
 import AlertInstanceModal from '@/components/modals/AlertInstanceModal.vue';
 import {ALERTS_PATH} from '@/constants';
 import {formatRelative} from '@/helpers/format';
 import {useAlertsStore} from '@/stores/alerts';
 import {useAuthStore} from '@/stores/auth';
+
 import Button from './Button.vue';
 import MenuPopover from './MenuPopover.vue';
 

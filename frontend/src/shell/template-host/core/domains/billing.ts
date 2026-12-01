@@ -3,9 +3,10 @@
 // device breakdown is measured usage only; templates must not allocate the
 // aggregate contract charges themselves.
 
-import type {HostParams, HostResult} from '../../generated/contract';
 import {createTtlCoalescer} from '../in-flight';
-import type {FleetRpcAccess} from '../types';
+
+import type {HostParams, HostResult} from '../../generated/contract';
+import type {FleetRpcAccess} from '../rpc-access';
 
 // Templates re-ask the same quote on every remount; reuse it briefly.
 const QUOTE_REUSE_TTL_MS = 30_000;

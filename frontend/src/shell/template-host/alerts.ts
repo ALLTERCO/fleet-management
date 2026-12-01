@@ -1,9 +1,11 @@
-import type {AlertInstance} from '@api/alert';
 import {type InstanceFilters, useAlertsStore} from '@/stores/alerts';
+
 import {hostRpcAccess} from './api';
 import {createAlertDomain} from './core/domains/alerts';
-import type {HostResource} from './types';
 import {useHostResource} from './vue/composables/useHostResource';
+
+import type {AlertInstance} from '@api/alert';
+import type {HostResource} from './types';
 
 export function useAlerts(
     filters: InstanceFilters = {}

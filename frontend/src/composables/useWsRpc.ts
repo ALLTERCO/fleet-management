@@ -1,4 +1,5 @@
 import {onScopeDispose, type Ref, ref} from 'vue';
+
 import {createStaleGuard} from '@/stores/staleGuard';
 import {debugWarn} from '@/tools/debug';
 import * as ws from '@/tools/websocket';
@@ -27,7 +28,7 @@ function cacheKey(method: string, params: object): string {
     return `${RPC_CACHE_PREFIX}${method}:${stableStringify(params)}`;
 }
 
-export function clearRpcCaches() {
+function removeLegacyCacheKeys() {
     const toRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -36,14 +37,34 @@ export function clearRpcCaches() {
     for (const key of toRemove) localStorage.removeItem(key);
 }
 
+// The cache lives in sessionStorage so it dies with the tab; localStorage
+// copies from older builds outlive the account and are swept, never read.
+export function clearRpcCaches() {
+    const toRemove: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+        const key = sessionStorage.key(i);
+        if (key?.startsWith(RPC_CACHE_PREFIX)) toRemove.push(key);
+    }
+    for (const key of toRemove) sessionStorage.removeItem(key);
+    removeLegacyCacheKeys();
+}
+
+let legacyCacheSwept = false;
+function sweepLegacyCacheOnce() {
+    if (legacyCacheSwept) return;
+    legacyCacheSwept = true;
+    removeLegacyCacheKeys();
+}
+
 function loadCached<T>(method: string, params: object): T | null {
+    sweepLegacyCacheOnce();
     const key = cacheKey(method, params);
     try {
-        const raw = localStorage.getItem(key);
+        const raw = sessionStorage.getItem(key);
         if (!raw) return null;
         return JSON.parse(raw) as T;
     } catch (error) {
-        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
         debugWarn('RPC cache entry discarded', {method, error});
         return null;
     }
@@ -53,7 +74,7 @@ function storeCache(method: string, params: object, data: object) {
     // A write failure (quota full, private mode, storage disabled) must not
     // demote a successful RPC to an error — the cache is a bonus, not the reply.
     try {
-        localStorage.setItem(cacheKey(method, params), JSON.stringify(data));
+        sessionStorage.setItem(cacheKey(method, params), JSON.stringify(data));
     } catch (error) {
         debugWarn('RPC cache entry not stored', {method, error});
     }
@@ -69,7 +90,7 @@ export default function useWsRpc<T>(
     params: Record<string, any> = {},
     options: UseWsRpcOptions = {}
 ) {
-    // Priority: preloaded (fresh from server on connect) → localStorage cache → null
+    // Priority: preloaded (fresh from server on connect) → sessionStorage cache → null
     // consume (delete) preloaded data so re-mounts always fire a fresh RPC
     const preloaded = consumePreloadedRpc<T>(method);
     const initial = preloaded ?? loadCached<T>(method, params);
@@ -137,7 +158,7 @@ export default function useWsRpc<T>(
 
     // If preloaded, show instantly but still fire a background refresh.
     // If lazy, don't fire until consumer calls refresh().
-    // If localStorage cache, show it immediately and refresh in background.
+    // If sessionStorage cache, show it immediately and refresh in background.
     // If nothing, fire RPC (spinner will show).
     if (!options.lazy) {
         void execute();

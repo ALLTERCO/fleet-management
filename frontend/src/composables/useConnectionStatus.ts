@@ -1,4 +1,5 @@
 import {type ComputedRef, computed, onBeforeUnmount, ref, watch} from 'vue';
+
 import {useAuthStore} from '@/stores/auth';
 
 export type ConnectionPhase = 'online' | 'reconnecting' | 'offline';

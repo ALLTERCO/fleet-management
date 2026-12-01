@@ -30,6 +30,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import {geoDistanceMeters} from '@/helpers/geoDistance';
 import {type PlaceCandidate, searchPlaces} from '@/helpers/placeSearch';
 import {useLocationsStore} from '@/stores/locations';

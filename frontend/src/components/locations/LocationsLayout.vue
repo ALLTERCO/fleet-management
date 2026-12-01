@@ -29,6 +29,7 @@
 <script setup lang="ts">
 import {computed} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import LocationDetailPanel from '@/components/locations/LocationDetailPanel.vue';
 import {resolveActiveTab} from '@/helpers/location-kinds';
 import {

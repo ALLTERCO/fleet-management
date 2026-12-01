@@ -9,7 +9,6 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {
     EMAIL_ATTACHMENTS_SCHEMA,
     type EmailAttachment,
@@ -22,6 +21,8 @@ import {
 import {ALERT_SOURCE_REF_SCHEMA, type AlertSourceRef} from './alert';
 import {CHANNEL_PROVIDERS} from './channel';
 import {EMPTY_PARAMS_SCHEMA, UPLOAD_TICKET_RESPONSE_SCHEMA} from './upload';
+
+import type {JsonSchema} from './_schema';
 
 export const NOTIFICATION_KINDS = [
     'alert_created',
@@ -1002,10 +1003,6 @@ export const NOTIFICATION_EMAIL_TEMPLATE_DELETE_RESPONSE_SCHEMA: JsonSchema = {
 // for email/slack/teams plus a required plain-text fallback used for every
 // other channel (and whenever a channel body is absent).
 
-/** Channels that have a dedicated template body. */
-export const MESSAGE_TEMPLATE_CHANNELS = ['email', 'slack', 'teams'] as const;
-export type MessageTemplateChannel = (typeof MESSAGE_TEMPLATE_CHANNELS)[number];
-
 export interface MessageTemplateBodies {
     email?: {subject: string; html: string; text: string};
     /** Block Kit JSON string, or plain/mrkdwn text. */
@@ -1263,7 +1260,8 @@ const NOTIFICATION_BUNDLE_WARNING_SCHEMA: JsonSchema = {
     required: ['path', 'message'],
     properties: {
         path: {type: 'string'},
-        message: {type: 'string'}
+        message: {type: 'string'},
+        code: {type: 'string'}
     }
 };
 
@@ -1941,21 +1939,33 @@ export const NOTIFICATION_DESCRIBE: DescribeOutput = new DescribeBuilder(
     .registerMethod('History.List', {
         params: NOTIFICATION_HISTORY_LIST_PARAMS_SCHEMA,
         response: NOTIFICATION_HISTORY_LIST_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'tenant-wide notifications:read'
+        },
         description:
             'List delivery jobs. Filter by channel, state, provider, alert, and time window.'
     })
     .registerMethod('History.Get', {
         params: NOTIFICATION_HISTORY_GET_PARAMS_SCHEMA,
         response: NOTIFICATION_HISTORY_GET_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'tenant-wide notifications:read'
+        },
         description:
             'Fetch one delivery job with its attempt history (newest first).'
     })
     .registerMethod('History.Requeue', {
         params: NOTIFICATION_HISTORY_REQUEUE_PARAMS_SCHEMA,
         response: DELIVERY_JOB_SCHEMA,
-        permission: {component: 'notifications', operation: 'update'},
+        permission: {
+            component: 'notifications',
+            operation: 'update',
+            note: 'tenant-wide notifications:update'
+        },
         description:
             'Re-enqueue a terminally-failed delivery job. Rejected unless state=failed/dead_letter and the backing alert still exists.'
     })
@@ -1983,21 +1993,33 @@ export const NOTIFICATION_DESCRIBE: DescribeOutput = new DescribeBuilder(
     .registerMethod('Bundle.PlanImport', {
         params: NOTIFICATION_BUNDLE_VALIDATE_PARAMS_SCHEMA,
         response: NOTIFICATION_BUNDLE_PLAN_IMPORT_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'tenant-wide notifications:read and integrations:read'
+        },
         description:
             'Validate a Fleet Manager notification bundle and return create/update/unsupported operations. No data is written.'
     })
     .registerMethod('Bundle.ApplyImport', {
         params: NOTIFICATION_BUNDLE_VALIDATE_PARAMS_SCHEMA,
         response: NOTIFICATION_BUNDLE_APPLY_IMPORT_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'update'},
+        permission: {
+            component: 'notifications',
+            operation: 'update',
+            note: 'tenant-wide notifications:update and integrations:update'
+        },
         description:
             'Apply safe notification bundle resources. Routing policies and on-call schedules are written; secret-bearing channels are skipped until secret mapping is supplied.'
     })
     .registerMethod('Bundle.Export', {
         params: NOTIFICATION_BUNDLE_EXPORT_PARAMS_SCHEMA,
         response: NOTIFICATION_BUNDLE_DRY_RUN_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'tenant-wide notifications:read and integrations:read'
+        },
         description:
             'Export the native FM notification bundle for the caller org. Secrets are never exported.'
     })
@@ -2046,33 +2068,53 @@ export const NOTIFICATION_DESCRIBE: DescribeOutput = new DescribeBuilder(
     .registerMethod('OnCall.List', {
         params: NOTIFICATION_ON_CALL_LIST_PARAMS_SCHEMA,
         response: NOTIFICATION_ON_CALL_LIST_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'tenant-wide notifications:read'
+        },
         description: 'List on-call schedules for the caller organization.'
     })
     .registerMethod('OnCall.Set', {
         params: NOTIFICATION_ON_CALL_SET_PARAMS_SCHEMA,
         response: NOTIFICATION_ON_CALL_SCHEDULE_SCHEMA,
-        permission: {component: 'notifications', operation: 'update'},
+        permission: {
+            component: 'notifications',
+            operation: 'update',
+            note: 'tenant-wide notifications:update'
+        },
         description:
             'Create or update one organization-scoped on-call schedule.'
     })
     .registerMethod('OnCall.Delete', {
         params: NOTIFICATION_ON_CALL_DELETE_PARAMS_SCHEMA,
         response: NOTIFICATION_ON_CALL_DELETE_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'delete'},
+        permission: {
+            component: 'notifications',
+            operation: 'delete',
+            note: 'tenant-wide notifications:delete'
+        },
         description: 'Delete one organization-scoped on-call schedule.'
     })
     .registerMethod('OnCall.Resolve', {
         params: NOTIFICATION_ON_CALL_RESOLVE_PARAMS_SCHEMA,
         response: NOTIFICATION_ON_CALL_RESOLVE_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'tenant-wide notifications:read'
+        },
         description:
             'Resolve the active on-call users for one schedule at a specific time.'
     })
     .registerMethod('Routing.List', {
         params: NOTIFICATION_ROUTING_LIST_PARAMS_SCHEMA,
         response: NOTIFICATION_ROUTING_LIST_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'notifications:read; a scoped grant lists only policies whose selectors fall inside its reach'
+        },
         description: 'List notification routing policies for the caller org.'
     })
     .registerMethod('Routing.Set', {
@@ -2104,7 +2146,11 @@ export const NOTIFICATION_DESCRIBE: DescribeOutput = new DescribeBuilder(
     .registerMethod('EmailTemplate.Get', {
         params: NOTIFICATION_EMAIL_TEMPLATE_GET_PARAMS_SCHEMA,
         response: EMAIL_TEMPLATE_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'tenant-wide notifications:read'
+        },
         description: 'Return one saved email template.'
     })
     .registerMethod('EmailTemplate.Create', {
@@ -2117,14 +2163,22 @@ export const NOTIFICATION_DESCRIBE: DescribeOutput = new DescribeBuilder(
     .registerMethod('EmailTemplate.Update', {
         params: NOTIFICATION_EMAIL_TEMPLATE_UPDATE_PARAMS_SCHEMA,
         response: EMAIL_TEMPLATE_SCHEMA,
-        permission: {component: 'notifications', operation: 'update'},
+        permission: {
+            component: 'notifications',
+            operation: 'update',
+            note: 'tenant-wide notifications:update'
+        },
         description:
             'Patch a saved email template. Pass null for any body field to clear it.'
     })
     .registerMethod('EmailTemplate.Delete', {
         params: NOTIFICATION_EMAIL_TEMPLATE_DELETE_PARAMS_SCHEMA,
         response: NOTIFICATION_EMAIL_TEMPLATE_DELETE_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'delete'},
+        permission: {
+            component: 'notifications',
+            operation: 'delete',
+            note: 'tenant-wide notifications:delete'
+        },
         description: 'Delete a saved email template by id.'
     })
     .registerMethod('Template.List', {
@@ -2137,7 +2191,11 @@ export const NOTIFICATION_DESCRIBE: DescribeOutput = new DescribeBuilder(
     .registerMethod('Template.Get', {
         params: MESSAGE_TEMPLATE_GET_PARAMS_SCHEMA,
         response: MESSAGE_TEMPLATE_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'tenant-wide notifications:read'
+        },
         description: 'Fetch one message template by id.'
     })
     .registerMethod('Template.Create', {
@@ -2150,13 +2208,21 @@ export const NOTIFICATION_DESCRIBE: DescribeOutput = new DescribeBuilder(
     .registerMethod('Template.Update', {
         params: MESSAGE_TEMPLATE_UPDATE_PARAMS_SCHEMA,
         response: MESSAGE_TEMPLATE_SCHEMA,
-        permission: {component: 'notifications', operation: 'update'},
+        permission: {
+            component: 'notifications',
+            operation: 'update',
+            note: 'tenant-wide notifications:update'
+        },
         description: 'Update a message template.'
     })
     .registerMethod('Template.Delete', {
         params: MESSAGE_TEMPLATE_DELETE_PARAMS_SCHEMA,
         response: MESSAGE_TEMPLATE_DELETE_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'delete'},
+        permission: {
+            component: 'notifications',
+            operation: 'delete',
+            note: 'tenant-wide notifications:delete'
+        },
         description:
             'Delete a message template. Blocked while any rule or endpoint still references it.'
     })
@@ -2178,13 +2244,21 @@ export const NOTIFICATION_DESCRIBE: DescribeOutput = new DescribeBuilder(
     .registerMethod('EmailAsset.Get', {
         params: NOTIFICATION_EMAIL_ASSET_GET_PARAMS_SCHEMA,
         response: EMAIL_ASSET_SCHEMA,
-        permission: {component: 'notifications', operation: 'read'},
+        permission: {
+            component: 'notifications',
+            operation: 'read',
+            note: 'tenant-wide notifications:read'
+        },
         description: 'Return metadata for a single email asset by id.'
     })
     .registerMethod('EmailAsset.Delete', {
         params: NOTIFICATION_EMAIL_ASSET_DELETE_PARAMS_SCHEMA,
         response: NOTIFICATION_EMAIL_ASSET_DELETE_RESPONSE_SCHEMA,
-        permission: {component: 'notifications', operation: 'delete'},
+        permission: {
+            component: 'notifications',
+            operation: 'delete',
+            note: 'tenant-wide notifications:delete'
+        },
         description:
             'Delete an email asset. Templates / endpoints still referencing the assetId will fail to send; audit before deleting.'
     })

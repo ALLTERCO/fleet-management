@@ -3049,10 +3049,6 @@ export const ICON_LIBRARY: IconLibraryEntry[] = [
     }
 ];
 
-export function iconsByCategory(cat: IconCategory): IconLibraryEntry[] {
-    return ICON_LIBRARY.filter((entry) => entry.category === cat);
-}
-
 export function searchIcons(query: string): IconLibraryEntry[] {
     const q = query.trim().toLowerCase();
     if (!q) return ICON_LIBRARY;

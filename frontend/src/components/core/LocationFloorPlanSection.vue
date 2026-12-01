@@ -384,7 +384,6 @@
 </template>
 
 <script setup lang="ts">
-import type {Location as ApiLocation} from '@api/location';
 import {
     computed,
     defineAsyncComponent,
@@ -394,6 +393,7 @@ import {
     watch
 } from 'vue';
 import {onBeforeRouteLeave, onBeforeRouteUpdate} from 'vue-router';
+
 import Button from '@/components/core/Button.vue';
 import FloorPlanCanvas, {
     type FloorPlanDevice
@@ -446,6 +446,8 @@ import {
     type ImportTargetDevice
 } from '@/helpers/svg-device-import';
 import {useLocationsStore} from '@/stores/locations';
+
+import type {Location as ApiLocation} from '@api/location';
 import type {
     DevicePlacementMap,
     FixtureCategory,

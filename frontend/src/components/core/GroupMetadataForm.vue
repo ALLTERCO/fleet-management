@@ -200,12 +200,14 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
-import type {GroupKind} from '@/composables/useGroupKinds';
+
 import {isReservedMetadataKey} from '@/helpers/groupMetadataKeys';
 import {
     parseCsvArrayInput,
     parseNumericInput
 } from '@/helpers/groupMetadataParse';
+
+import type {GroupKind} from '@/composables/useGroupKinds';
 
 const META_KEY_MAX = 32;
 const META_VALUE_MAX = 128;

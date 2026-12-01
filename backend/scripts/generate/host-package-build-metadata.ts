@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {pathToFileURL} from 'node:url';
+
 import {isCliEntry} from '../../../frontend/scripts/lib/cli-entry.mjs';
 
 export type HostContractBuildMetadata = {

@@ -7,13 +7,14 @@
 // `preview` before `activate` on purpose. Branding is the most visible thing
 // in the product, and getting it wrong is seen by every user at once.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type BrandingMethod = Extract<HostMethod, `branding.${string}`>;
 

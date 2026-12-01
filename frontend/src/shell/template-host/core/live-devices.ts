@@ -4,14 +4,11 @@
 // back announces many devices at once. The whole list is never read again for
 // an event.
 
-import type {HostDeviceListParams} from './data-contract';
 import {
     mergeHostDeviceStatusPatch,
     patchHostDeviceStatus,
     presenceFields
 } from './device-mapper';
-import type {HostDeviceListPage} from './domains/devices';
-import type {ExternalStore} from './external-store';
 import {
     FLEET_LIVE_EVENT,
     type FleetLiveEvent,
@@ -19,7 +16,11 @@ import {
 } from './live-events';
 import {createResource, type FleetResource} from './resource';
 import {createSessionGuard, type FleetSessionIdentity} from './session';
-import type {HostDevice} from './types';
+
+import type {HostDeviceListParams} from './data-contract';
+import type {HostDevice} from './device-types';
+import type {HostDeviceListPage} from './domains/devices';
+import type {ExternalStore} from './external-store';
 
 /** A burst of arrivals is one read, not one per device. */
 export const UNKNOWN_DEVICE_REFRESH_MS = 300;

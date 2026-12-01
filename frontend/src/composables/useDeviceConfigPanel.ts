@@ -1,8 +1,10 @@
 import {computed, onMounted, reactive, ref, toRefs, watch} from 'vue';
+
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import {useSettingsDirtySource} from './useSettingsDirtyTracker';
 
 type ExtraParams = Record<string, unknown> & {

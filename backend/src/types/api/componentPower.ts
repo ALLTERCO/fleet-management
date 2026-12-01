@@ -10,7 +10,7 @@
 //   3. total_act_power — fallback when only the total is reported
 //
 // The ingestion classifier (energyClassifier) must agree with these field
-// names; componentPowerClassifierConsistency.test.ts pins the two together.
+// names; componentPowerClassifierConsistency.spec.ts pins the two together.
 
 export type ActivePowerPhase = 'a' | 'b' | 'c' | 'z';
 

@@ -18,6 +18,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Modal from '@/components/modals/Modal.vue';
 import {useShortcuts} from '@/config/shortcuts';
 

@@ -305,15 +305,18 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {useCardRpc} from '@/composables/useCardRpc';
 import {useOptimisticSlider} from '@/composables/useOptimisticSlider';
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
-import type {entity_t} from '@/types';
+
 import CardSlider from '../core/CardSlider.vue';
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
 import CardToggle from './CardToggle.vue';
+
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

@@ -2,8 +2,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type {DescribeOutput, MethodDescriptor} from '../../src/rpc/describe';
-import type {NamespaceKind} from '../../src/types/api/_describe';
+
 import {loadAllDescribes} from './_describes.js';
 import {
     FRONTEND_SRC,
@@ -14,6 +13,12 @@ import {
 } from './_shared.js';
 import {NAMESPACE_GUIDE, type NamespaceGuide} from './host-namespace-guide.js';
 import {writeHostContractBuildMetadata} from './host-package-build-metadata.js';
+
+import type {
+    DescribeOutput,
+    MethodDescriptor
+} from '../../src/platform/rpc/types/describe';
+import type {NamespaceKind} from '../../src/types/api/_describe';
 
 const FRONTEND_OUT_FILE = path.join(
     FRONTEND_SRC,

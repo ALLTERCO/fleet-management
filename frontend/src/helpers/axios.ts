@@ -1,5 +1,7 @@
 import axios from 'axios';
+
 import {FLEET_MANAGER_HTTP, LOGIN_PATH} from '@/constants';
+import {readDevModeToken} from '@/helpers/devModeToken';
 import {getZitadelAuth} from '@/helpers/zitadelAuth';
 import {isInRebootGrace} from '@/tools/websocket';
 
@@ -8,9 +10,7 @@ const apiClient = axios.create({
 });
 
 async function attachAuthToken(config: any): Promise<any> {
-    let token =
-        localStorage.getItem('dev_mode_token') ||
-        sessionStorage.getItem('access_token');
+    let token = readDevModeToken() || sessionStorage.getItem('access_token');
     // Fallback before addUserLoaded writes sessionStorage: read from OIDC mgr.
     if (!token) {
         const zAuth = getZitadelAuth();

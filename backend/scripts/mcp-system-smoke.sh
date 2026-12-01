@@ -106,7 +106,7 @@ artifact_hash() {
 require_artifact() {
     local source_root="$1" label="$2" required
     for required in \
-        backend/dist/app.js \
+        backend/dist/main.js \
         backend/db \
         backend/static \
         backend/package.json \
@@ -488,7 +488,7 @@ PY
 NODE_RED_SERVICE_TOKEN="$(
     cd "$REPO_ROOT/backend"
     JWT_SECRET="$JWT_SECRET_VALUE" "$NODE_BIN" --import tsx -e \
-        'process.stdout.write(require("./src/modules/user/signers.ts").DefaultSigner.sign("admin"))'
+        'process.stdout.write(require("./src/modules/identity-access/application/services/user/signers.ts").DefaultSigner.sign("admin"))'
 )"
 
 start_postgres() {
@@ -645,7 +645,7 @@ start_backend() {
             FM_NODE_RED_PROXY_TARGET="http://127.0.0.1:$nodered_port" \
             FM_NODE_RED_PROXY_SECRET="$nodered_secret" \
             FM_EXIT_ON_FATAL_ERRORS=true \
-            "$NODE_BIN" dist/app.js --config "$RUNTIME_DIR/state/$target/fleet-manager.rc"
+            "$NODE_BIN" dist/main.js --config "$RUNTIME_DIR/state/$target/fleet-manager.rc"
     ) >"$log_path" 2>&1 &
     STARTED_PID="$!"
 }

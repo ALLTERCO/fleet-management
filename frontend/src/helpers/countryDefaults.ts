@@ -2,7 +2,7 @@
  * Country defaults: one country picked in Settings suggests how dates and
  * numbers are written, whether temperature reads C or F, whether the rest
  * reads metric or imperial, which day the week starts on, and a SUGGESTED
- * currency — the way Apple, Google, Microsoft and Slack all do it.
+ * currency. Applying the suggestions requires explicit confirmation.
  *
  * Every value here is a starting point, never a lock. Three things this
  * module must never touch, kept out of it entirely:
@@ -17,9 +17,8 @@
  *     change, and never silently overwrite a field someone already set.
  *
  * Sourcing, so it is never guesswork:
- *   - locale is always `en-<countryCode>` — this product's one language
- *     (English) plus the picked country, the same convention the Region
- *     field already uses.
+ *   - locale uses the runtime's CLDR regional default, independently of
+ *     the interface language.
  *   - weekStart prefers the running engine's own week-info table
  *     (`Intl.Locale.prototype.getWeekInfo`, CLDR-backed) when the engine
  *     implements it — verified present in the Node 26 / V8 engine this
@@ -45,7 +44,7 @@ export type WeekStartDay = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface CountryDefaults {
     readonly countryCode: string;
-    /** `en-<countryCode>` — how dates and numbers are written. */
+    /** Regional formatting locale, independent of the interface language. */
     readonly locale: string;
     readonly temperatureUnit: TemperatureUnit;
     readonly measurementSystem: MeasurementSystem;
@@ -165,7 +164,7 @@ const COUNTRY_TABLE: Readonly<Record<string, CountryDefaultsRow>> = {
         temperatureUnit: 'C',
         measurementSystem: 'metric',
         weekStartFallback: 1,
-        suggestedCurrency: 'BGN'
+        suggestedCurrency: 'EUR'
     },
     RO: {
         temperatureUnit: 'C',
@@ -346,9 +345,25 @@ function weekStartFromRuntime(locale: string): WeekStartDay | null {
     }
 }
 
-/** Suggests format, unit and currency defaults for one country. Null for a
- *  country COUNTRY_TABLE has no facts for — the honest answer, never a
- *  guess, and never a reason for a caller to fail. */
+// CLDR supplies regional defaults without tying them to the UI language.
+export function localeForRegion(countryCode: string): string | null {
+    const code = countryCode.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code) || code === 'ZZ') return null;
+    try {
+        const regional = new Intl.Locale(`und-${code}`).maximize().minimize();
+        const locale = new Intl.Locale(regional, {region: code}).toString();
+        if (
+            !Intl.DateTimeFormat.supportedLocalesOf(locale).length ||
+            !Intl.NumberFormat.supportedLocalesOf(locale).length
+        )
+            return null;
+        return locale;
+    } catch {
+        return null;
+    }
+}
+
+/** Returns no suggestions when the country or its locale data is unavailable. */
 export function resolveCountryDefaults(
     countryCode: string
 ): CountryDefaults | null {
@@ -356,7 +371,8 @@ export function resolveCountryDefaults(
     const row = COUNTRY_TABLE[code];
     if (!row) return null;
 
-    const locale = `en-${code}`;
+    const locale = localeForRegion(code);
+    if (!locale) return null;
     const runtimeWeekStart = weekStartFromRuntime(locale);
 
     return {

@@ -94,9 +94,11 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertInstance, AlertSeverity} from '@api/alert';
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
 import TweenNumber from '@/components/core/TweenNumber.vue';
+
+import type {AlertInstance, AlertSeverity} from '@api/alert';
 
 const props = defineProps<{
     alerts: AlertInstance[];

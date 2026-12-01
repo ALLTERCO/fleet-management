@@ -2,6 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
+    "experimentalDecorators": true,
     "module": "ESNext",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "skipLibCheck": true,
@@ -21,6 +22,10 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
+      "@sinclair/typebox": ["./node_modules/@sinclair/typebox"],
+      "class-transformer": ["./node_modules/class-transformer"],
+      "class-validator": ["./node_modules/class-validator"],
+      "class-validator-jsonschema": ["./node_modules/class-validator-jsonschema"],
       "@/*": ["./src/*"],
       "@app-root": ["./src/App.vue"],
       "@build-mode": ["./src/shell/build-mode.full.ts"],

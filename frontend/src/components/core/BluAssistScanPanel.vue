@@ -252,6 +252,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
 import {useBluAssistRefresh} from '@/composables/useBluAssistRefresh';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useToastStore} from '@/stores/toast';

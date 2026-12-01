@@ -1,14 +1,6 @@
-import type {
-    Location as ApiLocation,
-    LocationAssignment,
-    LocationBreadcrumbEntry,
-    LocationCustomFields,
-    LocationKind,
-    LocationKindFields,
-    LocationSubjectType
-} from '@api/location';
 import {defineStore} from 'pinia';
 import {ref} from 'vue';
+
 import {toastRpcError} from '@/helpers/domainErrors';
 import {collectDescendants} from '@/helpers/locationTree';
 import {type PagedEnvelope, paginate} from '@/helpers/pagination';
@@ -18,6 +10,7 @@ import {
     paginateByCursor
 } from '@/shell/template-host/core/pagination';
 import {runOptimisticMutation} from '@/stores/optimisticMutation';
+
 import {createBatchCoalescer} from '../tools/coalesce';
 import {deferWhileHidden} from '../tools/hiddenTabDeferral';
 import * as ws from '../tools/websocket';
@@ -25,6 +18,16 @@ import {LOCATION_EVENT} from '../tools/wsEvents';
 import {createRefreshCoordinator} from './refreshCoordinator';
 import {createStaleGuard, type StaleGuard} from './staleGuard';
 import {useToastStore} from './toast';
+
+import type {
+    Location as ApiLocation,
+    LocationAssignment,
+    LocationBreadcrumbEntry,
+    LocationCustomFields,
+    LocationKind,
+    LocationKindFields,
+    LocationSubjectType
+} from '@api/location';
 
 export type {
     ApiLocation,
@@ -123,6 +126,8 @@ export const useLocationsStore = defineStore('locations', () => {
     const optionSets = ref<Record<string, LocationOptionSet>>({});
     const assignmentsByLocation = ref<Record<number, LocationAssignment[]>>({});
     const loading = ref(true);
+    // True once a full tree read landed; tells a failed load from an empty tree.
+    const locationsLoaded = ref(false);
     const toast = useToastStore();
 
     // Bumped on mutations and WS writes only; stale read merges are discarded.
@@ -174,6 +179,7 @@ export const useLocationsStore = defineStore('locations', () => {
             }
             locations.value = next;
             rootIds.value = roots;
+            locationsLoaded.value = true;
         } catch (err) {
             toastRpcError(toast, err, 'Failed to load locations');
         } finally {
@@ -838,6 +844,7 @@ export const useLocationsStore = defineStore('locations', () => {
         optionSets,
         assignmentsByLocation,
         loading,
+        locationsLoaded,
         fetchLocations,
         fetchChildren,
         fetchLocation,

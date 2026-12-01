@@ -5,7 +5,6 @@
 // {from, to} ISO timestamps; metric + scope come in as reactive refs
 // so a scope-picker change refetches automatically.
 
-import type {AttributeMetric, AttributeWindowResult} from '@api/analytics';
 import {
     type MaybeRefOrGetter,
     onScopeDispose,
@@ -14,12 +13,15 @@ import {
     toValue,
     watch
 } from 'vue';
+
 import {
     type DashboardScope as FrontendScope,
     toApiDashboardScope
 } from '@/composables/useDashboardScope';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import * as ws from '@/tools/websocket';
+
+import type {AttributeMetric, AttributeWindowResult} from '@api/analytics';
 
 export interface AttributionRange {
     from: string;

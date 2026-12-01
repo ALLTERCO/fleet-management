@@ -9,11 +9,11 @@ Regenerate with `cd backend && npm run generate`.
 
 ## Summary
 
-- Focused contracts checked: **36**
-- Documented (match): **36**
+- Focused contracts checked: **33**
+- Documented (match): **33**
 - Missing doc mention: **0**
-- Focused breakdown: 25 RPC + 6 HTTP + 5 events
-- Full generated inventory: 1234 RPC + 73 HTTP + 92 events
+- Focused breakdown: 25 RPC + 3 HTTP + 5 events
+- Full generated inventory: 1249 RPC + 77 HTTP + 91 events
 
 > This is a focused priority report, not an exhaustive contract list.
 > Use `docs/generated/api.openapi.json` and the generated inventories
@@ -27,7 +27,7 @@ Canonical docs scanned: `docs/architecture/rpc-layers.md`, `docs/reference/ai-an
 
 All contracts documented.
 
-## HTTP — 0 missing / 6 focused
+## HTTP — 0 missing / 3 focused
 
 All contracts documented.
 

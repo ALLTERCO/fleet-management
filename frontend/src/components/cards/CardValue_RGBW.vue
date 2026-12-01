@@ -333,6 +333,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue';
+
 import {useCardRpc} from '@/composables/useCardRpc';
 import {useLightCalibration} from '@/composables/useLightCalibration';
 import {useOptimisticSlider} from '@/composables/useOptimisticSlider';
@@ -349,11 +350,13 @@ import {
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
 import {loadDailyEnergy} from '@/tools/dailyEnergyLoader';
-import type {entity_t} from '@/types';
+
 import CardSlider from '../core/CardSlider.vue';
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
 import CardToggle from './CardToggle.vue';
+
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

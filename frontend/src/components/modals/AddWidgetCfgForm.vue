@@ -59,6 +59,17 @@
 </template>
 
 <script setup lang="ts">
+import AddWidgetCfgActivityHeatmap from './AddWidgetCfgActivityHeatmap.vue';
+import AddWidgetCfgChart from './AddWidgetCfgChart.vue';
+import AddWidgetCfgCrossSiteBar from './AddWidgetCfgCrossSiteBar.vue';
+import AddWidgetCfgGauge from './AddWidgetCfgGauge.vue';
+import AddWidgetCfgInfo from './AddWidgetCfgInfo.vue';
+import AddWidgetCfgMaintenance from './AddWidgetCfgMaintenance.vue';
+import AddWidgetCfgSiteGrid from './AddWidgetCfgSiteGrid.vue';
+import AddWidgetCfgStateTimeline from './AddWidgetCfgStateTimeline.vue';
+import AddWidgetCfgStats from './AddWidgetCfgStats.vue';
+import AddWidgetCfgTopConsumers from './AddWidgetCfgTopConsumers.vue';
+
 import type {
     ChartCfg,
     CrossBarCfg,
@@ -72,16 +83,6 @@ import type {
 } from '@/helpers/widgetBuilders';
 import type {shelly_device_t} from '@/types';
 import type {UiWidgetId} from '@/types/dashboard-entry';
-import AddWidgetCfgActivityHeatmap from './AddWidgetCfgActivityHeatmap.vue';
-import AddWidgetCfgChart from './AddWidgetCfgChart.vue';
-import AddWidgetCfgCrossSiteBar from './AddWidgetCfgCrossSiteBar.vue';
-import AddWidgetCfgGauge from './AddWidgetCfgGauge.vue';
-import AddWidgetCfgInfo from './AddWidgetCfgInfo.vue';
-import AddWidgetCfgMaintenance from './AddWidgetCfgMaintenance.vue';
-import AddWidgetCfgSiteGrid from './AddWidgetCfgSiteGrid.vue';
-import AddWidgetCfgStateTimeline from './AddWidgetCfgStateTimeline.vue';
-import AddWidgetCfgStats from './AddWidgetCfgStats.vue';
-import AddWidgetCfgTopConsumers from './AddWidgetCfgTopConsumers.vue';
 
 // Each Cfg is a parent-owned reactive() object — Vue's reactivity tracks
 // nested mutations through the prop so the parent stays the SoT without

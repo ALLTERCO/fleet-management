@@ -504,6 +504,8 @@ export interface Dashboard {
     items: DashboardItem[];
     createdAt: string;
     updatedAt: string | null;
+    /** Raised by one on every change to the dashboard or one of its items. */
+    revision: number;
 }
 
 export interface DashboardTemplateSeed {
@@ -687,7 +689,8 @@ export const DASHBOARD_SCHEMA: JsonSchema = {
         'settings',
         'items',
         'createdAt',
-        'updatedAt'
+        'updatedAt',
+        'revision'
     ],
     properties: {
         id: {type: 'integer'},
@@ -702,7 +705,13 @@ export const DASHBOARD_SCHEMA: JsonSchema = {
         settings: DASHBOARD_SETTINGS_SCHEMA,
         items: {type: 'array', items: DASHBOARD_ITEM_SCHEMA},
         createdAt: {type: 'string'},
-        updatedAt: {type: ['string', 'null']}
+        updatedAt: {type: ['string', 'null']},
+        revision: {
+            type: 'integer',
+            minimum: 1,
+            description:
+                'Raised by one on every change to the dashboard or one of its items (Item.AddBulk: once per item). Send it back as expectedRevision.'
+        }
     }
 };
 
@@ -889,6 +898,12 @@ export const DASHBOARD_ITEM_SET_ALL_PARAMS_SCHEMA: JsonSchema = {
                 additionalProperties: false,
                 properties: DASHBOARD_ITEM_INPUT_PROPERTIES
             }
+        },
+        expectedRevision: {
+            type: 'integer',
+            minimum: 1,
+            description:
+                'The dashboard revision this layout was edited from. A different current revision is refused with ResourceConflict; omit it to replace unconditionally.'
         }
     }
 };
@@ -978,83 +993,6 @@ export const DASHBOARD_CLONE_PARAMS_SCHEMA: JsonSchema = {
         id: DASHBOARD_ID_SCHEMA,
         name: NAME_SCHEMA,
         scope: DASHBOARD_SCOPE_SCHEMA
-    }
-};
-
-// --- V2 List/Get/Create/Update with the new shape --------------------
-
-export const DASHBOARD_LIST_V2_PARAMS_SCHEMA: JsonSchema = {
-    type: 'object',
-    additionalProperties: false,
-    properties: {
-        organizationId: ORG_ID_SCHEMA,
-        dashboardType: {type: 'string', enum: [...DASHBOARD_TYPES]},
-        groupId: {type: 'integer', minimum: 1},
-        locationId: {type: 'integer', minimum: 1},
-        tagId: {type: 'integer', minimum: 1},
-        q: {type: 'string', minLength: 1, maxLength: 200},
-        limit: {type: 'integer', minimum: 0, maximum: 500},
-        offset: {type: 'integer', minimum: 0}
-    }
-};
-
-export const DASHBOARD_LIST_V2_RESPONSE_SCHEMA: JsonSchema = {
-    type: 'object',
-    required: ['items', 'total', 'limit', 'offset', 'has_more'],
-    properties: {
-        items: {type: 'array', items: DASHBOARD_SCHEMA},
-        total: {type: 'integer'},
-        limit: {type: 'integer'},
-        offset: {type: 'integer'},
-        has_more: {type: 'boolean'}
-    }
-};
-
-export const DASHBOARD_GET_V2_PARAMS_SCHEMA: JsonSchema = {
-    type: 'object',
-    required: ['id'],
-    additionalProperties: false,
-    properties: {
-        id: DASHBOARD_ID_SCHEMA,
-        includeItems: {type: 'boolean'},
-        includeSettings: {type: 'boolean'}
-    }
-};
-
-export const DASHBOARD_CREATE_V2_PARAMS_SCHEMA: JsonSchema = {
-    type: 'object',
-    required: ['name', 'dashboardType'],
-    additionalProperties: false,
-    properties: {
-        organizationId: ORG_ID_SCHEMA,
-        name: NAME_SCHEMA,
-        dashboardType: {type: 'string', enum: [...DASHBOARD_TYPES]},
-        scope: DASHBOARD_SCOPE_SCHEMA,
-        template: DASHBOARD_TEMPLATE_KEY_SCHEMA,
-        settings: DASHBOARD_SETTINGS_PATCH_SCHEMA,
-        items: {
-            type: 'array',
-            items: {
-                type: 'object',
-                required: ['kind'],
-                additionalProperties: false,
-                properties: DASHBOARD_ITEM_INPUT_PROPERTIES
-            }
-        }
-    }
-};
-
-export const DASHBOARD_UPDATE_V2_PARAMS_SCHEMA: JsonSchema = {
-    type: 'object',
-    required: ['id'],
-    additionalProperties: false,
-    minProperties: 2,
-    properties: {
-        id: DASHBOARD_ID_SCHEMA,
-        name: NAME_SCHEMA,
-        dashboardType: {type: 'string', enum: [...DASHBOARD_TYPES]},
-        scope: {oneOf: [{type: 'null'}, DASHBOARD_SCOPE_SCHEMA]},
-        settings: DASHBOARD_SETTINGS_PATCH_SCHEMA
     }
 };
 
@@ -1436,7 +1374,7 @@ export const DASHBOARD_DESCRIBE: DescribeOutput = new DescribeBuilder(
         response: DASHBOARD_SCHEMA,
         permission: {component: 'dashboards', operation: 'update'},
         description:
-            'Replace all items in one transaction. Returns updated dashboard.'
+            'Replace all items in one transaction. With expectedRevision, refuses with ResourceConflict when the dashboard changed since that revision. Returns updated dashboard.'
     })
     .registerMethod('Template.List', {
         params: DASHBOARD_TEMPLATE_LIST_PARAMS_SCHEMA,

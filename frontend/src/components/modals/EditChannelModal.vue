@@ -250,11 +250,6 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    Channel,
-    ChannelProvider,
-    ChannelProviderDescriptor
-} from '@api/channel';
 import {
     computed,
     defineAsyncComponent,
@@ -263,6 +258,7 @@ import {
     useId,
     watch
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import EmailAttachmentEditor from '@/components/core/EmailAttachmentEditor.vue';
@@ -272,7 +268,6 @@ import EmailSmtpForm, {
 import EmailTemplateBlock from '@/components/core/EmailTemplateBlock.vue';
 import Input from '@/components/core/Input.vue';
 import IntegrationPreviewPane from '@/components/core/IntegrationPreviewPane.vue';
-import type {TemplateField} from '@/components/core/IntegrationTemplateEditor.vue';
 import ModalFooter from '@/components/core/ModalFooter.vue';
 import ModalHeader from '@/components/core/ModalHeader.vue';
 import ModalTabRail, {
@@ -297,7 +292,15 @@ import {
     type EmailAttachment,
     useNotificationsStore
 } from '@/stores/notifications';
+
 import Modal from './Modal.vue';
+
+import type {
+    Channel,
+    ChannelProvider,
+    ChannelProviderDescriptor
+} from '@api/channel';
+import type {TemplateField} from '@/components/core/IntegrationTemplateEditor.vue';
 
 // IntegrationTemplateEditor is heavy (codemirror + JSON schema) — keep it
 // async so the rest of the modal mounts fast.

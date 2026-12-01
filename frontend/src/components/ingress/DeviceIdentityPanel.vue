@@ -157,7 +157,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref} from 'vue';
-import type {IngressIdentity} from '@/api/deviceIngressRpc';
+
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import Pill from '@/components/core/Pill.vue';
@@ -169,6 +169,8 @@ import {
 } from '@/composables/useDeviceIdentities';
 import {useNowTicker} from '@/composables/useNowTicker';
 import {formatRelative, formatTime, formatUntil} from '@/helpers/format';
+
+import type {IngressIdentity} from '@/api/deviceIngressRpc';
 
 type PillVariant = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
 

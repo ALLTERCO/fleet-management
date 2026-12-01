@@ -127,6 +127,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Checkbox from '@/components/core/Checkbox.vue';
 import Collapse from '@/components/core/Collapse.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
@@ -150,6 +151,7 @@ import {resolveAssetSrc} from '@/helpers/deviceLogo';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {sendRPC} from '@/tools/websocket';
+
 import Button from '../core/Button.vue';
 import Modal from './Modal.vue';
 

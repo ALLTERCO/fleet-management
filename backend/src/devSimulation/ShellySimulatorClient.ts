@@ -1,8 +1,10 @@
 import WebSocket from 'ws';
+
 import {
     bluetoothSimulationTickMs,
     SimulatedShellyDevice
 } from './SimulatedShellyDevice';
+
 import type {ExpandedDeviceProfile, SimulatorRpcRequest} from './types';
 
 const DEFAULT_RECONNECT_BASE_MS = 500;
@@ -54,6 +56,31 @@ export interface ShellySimulatorClientOptions {
     bluBunched?: boolean;
     /** 0..1 share of per-minute EM record pushes not sent. */
     recordPushDropShare?: number;
+    /** Answer delay for EMData/EM1Data GetData and GetNetEnergies. */
+    emDataDelayMs?: number;
+    /** Answer delay for EMData/EM1Data GetRecords. */
+    emRecordsDelayMs?: number;
+}
+
+type EmAnswerDelays = Pick<
+    ShellySimulatorClientOptions,
+    'emDataDelayMs' | 'emRecordsDelayMs'
+>;
+
+const EM_HISTORY_METHOD = /^em1?data\.(getdata|getnetenergies|getrecords)$/i;
+
+/** How long a real meter takes to answer this method; every other method answers at once. */
+export function emAnswerDelayMs(
+    method: string,
+    delays: EmAnswerDelays
+): number {
+    const name = EM_HISTORY_METHOD.exec(method)?.[1].toLowerCase();
+    if (name === undefined) return 0;
+    return (
+        (name === 'getrecords'
+            ? delays.emRecordsDelayMs
+            : delays.emDataDelayMs) ?? 0
+    );
 }
 
 const consoleLogger: SimulatorLogger = {
@@ -62,15 +89,19 @@ const consoleLogger: SimulatorLogger = {
     error: (message) => console.error(message)
 };
 
-export function nextSimulatorPhaseDelay(
+/** Next wall-clock slot (phase + n * interval) after `sentSlot`, the current slot by default. */
+export function nextSimulatorSlot(
     nowMs: number,
     intervalMs: number,
-    phaseMs?: number
-): number {
-    if (phaseMs === undefined) return intervalMs;
-    const remainder = ((nowMs % intervalMs) + intervalMs) % intervalMs;
-    const delay = (phaseMs - remainder + intervalMs) % intervalMs;
-    return delay === 0 ? intervalMs : delay;
+    phaseMs: number,
+    sentSlot = Math.floor((nowMs - phaseMs) / intervalMs)
+): {slot: number; delayMs: number} {
+    // After a stall longer than one interval, send the latest slot once instead of a burst.
+    const slot = Math.max(
+        sentSlot + 1,
+        Math.floor((nowMs - phaseMs) / intervalMs)
+    );
+    return {slot, delayMs: Math.max(0, phaseMs + slot * intervalMs - nowMs)};
 }
 
 export function simulatorReconnectDelay(
@@ -111,6 +142,7 @@ export class ShellySimulatorClient {
     readonly #bluPhaseMs: number | undefined;
     readonly #telemetryPhaseMs: number | undefined;
     readonly #reconnectSpreadMs: number;
+    readonly #answerDelays: EmAnswerDelays;
     #socket: WebSocket | null = null;
     #reconnectTimer: NodeJS.Timeout | null = null;
     #stableTimer: NodeJS.Timeout | null = null;
@@ -148,6 +180,10 @@ export class ShellySimulatorClient {
         this.#bluPhaseMs = options.bluPhaseMs;
         this.#telemetryPhaseMs = options.telemetryPhaseMs;
         this.#reconnectSpreadMs = options.reconnectSpreadMs ?? 0;
+        this.#answerDelays = {
+            emDataDelayMs: options.emDataDelayMs,
+            emRecordsDelayMs: options.emRecordsDelayMs
+        };
         this.#validateOptions();
     }
 
@@ -227,6 +263,16 @@ export class ShellySimulatorClient {
             this.#reconnectSpreadMs < 0
         ) {
             throw new Error('reconnect spread must be a non-negative integer');
+        }
+        for (const delay of Object.values(this.#answerDelays)) {
+            if (
+                delay !== undefined &&
+                (!Number.isSafeInteger(delay) || delay < 0)
+            ) {
+                throw new Error(
+                    'EM answer delays must be non-negative integers'
+                );
+            }
         }
     }
 
@@ -319,24 +365,27 @@ export class ShellySimulatorClient {
         phaseMs: number | undefined,
         intervalMs: number,
         send: () => void,
-        setTimer: (timer: NodeJS.Timeout) => void
+        setTimer: (timer: NodeJS.Timeout) => void,
+        sentSlot?: number
     ): NodeJS.Timeout {
-        const timer = setTimeout(
-            () => {
-                if (socket !== this.#socket || this.#stopped) return;
-                send();
-                setTimer(
-                    this.#scheduleRecurring(
-                        socket,
-                        phaseMs,
-                        intervalMs,
-                        send,
-                        setTimer
-                    )
-                );
-            },
-            nextSimulatorPhaseDelay(Date.now(), intervalMs, phaseMs)
-        );
+        const next =
+            phaseMs === undefined
+                ? undefined
+                : nextSimulatorSlot(Date.now(), intervalMs, phaseMs, sentSlot);
+        const timer = setTimeout(() => {
+            if (socket !== this.#socket || this.#stopped) return;
+            send();
+            setTimer(
+                this.#scheduleRecurring(
+                    socket,
+                    phaseMs,
+                    intervalMs,
+                    send,
+                    setTimer,
+                    next?.slot
+                )
+            );
+        }, next?.delayMs ?? intervalMs);
         timer.unref();
         return timer;
     }
@@ -347,10 +396,16 @@ export class ShellySimulatorClient {
         if (!request) return;
         this.#onRpcRequest?.(request.method);
         const result = this.#device.handleRequest(request);
-        this.#send(socket, result.response);
-        for (const notification of result.notifications) {
-            this.#send(socket, notification);
-        }
+        const answer = (): void => {
+            this.#send(socket, result.response);
+            for (const notification of result.notifications) {
+                this.#send(socket, notification);
+            }
+        };
+        // Each slow answer has its own timer, so later requests are not held behind it.
+        const delayMs = emAnswerDelayMs(request.method, this.#answerDelays);
+        if (delayMs > 0) setTimeout(answer, delayMs).unref();
+        else answer();
         const holdSeconds = this.#device.takeDisconnectRequest();
         if (holdSeconds !== null) this.#holdOffline(socket, holdSeconds);
     }

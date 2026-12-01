@@ -7,8 +7,6 @@
 // gets its own draft section — a field belonging to one provider must never
 // reach another.
 
-import type {Channel, ChannelProvider} from '@api/channel';
-import type {QuietHoursForm} from '@/components/core/QuietHoursSummary.vue';
 import {type ChannelType, isChannelType} from '@/helpers/channelTypes';
 import {
     buildEmailChannelConfig,
@@ -16,6 +14,14 @@ import {
     type EmailChannelConfigForm,
     fillEmailChannelConfigForm
 } from '@/helpers/notificationEmailConfig';
+
+import type {Channel, ChannelProvider} from '@api/channel';
+
+export interface QuietHoursForm {
+    start: string;
+    end: string;
+    timezone: string;
+}
 
 export interface WebhookConfigForm {
     url: string;
@@ -221,9 +227,7 @@ function toQuietHoursForm(quietHours: Channel['quietHours']): QuietHoursForm {
 
 function isStartHour(value: number): boolean {
     return (
-        Number.isInteger(value) &&
-        value >= HOUR_MIN &&
-        value <= START_HOUR_MAX
+        Number.isInteger(value) && value >= HOUR_MIN && value <= START_HOUR_MAX
     );
 }
 

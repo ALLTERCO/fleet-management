@@ -1,4 +1,5 @@
 import {type Ref, ref} from 'vue';
+
 import {UI_CONFIG} from '@/config/ui';
 import {
     type AlertRuleFiring,

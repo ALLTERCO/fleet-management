@@ -7,13 +7,14 @@
 // differs by model and firmware, so a hardcoded payload works on the device
 // in front of you and fails on the next one. Ask, then send.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type EntityMethod = Extract<HostMethod, `entity.${string}`>;
 

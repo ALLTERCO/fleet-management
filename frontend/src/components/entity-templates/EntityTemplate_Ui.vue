@@ -154,6 +154,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import HorizontalSlider from '@/components/core/HorizontalSlider.vue';
 import {sendRPC} from '@/tools/websocket';
 

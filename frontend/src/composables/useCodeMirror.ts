@@ -28,6 +28,7 @@ import {
     ref,
     watch
 } from 'vue';
+
 import type {TemplateTokenDescriptor} from '@/helpers/templateTokens';
 
 // Dark theme matching the design-system tokens.

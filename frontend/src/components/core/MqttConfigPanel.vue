@@ -220,17 +220,19 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {useDeviceConfigPanel} from '@/composables/useDeviceConfigPanel';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
+import CardToggle from '../cards/CardToggle.vue';
 import ConfirmationModal from '../modals/ConfirmationModal.vue';
 import Button from './Button.vue';
 import Collapse from './Collapse.vue';
 import ConfigPanelFooter from './ConfigPanelFooter.vue';
 import Dropdown from './Dropdown.vue';
-import CardToggle from '../cards/CardToggle.vue';
 
 const CHUNK_SIZE = 4096;
 

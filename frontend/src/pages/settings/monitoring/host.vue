@@ -1,6 +1,7 @@
 <template>
     <PageTemplate title="Host" :tabs="monitoringTabs" fill>
         <ErrorBoundary>
+            <BrowserResourcesPanel :identity="browserIdentity" :snapshot="store.browserResourceSnapshot" :shared="store.sharedBrowserResources" :sharing-error="store.browserSharingError" @sample-memory="store.sampleBrowserMemory" />
             <PageSkeleton
                 v-if="store.obsLevel > 0 && !store.latest"
                 variant="cards"
@@ -93,7 +94,7 @@
                         :metrics="eventsPluginsMetrics"
                         :spark-data="cachedHistory.eventsListeners"
                         :spark-color="chartColors.chart5"
-                        tooltip="Event distribution to listeners and loaded plugin workers"
+                        tooltip="Callbacks registered on the server process that answered"
                     />
                     <FlowCard
                         title="Energy Meters"
@@ -136,16 +137,18 @@
                     </div>
                     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 gap-4">
                         <ExpandedVitalCard
+                            :timestamps="historyTimestamps"
                             label="CPU Usage"
                             :value="`${store.latest.cpuUserPct + store.latest.cpuSystemPct}%`"
                             :text-color="(store.latest.cpuUserPct + store.latest.cpuSystemPct) > 90 ? 'vital-critical' : (store.latest.cpuUserPct + store.latest.cpuSystemPct) > 70 ? 'vital-warning' : 'vital-ok'"
-                            :spark-data="cachedHistory.cpuUserPct"
+                            :spark-data="cachedHistory.cpuTotalPct"
                             :color="chartColors.chart7"
                             unit="%"
                             :thresholds="[{value: 70, color: chartColors.warning, label: 'Warning'}, {value: 90, color: chartColors.danger, label: 'Critical'}]"
                             tooltip="Process CPU time as % of one core"
                         />
                         <ExpandedVitalCard
+                            :timestamps="historyTimestamps"
                             label="Event Loop Lag"
                             :value="formatMs(store.latest.eventLoopLagMs)"
                             :text-color="store.latest.eventLoopLagMs > 100 ? 'vital-critical' : store.latest.eventLoopLagMs > 50 ? 'vital-warning' : 'vital-ok'"
@@ -156,6 +159,7 @@
                             tooltip="Time the Node.js event loop is delayed. >50ms degraded, >100ms critical"
                         />
                         <ExpandedVitalCard
+                            :timestamps="historyTimestamps"
                             label="Memory (RSS)"
                             :value="`${store.latest.rssM}MB`"
                             :spark-data="cachedHistory.rssM"
@@ -164,6 +168,7 @@
                             tooltip="Total process memory including heap, stack, and native allocations"
                         />
                         <ExpandedVitalCard
+                            :timestamps="historyTimestamps"
                             label="Heap"
                             :value="`${store.latest.heapUsedM}/${store.latest.heapLimitM || store.latest.heapTotalM}MB`"
                             :suffix="trendArrow(store.latest.heapTrend)"
@@ -174,6 +179,7 @@
                             tooltip="V8 heap used vs the --max-old-space-size limit"
                         />
                         <ExpandedVitalCard
+                            :timestamps="historyTimestamps"
                             label="Browser Sessions"
                             :value="String(store.latest.wsClients)"
                             :spark-data="cachedHistory.wsClients"
@@ -181,13 +187,15 @@
                             tooltip="Active browser sessions connected via WebSocket"
                         />
                         <ExpandedVitalCard
+                            :timestamps="historyTimestamps"
                             label="Devices Online"
-                            :value="String(store.latest.devicesTotal)"
+                            :value="String(store.latest.devicesTotal ?? 'Unavailable')"
                             :spark-data="cachedHistory.devicesTotal"
                             :color="chartColors.primary"
                             tooltip="Total number of Shelly devices currently connected"
                         />
                         <ExpandedVitalCard
+                            :timestamps="historyTimestamps"
                             label="Active Handles"
                             :value="String(store.latest.activeHandles)"
                             :spark-data="cachedHistory.activeHandles"
@@ -214,32 +222,32 @@
                     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                         <VitalCard
                             label="mDNS Scanner"
-                            :value="store.latest.mdnsRunning ? 'Running' : 'Stopped'"
+                            :value="store.latest.mdnsRunning == null ? 'Unavailable' : store.latest.mdnsRunning ? 'Running' : 'Stopped'"
                             :color="store.latest.mdnsRunning ? 'green' : 'neutral'"
                             tooltip="Local network device discovery service"
                         />
                         <VitalCard
                             label="FW Scheduler"
-                            :value="store.latest.firmwareRunning ? 'Running' : 'Stopped'"
+                            :value="store.latest.firmwareRunning == null ? 'Unavailable' : store.latest.firmwareRunning ? 'Running' : 'Stopped'"
                             :color="store.latest.firmwareRunning ? 'green' : 'neutral'"
                             tooltip="Firmware update scheduling service"
                         />
                         <VitalCard
                             label="Registry Cache"
-                            :value="String(store.latest.registryCacheSize)"
+                            :value="String(store.latest.registryCacheSize ?? 'Unavailable')"
                             color="blue"
                             :spark-data="cachedHistory.registryCacheSize"
                             tooltip="Cached device records in memory for fast lookup"
                         />
                         <VitalCard
                             label="RPC Components"
-                            :value="String(store.latest.commanderComponents)"
+                            :value="String(store.latest.commanderComponents ?? 'Unavailable')"
                             color="blue"
                             tooltip="Registered RPC command handler components"
                         />
                         <VitalCard
                             label="Broadcast/min"
-                            :value="String(store.latest.eventsBroadcastRate)"
+                            :value="String(store.latest.eventsBroadcastRate ?? 'Unavailable')"
                             color="blue"
                             :spark-data="cachedHistory.eventsBroadcastRate"
                             tooltip="Events broadcast to browser sessions per minute"
@@ -318,23 +326,33 @@
 </template>
 
 <script setup lang="ts">
-import {type ComputedRef, computed, inject} from 'vue';
+import {type ComputedRef, computed, inject, onBeforeUnmount} from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
 import PageSkeleton from '@/components/core/PageSkeleton.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
+import BrowserResourcesPanel from '@/components/monitoring/BrowserResourcesPanel.vue';
 import ExpandedVitalCard from '@/components/monitoring/ExpandedVitalCard.vue';
 import FlowCard from '@/components/monitoring/FlowCard.vue';
 import VitalCard from '@/components/monitoring/VitalCard.vue';
+import {browserUiIdentity} from '@/helpers/browserUiIdentity';
 import {chartColors} from '@/helpers/chartUtils';
 import {formatMs} from '@/helpers/format';
 import {useMonitoringStore} from '@/stores/monitoring';
+
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');
 
 const store = useMonitoringStore();
+const browserIdentity = browserUiIdentity();
+const releaseBrowserReports = store.watchBrowserReports();
+onBeforeUnmount(releaseBrowserReports);
 
+const historyTimestamps = computed(() => store.history.map((point) => point.ts));
+
+const cpuSystemHistory = computed(() => store.historyField('cpuSystemPct'));
 const cachedHistory = computed(() => ({
     initActive: store.historyField('initActive'),
     statusQueueSize: store.historyField('statusQueueSize'),
@@ -350,7 +368,8 @@ const cachedHistory = computed(() => ({
     waitingRoomPending: store.historyField('waitingRoomPending'),
     registryCacheSize: store.historyField('registryCacheSize'),
     eventsBroadcastRate: store.historyField('eventsBroadcastRate'),
-    cpuUserPct: store.historyField('cpuUserPct'),
+    cpuTotalPct: store.historyField('cpuUserPct').map((user, index) =>
+        user + cpuSystemHistory.value[index]),
     activeHandles: store.historyField('activeHandles')
 }));
 
@@ -358,9 +377,9 @@ const deviceIngestMetrics = computed(() => {
     const s = store.latest;
     if (!s) return [];
     return [
-        {label: 'online', value: s.devicesTotal},
-        {label: 'init queue', value: s.initActive},
-        {label: 'failures/min', value: s.initFailureRate}
+        {label: 'online', value: s.devicesTotal ?? 'Unavailable'},
+        {label: 'init queue', value: s.initActive ?? 'Unavailable'},
+        {label: 'failures/min', value: s.initFailureRate ?? 'Unavailable'}
     ];
 });
 
@@ -368,9 +387,9 @@ const statusPipelineMetrics = computed(() => {
     const s = store.latest;
     if (!s) return [];
     return [
-        {label: 'msg/min', value: s.statusMsgRate},
-        {label: 'queue', value: s.statusQueueSize},
-        {label: 'flushing', value: s.statusFlushing ? 'yes' : 'no'}
+        {label: 'msg/min', value: s.statusMsgRate ?? 'Unavailable'},
+        {label: 'queue', value: s.statusQueueSize ?? 'Unavailable'},
+        {label: 'flushing', value: s.statusFlushing == null ? 'Unavailable' : s.statusFlushing ? 'yes' : 'no'}
     ];
 });
 
@@ -379,8 +398,8 @@ const rpcCommandsMetrics = computed(() => {
     if (!s) return [];
     return [
         {label: 'avg', value: formatMs(s.rpcAvgMs)},
-        {label: 'err/min', value: s.rpcErrorRate},
-        {label: 'ok/min', value: s.rpcSuccessRate}
+        {label: 'err/min', value: s.rpcErrorRate ?? 'Unavailable'},
+        {label: 'ok/min', value: s.rpcSuccessRate ?? 'Unavailable'}
     ];
 });
 
@@ -390,9 +409,9 @@ const databaseMetrics = computed(() => {
     return [
         {
             label: 'pool',
-            value: `${s.dbPoolTotal - s.dbPoolIdle}/${s.dbPoolTotal}`
+            value: s.dbPoolTotal == null || s.dbPoolIdle == null ? 'Unavailable' : `${s.dbPoolTotal - s.dbPoolIdle}/${s.dbPoolTotal}`
         },
-        {label: 'waiting', value: s.dbPoolWaiting},
+        {label: 'waiting', value: s.dbPoolWaiting ?? 'Unavailable'},
         {label: 'avg', value: formatMs(s.dbAvgMs)}
     ];
 });
@@ -401,10 +420,10 @@ const eventsPluginsMetrics = computed(() => {
     const s = store.latest;
     if (!s) return [];
     return [
-        {label: 'listeners', value: s.eventsListeners},
-        {label: 'event types', value: s.eventsTypes},
-        {label: 'plugins', value: s.pluginsLoaded},
-        {label: 'workers', value: s.pluginWorkers}
+        {label: 'callbacks registered', value: s.eventsReported ? s.eventsListeners ?? 'Unavailable' : '—'},
+        {label: 'event types', value: s.eventsTypes ?? 'Unavailable'},
+        {label: 'plugins', value: s.pluginsLoaded ?? 'Unavailable'},
+        {label: 'workers', value: s.pluginWorkers ?? 'Unavailable'}
     ];
 });
 
@@ -412,15 +431,16 @@ const emSyncMetrics = computed(() => {
     const s = store.latest;
     if (!s) return [];
     return [
-        {label: 'queue', value: s.emQueueSize},
-        {label: 'active', value: `${s.emActiveSyncs}/40`}
+        {label: 'queue', value: s.emQueueSize ?? 'Unavailable'},
+        {label: 'active / current limit', value: `${s.emActiveSyncs ?? 'Unavailable'} / ${s.emSlotLimit ?? 'Unavailable'}`},
+        {label: 'configured maximum', value: s.emMaxConcurrent ?? 'Unavailable'}
     ];
 });
 
 const waitingRoomMetrics = computed(() => {
     const s = store.latest;
     if (!s) return [];
-    return [{label: 'pending', value: s.waitingRoomPending}];
+    return [{label: 'pending', value: s.waitingRoomPending ?? 'Unavailable'}];
 });
 
 const hasCounters = computed(() => Object.keys(store.counterRates).length > 0);

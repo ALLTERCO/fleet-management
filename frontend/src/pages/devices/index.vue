@@ -107,6 +107,7 @@
                 @apply-generic="applyFilters"
             />
             <AddDeviceWizard
+                v-if="addDeviceWizardMounted"
                 :visible="addDeviceWizardVisible"
                 :kind="pendingKind"
                 @close="addDeviceWizardVisible = false"
@@ -158,24 +159,31 @@
 <script setup lang="ts">
 import '@/styles/card-system.css';
 import '@/styles/device-page.css';
+
+import {
+    computed,
+    defineAsyncComponent,
+    onMounted,
+    onUnmounted,
+    ref,
+    watch
+} from 'vue';
+import {useRoute, useRouter} from 'vue-router';
+
 import {
     type DeviceFilterView, 
     deviceMatchesFilters
 } from '@api/deviceFilters';
-import type {DefineComponent} from 'vue';
-import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
-import {useRoute, useRouter} from 'vue-router';
 import DeviceFleetCard from '@/components/cards/DeviceFleetCard.vue';
 import Button from '@/components/core/Button.vue';
-import type {FilterSection} from '@/components/core/FilterModal.vue';
 import FilterModal from '@/components/core/FilterModal.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import TagChip from '@/components/core/TagChip.vue';
 import AddDeviceMenu from '@/components/devices/add/AddDeviceMenu.vue';
-import AddDeviceWizard from '@/components/devices/add/AddDeviceWizard.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 import BTHomeDeviceInspector from '@/components/pages/devices/BTHomeDeviceInspector.vue';
 import BTHomeDeviceWidget from '@/components/widgets/BTHomeDeviceWidget.vue';
+import {useMountOnFirstOpen} from '@/composables/useMountOnFirstOpen';
 import {useDeviceSectionTabs} from '@/composables/useSectionTabs';
 import {useSubjectAssociations} from '@/composables/useSubjectAssociations';
 import {UI_CONFIG} from '@/config/ui';
@@ -186,7 +194,6 @@ import {
 import {DeviceBoard} from '@/helpers/components';
 import {getDeviceName} from '@/helpers/device';
 import {deleteFleetDevice} from '@/helpers/deviceDeleteRpc';
-
 import {deviceTypeOf} from '@/helpers/deviceTypeFilter';
 import {
     booleanSection,
@@ -203,13 +210,20 @@ import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';
 import {useLocationsStore} from '@/stores/locations';
 import {useRightSideMenuStore} from '@/stores/right-side';
-import type {SensorDevice} from '@/stores/sensors';
 import {useTagsStore} from '@/stores/tags';
 import {useToastStore} from '@/stores/toast';
-import type {WizardKind} from '@/stores/virtualDeviceDraftStore';
 import {onDeviceCreated} from '@/tools/websocket';
+
+import type {DefineComponent} from 'vue';
+import type {FilterSection} from '@/components/core/FilterModal.vue';
+import type {SensorDevice} from '@/stores/sensors';
+import type {WizardKind} from '@/stores/virtualDeviceDraftStore';
 import type {shelly_device_t} from '@/types';
 import type {StatItem} from '@/types/page-template';
+
+const AddDeviceWizard = defineAsyncComponent(
+    () => import('@/components/devices/add/AddDeviceWizard.vue')
+);
 
 interface BTHomeCard extends SensorDevice {
     shellyID: string;
@@ -271,6 +285,7 @@ const saved = loadSavedState();
 
 const nameFilter = ref(String(route.query.search ?? saved?.nameFilter ?? ''));
 const addDeviceWizardVisible = ref(false);
+const addDeviceWizardMounted = useMountOnFirstOpen(addDeviceWizardVisible);
 // The device kind picked in the add-device menu; seeds the wizard's first step.
 const pendingKind = ref<WizardKind>(null);
 const sortMode = ref<SortMode>(

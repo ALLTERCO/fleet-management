@@ -56,6 +56,7 @@
 
 import FloorPlanDeviceImportSection from '@/components/locations/floorplan/FloorPlanDeviceImportSection.vue';
 import FloorPlanZoneImportSection from '@/components/locations/floorplan/FloorPlanZoneImportSection.vue';
+
 import type {SvgPlanReadState} from '@/composables/useSvgPlanImport';
 import type {FloorPlanGeometryResolution} from '@/helpers/floor-plan-geometry-resolver';
 import type {ZoneConfirmation} from '@/helpers/floor-plan-zone-import';

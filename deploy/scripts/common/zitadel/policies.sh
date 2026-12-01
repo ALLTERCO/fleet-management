@@ -17,13 +17,14 @@ upload_label_logo_at() {
     local curl_args=(
         -sS -o /dev/null -w '%{http_code}'
         -X POST "${ZITADEL_URL}${api_path}"
-        -H "Authorization: Bearer ${TOKEN}"
+        -H @-
         -F "file=@${file_path}"
     )
     [ -n "${ZITADEL_HOST_HEADER:-}" ] && curl_args+=(-H "Host: ${ZITADEL_HOST_HEADER}")
     [ -n "${ZITADEL_ORG_HEADER:-}" ] && curl_args+=(-H "x-zitadel-orgid: ${ZITADEL_ORG_HEADER}")
     local code
-    code=$(curl "${curl_args[@]}")
+    # The bearer token is read from stdin, never passed in argv.
+    code=$(printf 'Authorization: Bearer %s\n' "$TOKEN" | curl "${curl_args[@]}")
     if [ "$code" = "200" ]; then
         echo "  Uploaded logo from $file_path"
     else
@@ -63,13 +64,38 @@ has_privacy_overrides() {
     return 1
 }
 
+# The template's colours become the sign-in colours of an organization that has
+# no branding of its own yet, so a Branding page edit is never overwritten.
+# shortcut: colours only; the template logo is a bundle path, not a file here.
+apply_template_brand_defaults() {
+    local file="${FM_BRAND_CUSTOMIZATION_FILE:-}" preview colors
+    [ -n "$file" ] && [ -f "$file" ] || return 1
+    [ -n "${CLIENT_ID:-}" ] && [ -n "${ORGANIZATION_ID:-}" ] || return 1
+    preview=$(ZITADEL_ORG_HEADER="$ORGANIZATION_ID" zitadel_api "GET" \
+        "/management/v1/policies/label/_preview" "" "$TOKEN" "$ZITADEL_URL")
+    # Fails closed: no clear answer means the organization may have its own.
+    echo "$preview" | jq -e '[.policy.isDefault?, .isDefault?]
+        | map(select(. != null)) | length > 0 and all(. == true)' \
+        >/dev/null 2>&1 || return 1
+    colors=$(jq -r '
+        def hex: if type == "string" and test("\\A#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\\z")
+                 then . else "" end;
+        (.theme // {}) | [(.primary | hex), (.background | hex), (.text | hex)]
+        | join("|")' "$file" 2>/dev/null) || return 1
+    # A non-blank separator keeps an empty field in its place.
+    IFS='|' read -r FM_BRAND_PRIMARY_COLOR FM_BRAND_BACKGROUND_COLOR \
+        FM_BRAND_FONT_COLOR <<<"$colors"
+    has_brand_overrides || return 1
+    echo "Using template colours for the sign-in page (org $ORGANIZATION_ID)"
+}
+
 configure_label_policy() {
     local label_get_path label_put_path label_activate_path
     local label_logo_path label_logo_dark_path label_icon_path label_icon_dark_path
     local label_font_path label_scope current_label label_body label_response
     local label_create_response activate_response
 
-    if ! has_brand_overrides; then
+    if ! has_brand_overrides && ! apply_template_brand_defaults; then
         echo "Skipping label policy (no FM_BRAND_* overrides)"
         return 0
     fi
@@ -228,35 +254,165 @@ configure_privacy_policy() {
     unset ZITADEL_ORG_HEADER
 }
 
-configure_login_force_mfa() {
-    local desired="$1"
-    local current body response
-    current=$(zitadel_api "GET" "/admin/v1/policies/login" "" "$TOKEN" "$ZITADEL_URL")
-    if ! echo "$current" | jq -e '.policy' >/dev/null 2>&1; then
-        echo "  WARNING: cannot read default Login Policy — skipping forceMfa" >&2
+configure_login_force_mfa() (
+    set -o pipefail
+    local desired="$1" organization="${2:-}" global_owner="${3:-}" verify_only="${4:-false}"
+    local current values expected body fresh response actual actual_values idps path
+    local ZITADEL_ORG_HEADER
+    unset ZITADEL_ORG_HEADER
+    path=/admin/v1/policies/login
+    if [ -n "$organization" ]; then
+        export ZITADEL_ORG_HEADER="$organization"
+        path=/management/v1/policies/login
+    fi
+    case "$desired" in
+        true|false) ;;
+        *) echo "ERROR: forceMfa must be true|false" >&2; return 1 ;;
+    esac
+    current=$(zitadel_api GET "$path" "" "$TOKEN" "$ZITADEL_URL") || return
+    values=$(printf '%s' "$current" | login_policy_values) || return
+    if [ -n "$organization" ]; then
+        if ! printf '%s' "$current" | jq -e --arg org "$organization" --arg owner "$global_owner" '
+            (.isDefault // .policy.isDefault // false) as $inherited
+            | ($inherited | type) == "boolean" and
+              (if $inherited then
+                  .policy.details.resourceOwner == $owner and
+                  .policy.forceMfa == true and (.policy.forceMfaLocalOnly // false) == false
+               else .policy.details.resourceOwner == $org end)' >/dev/null; then
+            echo "ERROR: organization $organization login policy ownership or inheritance is unverified" >&2
+            return 1
+        fi
+        if printf '%s' "$current" | jq -e '.isDefault // .policy.isDefault' >/dev/null; then
+            echo "  Organization $organization inherits enforced MFA"
+            return 0
+        fi
+    fi
+    expected=$(printf '%s' "$values" | login_policy_mfa_values "$desired") || return
+    if [ "$(printf '%s' "$values" | jq -Sc .)" = "$(printf '%s' "$expected" | jq -Sc .)" ]; then
+        echo "  Login policy already matches (forceMfa=$desired)"
         return 0
     fi
-    body=$(echo "$current" | jq -c --argjson force "$desired" \
-        '.policy
-         | del(.details, .isDefault, .secondFactors, .multiFactors)
-         | .forceMfa = $force')
-    response=$(zitadel_api "PUT" "/admin/v1/policies/login" \
-        "$body" "$TOKEN" "$ZITADEL_URL")
-    if echo "$response" | jq -e '.details' >/dev/null 2>&1 || \
-       echo "$response" | is_zitadel_no_change; then
-        echo "  Login policy applied (forceMfa=$desired)"
-    else
-        echo "  WARNING: login policy update failed" >&2
-        echo "$response" >&2
+    if [ "$verify_only" = true ]; then
+        echo "ERROR: MFA policy changed during organization reconciliation" >&2
+        return 1
     fi
-}
+    body=$(printf '%s' "$current" | jq -c --argjson values "$expected" \
+        '.policy | del(.details, .isDefault, .secondFactors, .multiFactors) +
+         {forceMfa:$values.forceMfa, forceMfaLocalOnly:$values.forceMfaLocalOnly,
+          defaultRedirectUri:(.defaultRedirectUri // "")}') || return
+    idps=$(login_policy_idps "$path") || return
+    fresh=$(zitadel_api GET "$path" "" "$TOKEN" "$ZITADEL_URL") || return
+    if [ "$(printf '%s' "$fresh" | jq -Sc .)" != "$(printf '%s' "$current" | jq -Sc .)" ] || \
+       [ "$(login_policy_idps "$path")" != "$idps" ]; then
+        echo "ERROR: login settings changed while preparing MFA policy" >&2
+        return 1
+    fi
+    response=$(zitadel_api PUT "$path" "$body" "$TOKEN" "$ZITADEL_URL") || return
+    if ! printf '%s' "$response" | jq -e '(.details | type) == "object" and (has("code") | not)' >/dev/null; then
+        echo "ERROR: login policy update failed" >&2
+        return 1
+    fi
+    actual=$(zitadel_api GET "$path" "" "$TOKEN" "$ZITADEL_URL") || return
+    actual_values=$(printf '%s' "$actual" | login_policy_values) || return
+    if [ "$(printf '%s' "$actual_values" | jq -Sc .)" != "$(printf '%s' "$expected" | jq -Sc .)" ] || \
+       [ "$(printf '%s' "$actual" | jq -r '.policy.defaultRedirectUri // ""')" != "$(printf '%s' "$current" | jq -r '.policy.defaultRedirectUri // ""')" ] || \
+       [ "$(printf '%s' "$actual" | jq -r '.policy.details.resourceOwner // ""')" != "$(printf '%s' "$current" | jq -r '.policy.details.resourceOwner // ""')" ] || \
+       [ "$(printf '%s' "$actual" | jq -c '[.isDefault, .policy.isDefault]')" != "$(printf '%s' "$current" | jq -c '[.isDefault, .policy.isDefault]')" ] || \
+       [ "$(login_policy_idps "$path")" != "$idps" ]; then
+        echo "ERROR: login policy failed security-preserving readback" >&2
+        return 1
+    fi
+    echo "  Login policy verified (forceMfa=$desired)"
+)
+
+login_policy_organizations() (
+    set -o pipefail
+    local ZITADEL_ORG_HEADER
+    unset ZITADEL_ORG_HEADER
+    local offset=0 page count total="" sequence="" inventory='[]' body
+    while [ "$offset" -lt 10000 ]; do
+        body=$(jq -cn --arg offset "$offset" \
+            '{query:{offset:$offset,limit:100,asc:true},sortingColumn:"ORG_FIELD_NAME_NAME"}') || return
+        page=$(zitadel_api POST /admin/v1/orgs/_search "$body" "$TOKEN" "$ZITADEL_URL") || return
+        page=$(printf '%s' "$page" | jq -ce '
+            def uint: type == "string" and test("^(0|[1-9][0-9]*)$");
+            if (.details | type) == "object" and (.details | has("processedSequence") | not)
+            then .details.processedSequence = "0" else . end |
+            if type != "object" or has("code") or (.details | type) != "object"
+               or (.details.totalResult | uint | not)
+               or (.details.processedSequence | uint | not)
+               or (.details.totalResult | tonumber) > 10000
+               or (has("result") and (.result | type) != "array")
+               or ((.result // []) | length) > 100
+               or any((.result // [])[];
+                   (.id | type) != "string" or (.id | test("^[A-Za-z0-9_-]+$") | not)
+                   or .details.resourceOwner != .id)
+            then error("invalid organization enumeration")
+            else . + {result:(.result // [])} end') || return
+        if [ -z "$total" ]; then
+            total=$(printf '%s' "$page" | jq -r '.details.totalResult')
+            sequence=$(printf '%s' "$page" | jq -r '.details.processedSequence')
+        elif [ "$(printf '%s' "$page" | jq -r '.details.totalResult')" != "$total" ] || \
+             [ "$(printf '%s' "$page" | jq -r '.details.processedSequence')" != "$sequence" ]; then
+            echo "ERROR: organization enumeration changed between pages" >&2
+            return 1
+        fi
+        count=$(printf '%s' "$page" | jq '.result | length')
+        inventory=$(printf '%s' "$page" | jq -c --argjson previous "$inventory" '$previous + .result') || return
+        offset=$((offset + count))
+        if [ "$offset" -gt "$total" ] || ! printf '%s' "$inventory" | jq -e \
+            'length == (map(.id) | unique | length)' >/dev/null; then
+            echo "ERROR: duplicate or excess organizations" >&2
+            return 1
+        fi
+        if [ "$offset" -eq "$total" ]; then
+            printf '%s' "$inventory" | jq -Sc 'sort_by(.id)'
+            return
+        fi
+        if [ "$count" -eq 0 ]; then
+            echo "ERROR: organization enumeration is truncated" >&2
+            return 1
+        fi
+    done
+    echo "ERROR: organization enumeration exceeds 10000 organizations/pages" >&2
+    return 1
+)
+
+configure_all_organization_mfa() (
+    set -o pipefail
+    local organizations current owner organization verified
+    local ZITADEL_ORG_HEADER
+    unset ZITADEL_ORG_HEADER
+    organizations=$(login_policy_organizations) || return
+    configure_login_force_mfa true || return
+    current=$(zitadel_api GET /admin/v1/policies/login "" "$TOKEN" "$ZITADEL_URL") || return
+    printf '%s' "$current" | login_policy_values >/dev/null || return
+    owner=$(printf '%s' "$current" | jq -er '
+        if .policy.forceMfa == true and (.policy.forceMfaLocalOnly // false) == false
+        then .policy.details.resourceOwner else error("global MFA is not enforced") end') || return
+    while IFS= read -r organization; do
+        [ -n "$organization" ] || continue
+        configure_login_force_mfa true "$organization" "$owner" || return
+    done < <(printf '%s' "$organizations" | jq -r '.[].id')
+    verified=$(login_policy_organizations) || return
+    if [ "$verified" != "$organizations" ]; then
+        echo "ERROR: organization scope changed during MFA reconciliation" >&2
+        return 1
+    fi
+    configure_login_force_mfa true "" "" true || return
+    while IFS= read -r organization; do
+        [ -n "$organization" ] || continue
+        configure_login_force_mfa true "$organization" "$owner" true || return
+    done < <(printf '%s' "$organizations" | jq -r '.[].id')
+    echo "  MFA reconciliation verified for all enumerated organizations"
+)
 
 configure_login_policy_from_env() {
     case "${ZITADEL_FORCE_MFA:-}" in
-        true|1)  configure_login_force_mfa true ;;
+        true|1)  configure_all_organization_mfa ;;
         false|0) configure_login_force_mfa false ;;
         "")      echo "Skipping login policy (ZITADEL_FORCE_MFA unset)" ;;
-        *)       echo "  WARNING: ZITADEL_FORCE_MFA='$ZITADEL_FORCE_MFA' invalid — must be true|false" >&2 ;;
+        *)       echo "ERROR: ZITADEL_FORCE_MFA must be true|false" >&2; return 1 ;;
     esac
 }
 

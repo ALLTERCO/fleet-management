@@ -131,6 +131,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {getBThomeBinaryStateWords} from '@/config/bthome-presentation';
 import {
     formatBTHomeChannelLabel,
@@ -141,6 +142,7 @@ import {
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useRightSideMenuStore} from '@/stores/right-side';
+
 import type {bthomedevice_entity, entity_t} from '@/types';
 
 const SENSOR_ICONS: Record<string, string> = {
@@ -287,9 +289,8 @@ function toggleSection(id: string) {
     }
 }
 
-async function goBack() {
-    const {default: DeviceBoard} = await import('./DeviceBoard.vue');
-    rightSideStore.showInspector(DeviceBoard, {
+function goBack() {
+    rightSideStore.showBoard('device', {
         shellyID: props.shellyID
     });
 }

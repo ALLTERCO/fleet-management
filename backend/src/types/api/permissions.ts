@@ -13,6 +13,9 @@ export const CRUD_OPERATIONS = [
 
 export type CrudOperation = (typeof CRUD_OPERATIONS)[number];
 
+/** The same vocabulary under a platform-neutral name. */
+export type CrudAction = CrudOperation;
+
 export type ComponentName =
     | 'devices'
     | 'actions'
@@ -51,6 +54,8 @@ export type ComponentCapabilityMap = Record<
 
 export interface UiCapabilities {
     components: ComponentCapabilityMap;
+    /** The server's canManageOrganizationSettings answer: settings, users, personas, authz. */
+    manageOrganizationSettings?: boolean;
 }
 
 export const COMPONENT_ORDER: ComponentName[] = [

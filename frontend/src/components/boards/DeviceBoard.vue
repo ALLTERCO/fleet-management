@@ -148,7 +148,7 @@
                     </div>
                 </div>
 
-                <div class="device-hero__tags">
+                <div class="device-hero__tags flex-wrap [&>*]:shrink-0 [&>*]:whitespace-nowrap">
                     <!-- BLU devices online skip the chip — their live state
                          (open/motion/temp/…) already reads in the panel below. -->
                     <span
@@ -203,8 +203,7 @@
                         <i :class="batteryPercent <= 10 ? 'fas fa-battery-empty' : batteryPercent <= 25 ? 'fas fa-battery-quarter' : batteryPercent <= 50 ? 'fas fa-battery-half' : batteryPercent <= 75 ? 'fas fa-battery-three-quarters' : 'fas fa-battery-full'"></i>
                         {{ batteryPercent }}%
                     </span>
-                    <!-- One chip, not two: the version, and where an update
-                         would take it. Actionable — opens firmware settings. -->
+                    <!-- Full versions remain available without widening the update action. -->
                     <button
                         v-if="device?.info?.ver && heroFirmwareUpdate"
                         type="button"
@@ -212,16 +211,14 @@
                         :class="`device-hero__firmware--${heroFirmwareUpdate.stage}`"
                         :title="
                             heroFirmwareUpdate.stage === 'beta'
-                                ? `Beta v${heroFirmwareUpdate.version} available`
-                                : `Update to v${heroFirmwareUpdate.version}`
+                                ? `Installed v${device.info.ver}; beta v${heroFirmwareUpdate.version} available`
+                                : `Installed v${device.info.ver}; update to v${heroFirmwareUpdate.version}`
                         "
+                        :aria-label="`Firmware ${heroFirmwareUpdate.stage === 'beta' ? 'beta ' : ''}update available: v${device.info.ver} to v${heroFirmwareUpdate.version}. Open firmware settings`"
                         @click="openFirmwareSettings(setTab)"
                     >
                         <i class="fas fa-circle-up" aria-hidden="true" />
-                        v{{ device.info.ver }} → v{{ heroFirmwareUpdate.version }}
-                        <template v-if="heroFirmwareUpdate.stage === 'beta'">
-                            beta
-                        </template>
+                        {{ heroFirmwareUpdate.stage === 'beta' ? 'Beta available' : 'Update available' }}
                     </button>
                     <span
                         v-else-if="device?.info?.ver"
@@ -418,6 +415,11 @@
                     >
                         <EntityEM :entity="entity as em_entity" />
                     </div>
+                    <!-- A TRV's own board shows its controls directly; a gateway keeps the list of TRVs -->
+                    <EntityControls
+                        v-else-if="isBluetoothDevice && entity.type === 'blutrv'"
+                        :entity="entity"
+                    />
                     <EntityWidget
                         v-else
                         vertical
@@ -1204,6 +1206,7 @@
 
 <script setup lang="ts">
 import '@/styles/card-system.css';
+
 import {
     computed,
     nextTick,
@@ -1215,6 +1218,7 @@ import {
     watch
 } from 'vue';
 import {useRouter} from 'vue-router';
+
 import CardToggle from '@/components/cards/CardToggle.vue';
 import BluAssistPanel from '@/components/core/BluAssistPanel.vue';
 import ExtractGroupModal from '@/components/devices/add/ExtractGroupModal.vue';
@@ -1224,6 +1228,7 @@ import DeviceDiagnosticsPanel from '@/components/devices/DeviceDiagnosticsPanel.
 import DeviceEnergySettings from '@/components/devices/DeviceEnergySettings.vue';
 import DeviceRelationshipsPanel from '@/components/devices/DeviceRelationshipsPanel.vue';
 import DeviceVirtualPanel from '@/components/devices/DeviceVirtualPanel.vue';
+import EntityControls from '@/components/devices/EntityControls.vue';
 import VirtualDevicePartsPanel from '@/components/devices/VirtualDevicePartsPanel.vue';
 import IrLibraryPanel from '@/components/ir/IrLibraryPanel.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
@@ -1251,7 +1256,6 @@ import {
     getBTHomeEventSourceLabel,
     isBTHomeControlSensor
 } from '@/helpers/bthome-controls';
-import {EntityBoard} from '@/helpers/components';
 import {
     deviceSupports,
     getDeviceName,
@@ -1282,7 +1286,7 @@ import {useRightSideMenuStore} from '@/stores/right-side';
 import {useToastStore} from '@/stores/toast';
 import {debugWarn} from '@/tools/debug';
 import * as ws from '@/tools/websocket';
-import type {bthomedevice_entity, em_entity, entity_t} from '@/types';
+
 import AddonConfig from '../core/AddonConfig.vue';
 import BasicBlock from '../core/BasicBlock.vue';
 import BtHomeConfig from '../core/BtHomeConfig.vue';
@@ -1297,6 +1301,8 @@ import Spinner from '../core/Spinner.vue';
 import VirtualComponentManager from '../core/VirtualComponentManager.vue';
 import EntityWidget from '../widgets/EntityWidget.vue';
 import BoardTabs from './BoardTabs.vue';
+
+import type {bthomedevice_entity, em_entity, entity_t} from '@/types';
 
 type props_t = {shellyID: string};
 
@@ -2881,12 +2887,11 @@ async function connectToWs() {
 }
 
 function entityClicked(entity: entity_t) {
-    rightSideStore.showInspector(EntityBoard, {entity, fromDevice: true});
+    rightSideStore.showBoard('entity', {entity, fromDevice: true});
 }
 
-async function openSensorGroupDetail(group: SensorGroup) {
-    const {default: BleDeviceBoard} = await import('./BleDeviceBoard.vue');
-    rightSideStore.showInspector(BleDeviceBoard, {
+function openSensorGroupDetail(group: SensorGroup) {
+    rightSideStore.showBoard('bleDevice', {
         shellyID: shellyID.value,
         addr: group.key,
         displayName: group.name,

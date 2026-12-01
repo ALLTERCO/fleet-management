@@ -1,3 +1,5 @@
+import * as ws from '@/tools/websocket';
+
 import type {
     EnergyApplyLogicalMeterMeaningChangeParams,
     EnergyApplyLogicalMeterMeaningChangeResponse,
@@ -8,7 +10,6 @@ import type {
     EnergyPreviewLogicalMeterMeaningChangeParams,
     EnergyPreviewLogicalMeterMeaningChangeResponse
 } from '@api/energy';
-import * as ws from '@/tools/websocket';
 
 const DST = 'FLEET_MANAGER';
 

@@ -55,11 +55,12 @@
 </template>
 
 <script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import {
     type DeviceRelationshipsGraph, 
     relationships
 } from '@host/relationships';
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Notification from '@/components/core/Notification.vue';
 import Spinner from '@/components/core/Spinner.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';

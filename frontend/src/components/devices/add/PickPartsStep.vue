@@ -134,8 +134,9 @@
 </template>
 
 <script setup lang="ts">
-import {type SourceComponentCandidate, virtualDevices} from '@host/virtualDevices';
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
+import {type SourceComponentCandidate, virtualDevices} from '@host/virtualDevices';
 import Button from '@/components/core/Button.vue';
 import FilterPill from '@/components/core/FilterPill.vue';
 import FilterSelect from '@/components/core/FilterSelect.vue';

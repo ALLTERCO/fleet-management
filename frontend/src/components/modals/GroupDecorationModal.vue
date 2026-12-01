@@ -51,15 +51,18 @@
 </template>
 
 <script setup lang="ts">
-import type {Group} from '@api/group';
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DecorationAvatar from '@/components/core/DecorationAvatar.vue';
 import {useDecorationDraft} from '@/composables/useDecorationDraft';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useGroupsStore} from '@/stores/groups';
+
 import AssetPickerModal from './AssetPickerModal.vue';
 import Modal from './Modal.vue';
+
+import type {Group} from '@api/group';
 
 const props = defineProps<{
     visible: boolean;

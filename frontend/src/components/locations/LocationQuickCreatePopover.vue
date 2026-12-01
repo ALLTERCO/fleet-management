@@ -84,11 +84,13 @@
 
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Modal from '@/components/modals/Modal.vue';
 import {buildTree} from '@/helpers/locationTree';
-import type {LocationKind} from '@/stores/locations';
 import {useLocationsStore} from '@/stores/locations';
+
+import type {LocationKind} from '@/stores/locations';
 
 const props = withDefaults(
     defineProps<{

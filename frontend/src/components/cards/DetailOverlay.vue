@@ -92,12 +92,11 @@
 </template>
 
 <script setup lang="ts">
-import type {SensorSource} from '@api/sensor';
-import {computed, ref, watch} from 'vue';
+import {computed, defineAsyncComponent, ref, watch} from 'vue';
+
 import JSONViewer from '@/components/core/JSONViewer.vue';
 import LazyMount from '@/components/core/LazyMount.vue';
 import ViewToggle from '@/components/core/ViewToggle.vue';
-import type {ChartRange} from '@/composables/useChartData';
 import {entityChartMetrics} from '@/composables/useChartData';
 import {getEntityIcon} from '@/config/entity-registry';
 import {normalizeCardType} from '@/helpers/card-accents';
@@ -110,12 +109,20 @@ import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import * as ws from '@/tools/websocket';
-import type {entity_t} from '@/types';
+
 import ChartRangeTabs from './ChartRangeTabs.vue';
 import DetailContent from './DetailContent.vue';
-import DetailMetricChart from './DetailMetricChart.vue';
 import DetailOverlayShell from './DetailOverlayShell.vue';
 import SizePicker from './SizePicker.vue';
+
+import type {SensorSource} from '@api/sensor';
+import type {ChartRange} from '@/composables/useChartData';
+import type {entity_t} from '@/types';
+
+// The chart library loads only when a detail chart is shown.
+const DetailMetricChart = defineAsyncComponent(
+    () => import('./DetailMetricChart.vue')
+);
 
 /** Map entity type to the key used in device.status / device.settings */
 const STATUS_KEY_ALIAS: Record<string, string> = {

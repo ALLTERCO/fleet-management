@@ -65,6 +65,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import ChipField from '@/components/core/ChipField.vue';
 
 const config = defineModel<Record<string, unknown>>({required: true});

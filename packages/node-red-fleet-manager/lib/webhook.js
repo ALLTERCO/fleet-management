@@ -76,11 +76,20 @@ async function requestBody(req) {
     return parseBody(text, String(req.headers?.['content-type'] || ''));
 }
 
+// Proxy and secret headers are for the hook route only, never for a flow.
+function withoutFleetHeaders(headers) {
+    return Object.fromEntries(
+        Object.entries(headers || {}).filter(
+            ([name]) => !name.toLowerCase().startsWith('x-fm-')
+        )
+    );
+}
+
 // No msg.method or msg.topic: operation nodes read those as the FM method.
 function hookMessage(req, body) {
     return {
         payload: body,
-        headers: withoutKey(req.headers, SECRET_HEADER),
+        headers: withoutFleetHeaders(req.headers),
         query: withoutKey(req.query, 'token'),
         fm: {hookId: String(req.params.hookId), httpMethod: req.method}
     };

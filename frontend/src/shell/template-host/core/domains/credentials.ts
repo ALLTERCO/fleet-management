@@ -1,13 +1,14 @@
 // Device credential administration. Secret-bearing responses are never
 // persisted by this domain; callers receive exactly the backend response.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type CredentialMethod = Extract<HostMethod, `credential.${string}`>;
 

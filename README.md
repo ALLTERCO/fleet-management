@@ -1,4 +1,4 @@
-# Fleet Management
+# Shelly Fleet Manager
 
 [![Docker Pulls](https://img.shields.io/docker/pulls/shellygroup/fleet-management)](https://hub.docker.com/r/shellygroup/fleet-management)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](./LICENSE)
@@ -6,6 +6,8 @@
 Fleet Manager is a self-hosted service for managing fleets of
 [Shelly](https://shelly.com) Gen2+ (Plus, Pro, Mini) and Wall Display devices
 via outbound WebSocket from a single dashboard.
+
+[Install](#quick-start) · [Update](#updating) · [Documentation](#documentation) · [Support](#support) · [Contribute](#contributing)
 
 - Real-time device monitoring and control
 - Fleet alerts with rules and notification channels
@@ -30,8 +32,12 @@ via outbound WebSocket from a single dashboard.
 
 ### One-command bootstrap
 
+Use the latest [release](https://github.com/ALLTERCO/fleet-management/releases)
+tag, not the moving `main` branch. Replace `<tag>` below with it, for example
+`v1.93.0`:
+
 ```bash
-git clone https://github.com/ALLTERCO/fleet-management.git
+git clone --branch <tag> --depth 1 https://github.com/ALLTERCO/fleet-management.git
 cd fleet-management
 ./deploy/deploy-public.sh up
 ```
@@ -146,11 +152,15 @@ certificate requirements, and configuration options.
 
 ## Docker Hub
 
-Pre-built multi-arch images (amd64 + arm64):
+Pre-built images are available for Linux AMD64 (Intel/AMD) and ARM64.
+Docker selects the image that matches your machine. Use the full-stack installer
+above to set up the database, identity service and other required services.
 
-```bash
-docker pull shellygroup/fleet-management:latest
-```
+For repeatable installations, choose an exact image version from
+[the published releases](https://github.com/ALLTERCO/fleet-management/releases)
+and set `FM_VERSION` in `deploy/env/public.env` before installation or upgrade.
+Use the installer source from the matching release. `latest` is a moving tag;
+record your selected version and image digest when reporting a problem.
 
 ## MCP
 
@@ -210,7 +220,12 @@ See `plugins/` for source code.
 ## Support
 
 - Bugs and feature requests: [GitHub Issues](https://github.com/ALLTERCO/fleet-management/issues)
-- Run `./deploy/deploy-public.sh doctor` first for deployment problems; include its output in your report.
+- For deployment problems, run `./deploy/deploy-public.sh doctor` and include
+  the relevant output, your Fleet Manager version, operating system and CPU architecture.
+- Remove passwords, tokens, private hostnames and personal or device identifiers
+  from logs and screenshots before sharing them. Do not upload `deploy/state/`.
+- Security reports: follow [SECURITY.md](./SECURITY.md) and contact
+  [security@shelly.com](mailto:security@shelly.com) privately.
 
 ## License
 
@@ -219,6 +234,8 @@ Apache License 2.0 - see [LICENSE](./LICENSE).
 ## Contributing
 
 Contributions are welcome via pull requests on GitHub.
+Read [CONTRIBUTING.md](./CONTRIBUTING.md) for reporting and review guidance.
+AI coding assistants should also read [AGENTS.md](./AGENTS.md).
 
 To work on the code, run Fleet Manager from source with hot reload:
 

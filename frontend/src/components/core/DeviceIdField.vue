@@ -79,6 +79,7 @@
 
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import {deviceMatchesQuery, getDeviceName} from '@/helpers/device';
 import {useDevicesStore} from '@/stores/devices';
 

@@ -259,6 +259,7 @@ import {
     ref
 } from 'vue';
 import {RouterLink} from 'vue-router';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
@@ -266,6 +267,7 @@ import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useAuthStore} from '@/stores/auth';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import type {RouteTab} from '@/types/page-template';
 
 interface IdentityPolicies {

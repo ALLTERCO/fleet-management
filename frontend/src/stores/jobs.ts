@@ -1,15 +1,30 @@
-import type {OperationJobListResponse, OperationJobSnapshot} from '@api/job';
 import {defineStore} from 'pinia';
 import {computed, reactive} from 'vue';
+
+import {formatRpcError} from '@/helpers/domainErrors';
+import {
+    cancelReport,
+    downloadReport,
+    generateReportFile,
+    partialCoverageMessage,
+    ReportCancelledError,
+    ReportPollAbortedError,
+    type ReportProgress
+} from '@/helpers/reportGeneration';
+import {useToastStore} from '@/stores/toast';
 import {debugWarn} from '@/tools/debug';
+
 import * as ws from '../tools/websocket';
 import {JOB_EVENT} from '../tools/wsEvents';
+
+import type {OperationJobListResponse, OperationJobSnapshot} from '@api/job';
 
 export type BackendJobKind =
     | 'certificate'
     | 'credential'
     | 'firmware'
-    | 'backup';
+    | 'backup'
+    | 'report';
 export type BackendJobStatus =
     | 'queued'
     | 'running'
@@ -29,6 +44,16 @@ export interface BackendJobRecord {
     startedAt: number;
     endedAt?: number;
     units: Record<string, BackendJobUnitStatus>;
+    metadata?: Record<string, unknown>;
+    progress?: ReportProgress;
+}
+
+export interface RunReportInput {
+    params: Record<string, unknown>;
+    name: string;
+    label: string;
+    format: string;
+    /** Lets the page that started it find its own report again. */
     metadata?: Record<string, unknown>;
 }
 
@@ -184,6 +209,9 @@ function mergeJobSnapshot(
 
 export const useJobsStore = defineStore('jobs', () => {
     const jobs = reactive(new Map<string, BackendJobRecord>());
+    const toast = useToastStore();
+    // Report waits live here, not in a page, so leaving the page keeps them.
+    const reportAborts = new Map<string, AbortController>();
 
     ws.onJobEvent(handleJobEvent);
     ws.onResyncRequired(reconcileActiveJobs);
@@ -297,8 +325,101 @@ export const useJobsStore = defineStore('jobs', () => {
         });
     }
 
+    function applyReportProgress(progress: ReportProgress): void {
+        const job = progress.jobId ? jobs.get(progress.jobId) : undefined;
+        if (!job || isTerminalStatus(job.status)) return;
+        job.progress = {...job.progress, ...progress};
+        if (typeof progress.percent === 'number') {
+            job.doneCount = Math.round(progress.percent);
+        }
+    }
+
+    // Starts a report and follows it to the end on any page. Ready downloads
+    // the file and leaves a Download toast; failed shows the error.
+    async function runReport(input: RunReportInput): Promise<void> {
+        const abort = new AbortController();
+        let jobId = '';
+        try {
+            const ref = await generateReportFile(
+                ws,
+                {...input.params, format: input.format},
+                input.name,
+                {
+                    signal: abort.signal,
+                    onStart: (id) => {
+                        jobId = id;
+                        reportAborts.set(id, abort);
+                        track({
+                            jobId: id,
+                            kind: 'report',
+                            label: input.label,
+                            status: 'running',
+                            total: 100,
+                            metadata: input.metadata
+                        });
+                    },
+                    onProgress: applyReportProgress
+                }
+            );
+            // Signed out while it ran: the result belongs to nobody here.
+            if (!jobs.has(jobId)) return;
+            applyStatus({jobId, status: 'done'});
+            const coverage = partialCoverageMessage(ref.coverage);
+            if (coverage) {
+                toast.addToast({
+                    type: 'warning',
+                    message: coverage,
+                    persistent: true
+                });
+            }
+            const download = () =>
+                downloadReport(ref, input.format).catch((err: unknown) =>
+                    toast.error(
+                        formatRpcError(err, 'Failed to download report')
+                    )
+                );
+            toast.addToast({
+                type: 'success',
+                message: `${input.label} ready`,
+                action: () => void download(),
+                actionLabel: 'Download',
+                persistent: true
+            });
+            await download();
+        } catch (err) {
+            const cancelled =
+                err instanceof ReportCancelledError ||
+                err instanceof ReportPollAbortedError;
+            if (jobId) {
+                if (!jobs.has(jobId)) return;
+                applyStatus({
+                    jobId,
+                    status: cancelled ? 'cancelled' : 'failed'
+                });
+            }
+            if (cancelled) return;
+            toast.error(
+                `${input.label} failed: ${formatRpcError(err, 'Failed to generate report')}`
+            );
+        } finally {
+            reportAborts.delete(jobId);
+        }
+    }
+
+    // A queued job ends with no Report.Ready push, so stop the wait here.
+    async function cancelReportJob(jobId: string): Promise<void> {
+        try {
+            await cancelReport(ws, jobId);
+        } catch (err) {
+            toast.error(formatRpcError(err, 'Failed to cancel report'));
+            return;
+        }
+        reportAborts.get(jobId)?.abort();
+    }
+
     function clear(): void {
         jobs.clear();
+        for (const abort of reportAborts.values()) abort.abort();
     }
 
     return {
@@ -312,6 +433,8 @@ export const useJobsStore = defineStore('jobs', () => {
         applyStatus,
         applyUnit,
         get,
+        runReport,
+        cancelReportJob,
         clear
     };
 });

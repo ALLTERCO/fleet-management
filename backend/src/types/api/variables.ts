@@ -1,6 +1,7 @@
 /** Public API types for the `variables.*` namespace — action substitution vars. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const VARIABLE_KEY: JsonSchema = {

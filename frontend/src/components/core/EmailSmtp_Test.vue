@@ -73,10 +73,12 @@
 </template>
 
 <script setup lang="ts">
-import type {ChannelTestResult} from '@api/channel';
 import {ref} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
+
+import type {ChannelTestResult} from '@api/channel';
 
 const props = defineProps<{
     endpointId?: number | null;

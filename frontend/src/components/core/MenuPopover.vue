@@ -18,6 +18,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import FloatingPanel from '@/components/core/FloatingPanel.vue';
 
 const props = withDefaults(

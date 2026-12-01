@@ -46,34 +46,20 @@ export function rendererForEntryFile(
 // Trust gate. Every entry must also be declared in frontend/package.json,
 // because the client build resolves template imports from Fleet's tree.
 export const NEUTRAL_ALLOWED_IMPORTS = [
-    '@base-ui/react',
     '@host/core',
-    '@shadcn/react',
     '@template-contract',
     '@shared',
-    'class-variance-authority',
-    'clsx',
-    'cmdk',
     'date-fns',
     'echarts',
     // Client-side report export (DOM -> canvas -> PDF), used by energy-audit.
-    'html2canvas',
+    'html2canvas-pro',
     'jspdf',
     // Map rendering (GeoMap/PickLocationMap in shared/ui) - bundled so
     // maps work on customer networks that block CDNs.
     'leaflet',
     'leaflet.markercluster',
-    'lucide-react',
-    'next-themes',
-    'radix-ui',
-    'react-day-picker',
-    'recharts',
-    'sonner',
-    'shadcn',
-    'tailwind-merge',
     'tailwindcss',
-    'three',
-    'tw-animate-css'
+    'three'
 ];
 
 /** Closed to templates. `@api` is the backend contract: a template gets it as
@@ -97,7 +83,6 @@ export const RENDERER_ALLOWED_IMPORTS: Record<TemplateRenderer, string[]> = {
         '@internationalized/date',
         '@number-flow/vue',
         '@tanstack/query-core',
-        '@tanstack/vue-form',
         '@tanstack/vue-table',
         '@tanstack/vue-virtual',
         '@host',
@@ -108,19 +93,13 @@ export const RENDERER_ALLOWED_IMPORTS: Record<TemplateRenderer, string[]> = {
         'reka-ui',
         'valibot',
         'vue',
-        'vue-i18n',
         'vue-router',
         '@vueuse/core'
     ],
     react: [
         '@host/react',
-        'embla-carousel-react',
-        'input-otp',
         'react',
-        'react-dom/client',
-        'react-hook-form',
-        'react-resizable-panels',
-        'vaul'
+        'react-dom/client'
     ]
 };
 

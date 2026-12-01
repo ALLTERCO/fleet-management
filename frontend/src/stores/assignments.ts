@@ -1,3 +1,12 @@
+import {defineStore} from 'pinia';
+import {ref} from 'vue';
+
+import {toastRpcError} from '@/helpers/domainErrors';
+
+import * as ws from '../tools/websocket';
+import {createStaleGuard, type StaleGuard} from './staleGuard';
+import {useToastStore} from './toast';
+
 import type {
     AssignmentCreateParams,
     AssignmentResourceType,
@@ -5,12 +14,6 @@ import type {
     AssignmentScope,
     AssignmentSubjectType
 } from '@api/assignment';
-import {defineStore} from 'pinia';
-import {ref} from 'vue';
-import {toastRpcError} from '@/helpers/domainErrors';
-import * as ws from '../tools/websocket';
-import {createStaleGuard, type StaleGuard} from './staleGuard';
-import {useToastStore} from './toast';
 
 export type {
     AssignmentResourceType,

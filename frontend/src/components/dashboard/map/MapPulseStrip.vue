@@ -23,8 +23,9 @@
                     <i :class="['fas', stat.icon]" />
                 </span>
                 <span class="pulse-stat__v">
-                    <TweenNumber :value="stat.value" :decimals="decimalsFor(stat)" />
-                    <template v-if="stat.total !== undefined">
+                    <span v-if="stat.value === null" role="img" aria-label="unknown">—</span>
+                    <TweenNumber v-else :value="stat.value" :decimals="decimalsFor(stat)" />
+                    <template v-if="stat.value !== null && stat.total !== undefined">
                         /<TweenNumber :value="stat.total" :decimals="decimalsFor(stat)" />
                     </template>
                     <span v-if="stat.unit" class="pulse-stat__unit">{{ stat.unit }}</span>
@@ -44,7 +45,8 @@ export type PulseLeading = 'live-dot' | 'icon';
 export interface PulseStat {
     id: string;
     label: string;
-    value: number;
+    /** Null while the value is unknown: drawn as a dash, never 0. */
+    value: number | null;
     total?: number;
     unit?: string;
     decimals?: number;

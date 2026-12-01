@@ -1,0 +1,25 @@
+name: Request a feature
+description: Explain a problem and the outcome you need.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the workflow, who uses it and where it becomes difficult.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a successful result look like?
+      description: Give a concrete example, including device models if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing features, integrations or workarounds you tried.
+  - type: markdown
+    attributes:
+      value: Please omit customer data and credentials. Requests do not guarantee a delivery date.

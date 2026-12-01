@@ -40,17 +40,11 @@
                         <i class="fas" :class="settings.enable ? 'fa-toggle-on' : 'fa-toggle-off'" />
                     </button>
                 </div>
-                <div v-if="settings.presence_thr != null || settings.presence_delay != null" class="et-pz__row">
-                    <span class="et-pz__label">Presence threshold</span>
-                    <input type="number" class="et-pz__num" :value="settings.presence_thr ?? settings.presence_delay ?? 0" min="0" max="3600" step="0.1"
-                        @change="(e: Event) => setConfig({presence_thr: Number((e.target as HTMLInputElement).value)})" />
-                    <span class="et-pz__unit">sec</span>
-                </div>
-                <div v-if="settings.absence_thr != null || settings.absence_delay != null" class="et-pz__row">
-                    <span class="et-pz__label">Absence threshold</span>
-                    <input type="number" class="et-pz__num" :value="settings.absence_thr ?? settings.absence_delay ?? 0" min="0" max="3600" step="0.1"
-                        @change="(e: Event) => setConfig({absence_thr: Number((e.target as HTMLInputElement).value)})" />
-                    <span class="et-pz__unit">sec</span>
+                <div v-for="field in timingFields" :key="field.key" class="et-pz__row">
+                    <span class="et-pz__label">{{ field.label }}</span>
+                    <input type="number" class="et-pz__num" :value="settings[field.key]" min="0" step="any"
+                        @change="(e: Event) => setTiming(field.key, (e.target as HTMLInputElement).value)" />
+                    <span v-if="field.delay" class="et-pz__unit">sec</span>
                 </div>
                 <div v-if="settings.color" class="et-pz__row">
                     <span class="et-pz__label">Zone color</span>
@@ -87,6 +81,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import PresenceRadarMap from '@/components/core/PresenceRadarMap.vue';
 import {useDevicesStore} from '@/stores/devices';
 import {sendRPC} from '@/tools/websocket';
@@ -147,6 +142,27 @@ function hexToRgb(hex: string): number[] {
     const g = Number.parseInt(hex.slice(3, 5), 16);
     const b = Number.parseInt(hex.slice(5, 7), 16);
     return [r, g, b];
+}
+
+type TimingKey = 'presence_delay' | 'absence_delay' | 'presence_thr' | 'absence_thr';
+const timingFields = computed(() => [
+    {delay: 'presence_delay', legacy: 'presence_thr', label: 'Presence'},
+    {delay: 'absence_delay', legacy: 'absence_thr', label: 'Absence'}
+].flatMap((field) => {
+    const modern = props.settings?.[field.delay] !== undefined;
+    const key = modern ? field.delay : field.legacy;
+    if (!modern && typeof props.settings?.[key] !== 'number') return [];
+    return [{key: key as TimingKey, delay: modern, label: `${field.label} ${modern ? 'delay' : 'threshold'}`}];
+}));
+
+function setTiming(key: TimingKey, value: string) {
+    const modern = key.endsWith('_delay');
+    const timing = value === '' ? null : Number(value);
+    if ((timing === null && !modern) || (timing !== null && (!Number.isFinite(timing) || timing < 0))) {
+        configError.value = 'Timing must be a non-negative number; only delay fields can be reset.';
+        return;
+    }
+    setConfig({[key]: timing});
 }
 
 async function setConfig(config: Record<string, any>) {

@@ -23,8 +23,9 @@
 </template>
 
 <script setup lang="ts">
-import type {LocationBreadcrumbEntry} from '@api/location';
 import {RouterLink} from 'vue-router';
+
+import type {LocationBreadcrumbEntry} from '@api/location';
 
 defineProps<{items: LocationBreadcrumbEntry[]}>();
 </script>

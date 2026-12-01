@@ -28,6 +28,7 @@
 
 <script setup lang="ts">
 import {getDeviceName} from '@/helpers/device';
+
 import type {TimelineCfg} from '@/helpers/widgetBuilders';
 import type {shelly_device_t} from '@/types';
 

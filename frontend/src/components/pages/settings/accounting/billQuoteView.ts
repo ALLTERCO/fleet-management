@@ -1,17 +1,6 @@
 // View helpers for the Bill page: what Bill.Quote is asked for, and how its
 // answer is written. Pure functions only, so the panel stays a thin shell.
 
-import type {
-    BillQuoteDemandPeriod,
-    BillQuoteDeviceUsage,
-    BillQuoteParams,
-    BillQuoteResponse,
-    BillQuoteSeriesBucket,
-    BillQuoteStatus,
-    BillQuoteUsageBucket
-} from '@api/bill';
-import type {EnergyCommodity} from '@api/energy';
-import type {DataColumn} from '@/components/core/DataList.vue';
 import {
     findExactRecordedBill,
     type RecordedBillComparison,
@@ -27,6 +16,18 @@ import {
     formatNumber
 } from '@/helpers/format';
 import {formatMoney} from '@/helpers/utilityAccounting';
+
+import type {
+    BillQuoteDemandPeriod,
+    BillQuoteDeviceUsage,
+    BillQuoteParams,
+    BillQuoteResponse,
+    BillQuoteSeriesBucket,
+    BillQuoteStatus,
+    BillQuoteUsageBucket
+} from '@api/bill';
+import type {EnergyCommodity} from '@api/energy';
+import type {DataColumn} from '@/components/core/DataList.vue';
 import type {
     TariffResolutionPoint,
     TariffResolvedAssignment

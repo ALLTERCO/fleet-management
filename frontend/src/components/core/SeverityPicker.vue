@@ -19,8 +19,9 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertSeverity} from '@api/alert';
 import {computed} from 'vue';
+
+import type {AlertSeverity} from '@api/alert';
 
 interface Entry {
     value: AlertSeverity;

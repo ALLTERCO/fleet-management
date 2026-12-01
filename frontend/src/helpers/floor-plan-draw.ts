@@ -9,6 +9,7 @@
 // draft looks; this decides what a draft IS.
 
 import {clampToPlan} from '@/helpers/floor-plan-placement';
+
 import type {PlanPoint, WallSegment, ZoneShape} from '@/types/floor-plan';
 
 export type DrawTool = 'zone' | 'wall';

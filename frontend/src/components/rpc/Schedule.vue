@@ -20,7 +20,7 @@
             <Input v-model="custom" label="Cron" />
             <Notification class="mt-4"
                 >Read more about the
-                <a class="underline" href="https://github.com/mongoose-os-libs/cron" target="_blank"
+                <a class="underline" href="https://github.com/mongoose-os-libs/cron" target="_blank" rel="noopener noreferrer"
                     >cron format</a
                 ></Notification
             >
@@ -102,6 +102,7 @@
 </template>
 <script setup lang="ts">
 import {reactive, ref} from 'vue';
+
 import Button from '../core/Button.vue';
 import Input from '../core/Input.vue';
 import Notification from '../core/Notification.vue';

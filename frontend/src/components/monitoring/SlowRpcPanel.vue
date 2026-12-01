@@ -10,9 +10,11 @@
 
 <script setup lang="ts">
 import {useRouter} from 'vue-router';
+
 import SlowOpsPanel from '@/components/monitoring/SlowOpsPanel.vue';
-import type {SlowOpsColumn, SlowOpsRow} from '@/components/monitoring/slowOps';
 import {formatAge} from '@/helpers/format';
+
+import type {SlowOpsColumn, SlowOpsRow} from '@/components/monitoring/slowOps';
 
 const router = useRouter();
 

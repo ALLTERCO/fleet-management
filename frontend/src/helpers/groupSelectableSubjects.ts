@@ -35,10 +35,6 @@ export function buildGroupSelectableSubjects(input: {
     ].sort(compareSubjects);
 }
 
-export function isGroupDeviceLikeMember(member: GroupMemberRef): boolean {
-    return member.subjectType === 'device' || member.subjectType === 'entity';
-}
-
 function deviceSubject(
     device: shelly_device_t,
     name: string

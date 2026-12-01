@@ -55,12 +55,15 @@ import {
     onMounted,
     ref
 } from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import MonitoringSectionHeader from '@/components/monitoring/MonitoringSectionHeader.vue';
 import {formatDuration, formatTimeOfDay} from '@/helpers/format';
+import {createStaleGuard} from '@/stores/staleGuard';
 import {sendRPC} from '@/tools/websocket';
+
 import type {RouteTab} from '@/types/page-template';
 
 interface ConnectionSummary {
@@ -91,6 +94,8 @@ const POLL_INTERVAL_MS = 2000;
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');
 
+const listGuard = createStaleGuard();
+const inspectorGuard = createStaleGuard();
 const connections = ref<ConnectionSummary[]>([]);
 const inspector = ref<ConnectionInspector | null>(null);
 const selectedId = ref<string | null>(null);
@@ -166,10 +171,14 @@ async function fetchInspectorSnapshot(
 }
 
 async function loadConnections(): Promise<void> {
+    const token = listGuard.current();
     try {
-        connections.value = await fetchConnectionList();
+        const rows = await fetchConnectionList();
+        if (listGuard.isStale(token)) return;
+        connections.value = rows;
         listError.value = null;
     } catch (err) {
+        if (listGuard.isStale(token)) return;
         listError.value = describeError(err);
         return;
     }
@@ -177,16 +186,23 @@ async function loadConnections(): Promise<void> {
 }
 
 async function loadInspector(connectionId: string): Promise<void> {
+    const token = inspectorGuard.current();
     try {
-        inspector.value = await fetchInspectorSnapshot(connectionId);
+        const snapshot = await fetchInspectorSnapshot(connectionId);
+        if (inspectorGuard.isStale(token)) return;
+        inspector.value = snapshot;
         inspectorError.value = null;
     } catch (err) {
+        if (inspectorGuard.isStale(token)) return;
         inspector.value = null;
         inspectorError.value = describeError(err);
     }
 }
 
 function onConnectionClick(conn: ConnectionSummary): void {
+    inspectorGuard.bump();
+    inspector.value = null;
+    inspectorError.value = null;
     selectedId.value = conn.connectionId;
     void loadInspector(conn.connectionId);
 }
@@ -201,6 +217,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+    listGuard.bump();
+    inspectorGuard.bump();
     if (pollHandle) {
         clearInterval(pollHandle);
         pollHandle = null;

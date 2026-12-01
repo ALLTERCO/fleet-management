@@ -1,4 +1,5 @@
 import {formatNumber} from '@/helpers/format';
+
 import type {DashKpiMetric} from '@/types/dashboard-components';
 
 export type KpiSeverity = 'normal' | 'warning' | 'danger';

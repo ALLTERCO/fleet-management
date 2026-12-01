@@ -1,4 +1,5 @@
 import {type ComputedRef, computed} from 'vue';
+
 import {useCustomizationField} from './customization';
 
 export function useNavLabels(): ComputedRef<Record<string, string>> {

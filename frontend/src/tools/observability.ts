@@ -10,7 +10,11 @@
  */
 
 import {shallowRef} from 'vue';
-import {sendRPC} from './websocket';
+
+import {browserUiKey} from '@/helpers/browserUiIdentity';
+
+import {browserResources} from './browserResources';
+import {telemetryRpc} from './telemetryRpc';
 
 export type ObsLevel = 0 | 1 | 2 | 3;
 export const OBS_LEVEL_LABELS = ['OFF', 'Light', 'Medium', 'Full'] as const;
@@ -63,6 +67,7 @@ export function getObsLevel(): ObsLevel {
 }
 
 export function setObsLevel(l: ObsLevel) {
+    const wasCollecting = level >= 2;
     level = l;
     localStorage.setItem('fm_obs_level', String(l));
     if (l === 0) {
@@ -70,7 +75,17 @@ export function setObsLevel(l: ObsLevel) {
         rpcTimingsIdx = 0;
         rpcTimingsCount = 0;
     }
+    if (wasCollecting && l < 2) {
+        telemetryRpc('FLEET_MANAGER', 'System.SubmitTelemetry', {
+            browserResources: null
+        }).catch(() => {
+            // A disconnected socket already loses its report on the server.
+        });
+    }
+    for (const fn of heatmapListeners) fn(isHeatmapEnabled());
     updateWsRate();
+    if (l >= 2) browserResources.start();
+    else browserResources.stop();
     if (l >= 2) {
         startBatchSender();
     } else {
@@ -177,14 +192,67 @@ export function counterRatesBetween(
     if (elapsedMin <= 0) return rates;
     for (const [key, val] of Object.entries(currentCounters)) {
         const prev = prevCounters[key] ?? val;
-        rates[key] = Math.round((val - prev) / elapsedMin);
+        // A decrease starts a new counter lifetime; only its observed activity counts.
+        const delta = val < prev ? val : val - prev;
+        rates[key] = Math.round(delta / elapsedMin);
     }
     return rates;
 }
 
+export interface FailurePercentages {
+    rpcFailurePct: number | null;
+    initFailurePct: number | null;
+}
+
+export function counterFailurePercentagesBetween(
+    prevCounters: Record<string, number>,
+    currentCounters: Record<string, number>
+): FailurePercentages {
+    const percentages: FailurePercentages = {
+        rpcFailurePct: null,
+        initFailurePct: null
+    };
+    for (const [prefix, success, failed] of [
+        ['rpcFailurePct', 'rpc_success', 'rpc_errors'],
+        ['initFailurePct', 'device_inits_succeeded', 'device_inits_failed']
+    ] as const) {
+        const values = [
+            prevCounters[success],
+            prevCounters[failed],
+            currentCounters[success],
+            currentCounters[failed]
+        ];
+        if (!values.every((value) => Number.isFinite(value) && value >= 0))
+            continue;
+        const reset =
+            currentCounters[success] < prevCounters[success] ||
+            currentCounters[failed] < prevCounters[failed];
+        const successes =
+            currentCounters[success] - (reset ? 0 : prevCounters[success]);
+        const failures =
+            currentCounters[failed] - (reset ? 0 : prevCounters[failed]);
+        if (successes + failures > 0)
+            percentages[prefix] = (failures / (successes + failures)) * 100;
+    }
+    return percentages;
+}
+
+let failurePercentages: FailurePercentages = {
+    rpcFailurePct: null,
+    initFailurePct: null
+};
+export function getCounterFailurePercentages(): FailurePercentages {
+    return failurePercentages;
+}
+
 export function computeCounterRates(currentCounters: Record<string, number>) {
     const now = Date.now();
+    failurePercentages = counterFailurePercentagesBetween(
+        prevCounterSnapshot,
+        currentCounters
+    );
     if (prevCounterSnapshotTs > 0) {
+        for (const key of Object.keys(counterRates)) delete counterRates[key];
         Object.assign(
             counterRates,
             counterRatesBetween(
@@ -205,21 +273,24 @@ export function getCounterRates(): Record<string, number> {
 // ── Backend metrics cache ─────────────────────────────────────────────
 
 let cachedMetrics: any = null;
+let metricsRequest = 0;
 
-export async function fetchBackendMetrics(): Promise<any> {
+export async function fetchBackendMetrics(
+    isCurrent: () => boolean = () => true
+): Promise<any> {
+    const request = ++metricsRequest;
     try {
-        const data = await sendRPC(
+        const data = await telemetryRpc(
             'FLEET_MANAGER',
             'System.Health.GetFull',
             {}
         );
+        if (request !== metricsRequest || !isCurrent()) return undefined;
         cachedMetrics = data.metrics ?? null;
-        // Compute counter rates when counters are available
-        if (cachedMetrics?.counters) {
-            computeCounterRates(cachedMetrics.counters);
-        }
+        computeCounterRates(cachedMetrics?.counters ?? {});
         return cachedMetrics;
     } catch {
+        if (request !== metricsRequest || !isCurrent()) return undefined;
         cachedMetrics = null;
         return null;
     }
@@ -232,15 +303,7 @@ export function getCachedBackendMetrics() {
 // ── Debug report ──────────────────────────────────────────────────────
 
 export async function fetchDebugReport(): Promise<any> {
-    try {
-        return await sendRPC(
-            'FLEET_MANAGER',
-            'System.Health.GetDebugReport',
-            {}
-        );
-    } catch {
-        return null;
-    }
+    return telemetryRpc('FLEET_MANAGER', 'System.Health.GetDebugReport', {});
 }
 
 // ── Interaction event tracking (Tier 2+) ─────────────────────────────
@@ -386,7 +449,13 @@ export function flushTelemetryBatch() {
     // the WS telemetry opt-in is on (perf-attack snapshot).
     if (level < 2 && !wsTelemetryEnabled) return;
     const {counts, clicks} = telemetryDeltas();
-    const ws = wsTelemetryEnabled ? getWsTelemetry() : null;
+    const ws = wsTelemetryEnabled
+        ? {
+              patchBufferMaxDepth,
+              droppedFrameCount: droppedFrameCount - flushedDroppedFrameCount,
+              rafFrameTimeMaxMs: Math.round(rafFrameTimeMaxMs * 100) / 100
+          }
+        : null;
     const hasWs = !!(
         ws &&
         (ws.patchBufferMaxDepth > 0 ||
@@ -394,15 +463,23 @@ export function flushTelemetryBatch() {
             ws.rafFrameTimeMaxMs > 0)
     );
     const hasCounts = Object.keys(counts).length > 0;
-    // Nothing new — no RPC. An idle window is not an event.
-    if (!hasCounts && clicks === 0 && !hasWs) return;
-    // Snapshot-then-send, same lossy best-effort semantics as
-    // getWsTelemetry — a failed send drops one window of metrics.
+    const browserSnapshot =
+        level >= 2
+            ? {...browserResources.snapshot(), ui: browserUiKey()}
+            : null;
+    if (!hasCounts && clicks === 0 && !hasWs && !browserSnapshot) return;
+    // Advance before sending so a failed best-effort batch is never replayed.
     markTelemetryFlushed();
+    if (ws) {
+        patchBufferMaxDepth = 0;
+        rafFrameTimeMaxMs = 0;
+        flushedDroppedFrameCount = droppedFrameCount;
+    }
     // Fire-and-forget RPC; backend maps keys into Prometheus counters
     // under the `ui_*` prefix via SystemComponent. The schema wants each
     // field only when it carries a value (clicks ≥ 1).
-    sendRPC('FLEET_MANAGER', 'System.SubmitTelemetry', {
+    telemetryRpc('FLEET_MANAGER', 'System.SubmitTelemetry', {
+        ...(browserSnapshot ? {browserResources: browserSnapshot} : {}),
         ...(hasCounts ? {counts} : {}),
         ...(clicks > 0 ? {clicks} : {}),
         ...(hasWs ? {wsTelemetry: ws} : {})
@@ -476,6 +553,7 @@ export function setWsTelemetry(v: boolean) {
 let patchBufferMaxDepth = 0;
 // B2: count of frames where chunk limit kicked in (deferred patches)
 let droppedFrameCount = 0;
+let flushedDroppedFrameCount = 0;
 // B3: max applyPatchBatch() duration per frame (ms)
 let rafFrameTimeMaxMs = 0;
 // Cumulative: compare to backend `shelly_*_emitted` counters to detect lost events.
@@ -584,9 +662,9 @@ export function recordShellyDisconnectLatency(ms: number) {
     pushReservoir(disconnectLatency, ms);
 }
 
-/** Snapshot-then-reset (same pattern as backend broadcastMaxMs) */
+/** UI reads must not consume the pending telemetry window. */
 export function getWsTelemetry() {
-    const snapshot = {
+    return {
         patchBufferMaxDepth,
         droppedFrameCount,
         rafFrameTimeMaxMs: Math.round(rafFrameTimeMaxMs * 100) / 100,
@@ -597,16 +675,12 @@ export function getWsTelemetry() {
         shellyConnectLatencyMs: summarize(connectLatency),
         shellyDisconnectLatencyMs: summarize(disconnectLatency)
     };
-    patchBufferMaxDepth = 0;
-    rafFrameTimeMaxMs = 0;
-    // droppedFrameCount + shelly*Received are cumulative — don't reset
-    // Latency reservoirs roll on their own via bounded push; don't reset either.
-    return snapshot;
 }
 
 function resetWsTelemetry() {
     patchBufferMaxDepth = 0;
     droppedFrameCount = 0;
+    flushedDroppedFrameCount = 0;
     rafFrameTimeMaxMs = 0;
     shellyConnectReceived = 0;
     shellyDisconnectReceived = 0;
@@ -616,3 +690,18 @@ function resetWsTelemetry() {
 
 // ── Expose toggle on window for console access ────────────────────────
 window.fmObservability = setObsLevel;
+if (level >= 2) browserResources.start();
+function syncObsLevel(event: StorageEvent): void {
+    if (event.storageArea !== localStorage || event.key !== 'fm_obs_level')
+        return;
+    if (event.newValue === null || !/^[0-3]$/.test(event.newValue)) return;
+    const next = Number(event.newValue) as ObsLevel;
+    if (next !== level) setObsLevel(next);
+}
+window.addEventListener('storage', syncObsLevel);
+if (import.meta.hot)
+    import.meta.hot.dispose(() => {
+        browserResources.stop();
+        stopBatchSender();
+        window.removeEventListener('storage', syncObsLevel);
+    });

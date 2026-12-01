@@ -26,9 +26,12 @@
 <script setup lang="ts">
 import {storeToRefs} from 'pinia';
 import {computed} from 'vue';
-import type {toast_t} from '@/stores/toast';
+
 import {useToastStore} from '@/stores/toast';
+
 import Notification from './Notification.vue';
+
+import type {toast_t} from '@/stores/toast';
 
 const toastStore = useToastStore();
 const {toasts} = storeToRefs(toastStore);

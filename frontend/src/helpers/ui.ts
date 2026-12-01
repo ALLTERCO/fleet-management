@@ -4,6 +4,7 @@ import {
     useLocalStorage
 } from '@vueuse/core';
 import {computed, reactive, ref} from 'vue';
+
 import {FLEET_MANAGER_WEBSOCKET} from '@/constants';
 
 export const breakpoints = useBreakpoints(breakpointsTailwind);

@@ -67,6 +67,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import HorizontalSlider from '@/components/core/HorizontalSlider.vue';
 
 const props = defineProps<{

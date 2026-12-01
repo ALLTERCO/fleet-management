@@ -346,6 +346,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
 import {
     AssetUploadError,
     type AssetUploadTicket,
@@ -363,6 +364,7 @@ import MdiIconPicker from '@/components/core/MdiIconPicker.vue';
 import Spinner from '@/components/core/Spinner.vue';
 import {BUNDLED_DEVICE_IMAGES} from '@/helpers/deviceImageManifest';
 import {rpcErrorMessage} from '@/helpers/rpcError';
+
 import Modal from './Modal.vue';
 
 type TabId = 'picture' | 'icon';

@@ -318,17 +318,20 @@
 </template>
 
 <script setup lang="ts">
-import type {ScheduleCreateParams, ScheduleJob} from '@api/schedule';
 import {computed, onMounted, reactive, ref, useId, watch} from 'vue';
+
 import {useSettingsDirtySource} from '@/composables/useSettingsDirtyTracker';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import CardToggle from '../cards/CardToggle.vue';
 import ConfirmationModal from '../modals/ConfirmationModal.vue';
 import Button from './Button.vue';
 import Dropdown from './Dropdown.vue';
+
+import type {ScheduleCreateParams, ScheduleJob} from '@api/schedule';
 
 // Device rule: a schedule job runs at most 5 calls.
 const MAX_SCHEDULE_CALLS = 5;

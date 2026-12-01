@@ -59,6 +59,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import type {TimelinePlayback} from '@/composables/useTimelinePlayback';
 
 export type ScrubberTickTone = 'alert' | 'warn' | 'info';

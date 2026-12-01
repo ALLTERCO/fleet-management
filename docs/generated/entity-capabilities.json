@@ -137,11 +137,11 @@
       "actions": [
         {
           "action": "setArmed",
-          "rpc": "Camera.SetConfig"
+          "rpc": "Camera.Set"
         },
         {
           "action": "setPrivacy",
-          "rpc": "Camera.SetConfig"
+          "rpc": "Camera.Set"
         },
         {
           "action": "capture",
@@ -1312,7 +1312,7 @@
       "actions": [
         {
           "action": "mute",
-          "rpc": "Smoke.SetConfig"
+          "rpc": "Smoke.Mute"
         }
       ]
     },

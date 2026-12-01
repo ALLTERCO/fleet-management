@@ -156,10 +156,12 @@
 
 <script setup lang="ts">
 import {computed, defineAsyncComponent, onMounted, ref, useId} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Collapse from '@/components/core/Collapse.vue';
-import type {TemplateField} from '@/components/core/IntegrationTemplateEditor.vue';
 import {useNotificationsStore} from '@/stores/notifications';
+
+import type {TemplateField} from '@/components/core/IntegrationTemplateEditor.vue';
 
 const IntegrationTemplateEditor = defineAsyncComponent(
     () => import('@/components/core/IntegrationTemplateEditor.vue')

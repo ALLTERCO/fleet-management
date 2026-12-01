@@ -1,13 +1,14 @@
 /** Public API types for the `channel.*` namespace. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {EMAIL_ATTACHMENTS_SCHEMA, NAME_SCHEMA, ORG_ID_SCHEMA} from './_shared';
 import {SMTP_PRESET_KEYS, SMTP_PRESETS, type SmtpPreset} from './smtpPresets';
 
+import type {JsonSchema} from './_schema';
+
 // Single source of truth for providers. The matching Postgres CHECK on
 // notifications.channels (migration 6910) is pinned to this set by
-// integrationProviderCheckSync.test.ts — add a provider here and there.
+// integrationProviderCheckSync.spec.ts — add a provider here and there.
 export const CHANNEL_PROVIDERS = [
     'email_smtp',
     'generic_webhook',
@@ -81,8 +82,8 @@ export interface Channel {
     secretState: {
         hasSecretFields: boolean;
         /** Masked stored secrets, keyed by config path (e.g. "auth.pass").
-         *  First and last 4 characters only — enough to recognise a value
-         *  without exposing it. Absent when nothing is stored. */
+         *  One constant mask for each stored secret; no part of the value.
+         *  Absent when nothing is stored. */
         maskedFields?: Record<string, string>;
     };
     lastTestAt: string | null;
@@ -932,7 +933,7 @@ const SECRET_STATE_SCHEMA: JsonSchema = {
             type: 'object',
             additionalProperties: {type: 'string'},
             description:
-                'Stored secrets masked to first/last 4 characters, keyed by config path. Never the full value.'
+                'Constant mask for each stored secret, keyed by config path. No part of the value.'
         }
     }
 };

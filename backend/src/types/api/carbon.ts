@@ -1,7 +1,13 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe.js';
-import type {JsonSchema, JsonSchemaType} from './_schema.js';
-import type {EnergyCommodity} from './energy.js';
+import {
+    ENERGY_INCOMPLETE_RANGE_SCHEMA,
+    ENERGY_LIMITS,
+    type EnergyCommodity,
+    type EnergyIncompleteRange
+} from './energy.js';
 import {DASHBOARD_SCOPE_SCHEMA, type DashboardScope} from './fleet.js';
+
+import type {JsonSchema, JsonSchemaType} from './_schema.js';
 
 export const CARBON_ACCOUNTING_BASES = [
     'location_based',
@@ -186,6 +192,10 @@ export interface CarbonCalculateBreakdownResponse extends CarbonBreakdownValue {
     factors: CarbonBreakdownFactorRef[];
     series: CarbonBreakdownPoint[];
     locations: CarbonLocationBreakdown[];
+    /** Open incomplete history ranges in the energy read, capped. */
+    incompleteRanges: EnergyIncompleteRange[];
+    /** All open ranges found, including any beyond the cap. */
+    incompleteRangeCount: number;
 }
 
 const ISO_DATE_TIME: JsonSchema = {type: 'string', format: 'date-time'};
@@ -434,9 +444,24 @@ const CARBON_CALCULATE_BREAKDOWN_RESPONSE_SCHEMA: JsonSchema = {
         'warnings',
         'factors',
         'series',
-        'locations'
+        'locations',
+        'incompleteRanges',
+        'incompleteRangeCount'
     ],
     properties: {
+        incompleteRanges: {
+            type: 'array',
+            description:
+                'Open incomplete meter history ranges in the energy behind these totals. Their energy is missing, not zero.',
+            maxItems: ENERGY_LIMITS.maxIncompleteRanges,
+            items: ENERGY_INCOMPLETE_RANGE_SCHEMA
+        },
+        incompleteRangeCount: {
+            type: 'integer',
+            minimum: 0,
+            description:
+                'All open incomplete ranges found; more than incompleteRanges holds when the list was capped.'
+        },
         from: ISO_DATE_TIME,
         to: ISO_DATE_TIME,
         granularity: {

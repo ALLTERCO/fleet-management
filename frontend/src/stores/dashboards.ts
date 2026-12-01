@@ -1,14 +1,10 @@
-import type {
-    Dashboard,
-    DashboardItem,
-    DashboardItemKind,
-    DashboardType
-} from '@api/dashboard';
 import {defineStore} from 'pinia';
 import {ref} from 'vue';
+
 import {useDashboardOrder} from '@/composables/useDashboardOrder';
-import {toastRpcError} from '@/helpers/domainErrors';
+import {domainErrorKind, toastRpcError} from '@/helpers/domainErrors';
 import {runOptimisticMutation} from '@/stores/optimisticMutation';
+
 import {createBatchCoalescer} from '../tools/coalesce';
 import * as ws from '../tools/websocket';
 import {DASHBOARD_EVENT} from '../tools/wsEvents';
@@ -17,7 +13,16 @@ import {createRefreshCoordinator} from './refreshCoordinator';
 import {createStaleGuard} from './staleGuard';
 import {useToastStore} from './toast';
 
+import type {
+    Dashboard,
+    DashboardItem,
+    DashboardItemKind,
+    DashboardType
+} from '@api/dashboard';
+
 export type {Dashboard, DashboardItem, DashboardItemKind, DashboardType};
+
+export type DashboardItemWrite = Omit<DashboardItem, 'id'>;
 
 export interface DashboardTemplate {
     key: string;
@@ -318,6 +323,34 @@ export const useDashboardsStore = defineStore('dashboards', () => {
         });
     }
 
+    // 'conflict': someone else changed the dashboard since expectedRevision;
+    // nothing was written and the store holds the reloaded dashboard.
+    async function setItems(input: {
+        dashboardId: number;
+        items: DashboardItemWrite[];
+        expectedRevision?: number;
+    }): Promise<Dashboard | 'conflict' | null> {
+        try {
+            const saved = await ws.sendRPC<Dashboard>(
+                'FLEET_MANAGER',
+                'Dashboard.Item.SetAll',
+                input
+            );
+            upsert(saved);
+            return saved;
+        } catch (err) {
+            if (domainErrorKind(err) === 'ResourceConflict') {
+                toast.warning(
+                    'This dashboard was changed by someone else. Reloaded.'
+                );
+                await fetchOne(input.dashboardId);
+                return 'conflict';
+            }
+            toastRpcError(toast, err, 'Failed to save dashboard items');
+            return null;
+        }
+    }
+
     async function updateItemSize(
         input: UpdateDashboardItemSizeInput
     ): Promise<boolean> {
@@ -459,6 +492,7 @@ export const useDashboardsStore = defineStore('dashboards', () => {
         create,
         update,
         updateItemSize,
+        setItems,
         remove,
         removeBulk,
         listTemplates,

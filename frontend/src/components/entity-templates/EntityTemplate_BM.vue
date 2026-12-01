@@ -114,6 +114,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 
 const props = defineProps<{

@@ -39,6 +39,8 @@ export * from './entity';
 export * from './errors';
 export * from './eth';
 export * from './firmware';
+export * from './firmware.dto';
+export * from './firmwareConstants';
 export * from './fleet';
 export * from './flood';
 export * from './grafana';

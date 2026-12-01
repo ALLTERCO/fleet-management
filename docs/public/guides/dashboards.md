@@ -239,7 +239,7 @@ are summed per bucket.
 - `fleet.GetCapabilities({scope})`: which metric capabilities the slice's
   devices can report (`uptime`, `voltage`, `current`, `power`,
   `consumption`, `returned_energy`, `temperature`, `humidity`,
-  `luminance`). Derived from each device's live entity types: the device
+  `illuminance`). Derived from each device's live entity types: the device
   is the single source of truth.
 - `fleet.GetMetrics({scope})`: last-known per-entity values for live
   cards, plus a 3-phase balance summary in `phaseMetrics`. No DB scan;

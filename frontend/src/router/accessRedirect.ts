@@ -5,6 +5,7 @@ import {
     resolveDefaultPage
 } from '@/auth/pageAccess';
 import {LOGIN_PATH, ORGANIZE_PATH} from '@/constants';
+import {ORGANIZATION_RECEIPT_PATH} from '@/helpers/organizationReceiptRecovery';
 
 export type AccessRedirectContext = PageAccessContext & {
     hasNoPermissions: boolean;
@@ -40,6 +41,7 @@ function nextRedirect(
     path: string,
     access: AccessRedirectContext
 ): string | null {
+    if (path === ORGANIZATION_RECEIPT_PATH) return null;
     if (access.hasNoPermissions) {
         return path === NO_ACCESS_PATH ? null : NO_ACCESS_PATH;
     }

@@ -106,12 +106,13 @@
 </template>
 
 <script setup lang="ts">
+import {computed, ref, watch} from 'vue';
+
 import {
     type SourceComponentCandidate,
     type SourceComponentRef,
     virtualDevices
 } from '@host/virtualDevices';
-import {computed, ref, watch} from 'vue';
 import Button from '@/components/core/Button.vue';
 import FilterPill from '@/components/core/FilterPill.vue';
 import PickRow from '@/components/core/wizard/PickRow.vue';

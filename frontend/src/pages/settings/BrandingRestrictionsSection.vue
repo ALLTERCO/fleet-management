@@ -1,35 +1,38 @@
 <template>
-    <BasicBlock darker title="Restrictions (instance-wide)">
-        <div v-if="restrictions" class="br-form">
+    <section class="br-section flex flex-col">
+        <h3 class="br-section-title">Restrictions for all organizations</h3>
+        <div v-if="restrictions" class="br-form grid">
             <label class="br-form-checkbox">
                 <input
                     v-model="restrictions.disallowPublicOrgRegistration"
                     type="checkbox"
                 />
-                Disallow public org registration
+                Disable public organization registration
             </label>
             <label>
-                Allowed languages (comma-separated, leave blank to allow all)
+                Allowed languages (blank allows all)
                 <input
                     v-model="languagesModel"
                     type="text"
                     placeholder="en, de, bg"
                 />
             </label>
-            <button
-                type="button"
-                class="br-btn"
+            <Button
+                type="green"
+
                 :disabled="busy"
                 @click="$emit('save')"
             >
                 Save
-            </button>
+            </Button>
         </div>
-    </BasicBlock>
+        <FormFeedback :feedback="feedback" />
+    </section>
 </template>
 
 <script setup lang="ts">
-import BasicBlock from '@/components/core/BasicBlock.vue';
+import Button from '@/components/core/Button.vue';
+import FormFeedback, {type Feedback} from '@/components/core/FormFeedback.vue';
 
 export interface RestrictionsPolicyForm {
     disallowPublicOrgRegistration?: boolean;
@@ -39,6 +42,7 @@ export interface RestrictionsPolicyForm {
 defineProps<{
     restrictions: RestrictionsPolicyForm | null;
     busy: boolean;
+    feedback?: Feedback;
 }>();
 
 const languagesModel = defineModel<string>('languages', {required: true});

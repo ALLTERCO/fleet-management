@@ -1,6 +1,7 @@
 /** Canonical scope-slice shape — single source of truth for dashboards, energy, reports, fleet.* methods. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 export type ScopeKind = 'group' | 'location' | 'tag' | 'fleet';
@@ -115,7 +116,7 @@ export const FLEET_METRICS_RESPONSE: JsonSchema = {
             type: 'object',
             additionalProperties: true,
             description:
-                'Live-status metric buckets keyed by name: power, voltage, current, consumption, returned_energy, uptime, temperature, humidity, luminance.'
+                'Live-status metric buckets keyed by name: power, voltage, current, consumption, returned_energy, uptime, temperature, humidity, illuminance.'
         },
         phaseMetrics: {
             type: ['object', 'null'],

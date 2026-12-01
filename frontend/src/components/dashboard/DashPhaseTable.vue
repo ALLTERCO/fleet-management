@@ -73,8 +73,10 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
-import type {EmChannel, PhaseMetrics} from '@/helpers/liveMetrics';
+
 import {calcImbalance} from '@/helpers/liveMetrics';
+
+import type {EmChannel, PhaseMetrics} from '@/helpers/liveMetrics';
 
 export interface PhaseDevice {
     id: number;

@@ -30,10 +30,12 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertRuleKind} from '@api/alert';
 import {ref, watch} from 'vue';
-import type {ChannelSummary} from '@/helpers/endpointChannels';
+
 import {useNotificationsStore} from '@/stores/notifications';
+
+import type {AlertRuleKind} from '@api/alert';
+import type {ChannelSummary} from '@/helpers/endpointChannels';
 
 const props = defineProps<{
     channels: ChannelSummary[];

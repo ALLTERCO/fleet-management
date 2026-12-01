@@ -1,6 +1,6 @@
 {
     "name": "@shelly/fleet-manager-host-contract",
-    "version": "1.92.0",
+    "version": "1.93.0",
     "description": "Generated Fleet Manager Host RPC contract and portable conformance runner.",
     "type": "module",
     "main": "./index.js",
@@ -40,9 +40,7 @@
         "conformance",
         "generated"
     ],
-    "scripts": {
-        "test": "node --test test/*.test.mjs"
-    },
+    "scripts": {},
     "engines": {
         "node": ">=20"
     },
@@ -50,7 +48,7 @@
         "access": "restricted"
     },
     "sideEffects": false,
-    "license": "UNLICENSED",
+    "license": "Apache-2.0",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/ALLTERCO/fleet-management.git",

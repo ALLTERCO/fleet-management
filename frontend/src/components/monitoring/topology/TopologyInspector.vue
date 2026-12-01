@@ -144,7 +144,9 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {redactMonitoringField} from '@/helpers/monitoringRedaction';
+
 import type {
     TopologyEdge,
     TopologyFlowId,

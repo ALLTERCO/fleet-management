@@ -275,12 +275,14 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertSeverity} from '@api/alert';
 import {computed, onBeforeUnmount, ref} from 'vue';
+
 import GroupGlyph from '@/components/core/GroupGlyph.vue';
 import GroupKindBadge from '@/components/core/GroupKindBadge.vue';
 import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';
+
+import type {AlertSeverity} from '@api/alert';
 
 interface GroupData {
     id: number;

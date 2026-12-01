@@ -101,11 +101,11 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Pill from '@/components/core/Pill.vue';
 import SectionHeading from '@/components/core/SectionHeading.vue';
 import Modal from '@/components/modals/Modal.vue';
-import {formatDuration} from '@/helpers/format';
 import {
     formatMac,
     GENERIC_LOGO,
@@ -113,6 +113,7 @@ import {
     getLogoFromModel,
     rssiTier
 } from '@/helpers/device';
+import {formatDuration} from '@/helpers/format';
 
 const noPermissionTitle = 'You do not have permission to perform this action';
 

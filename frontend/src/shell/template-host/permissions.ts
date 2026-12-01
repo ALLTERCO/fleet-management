@@ -1,6 +1,8 @@
-import type {ComponentName} from '@api/permissions';
 import {computed} from 'vue';
+
 import {useAuthStore} from '@/stores/auth';
+
+import type {ComponentName} from '@api/permissions';
 
 type HostPermissionOperation =
     | 'create'
@@ -37,7 +39,7 @@ export function usePermissions() {
         itemId?: string | number
     ): boolean {
         const parsed = splitAction(action, operation);
-        if (!parsed) return auth.isAdmin;
+        if (!parsed) return false;
         const componentName = parsed.component;
         if (itemId != null) {
             return auth.canPerformComponent(
@@ -58,10 +60,9 @@ export function usePermissions() {
         ids: number[];
         unlimited: boolean;
     } {
-        if (auth.isAdmin) return {ids: [], unlimited: true};
-        const shape =
-            (auth as any).effectiveShape?.value ?? (auth as any).effectiveShape;
-        if (!shape || !Array.isArray(shape.statements)) {
+        if (auth.unrestricted) return {ids: [], unlimited: true};
+        const shape = auth.effectiveShape;
+        if (!shape) {
             return {ids: [], unlimited: false};
         }
         const scopedIds = new Set<number>();

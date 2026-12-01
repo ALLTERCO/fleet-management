@@ -7,6 +7,7 @@ export {
 } from './profiles';
 export {ShellySimulatorClient} from './ShellySimulatorClient';
 export {SimulatedShellyDevice} from './SimulatedShellyDevice';
+
 export type {
     DeviceProfile,
     ExpandedDeviceProfile,

@@ -1,8 +1,9 @@
+import {computed, onMounted, ref} from 'vue';
+
 import {
     ACTION_VARIABLES_META_REGISTRY,
     ACTION_VARIABLES_REGISTRY
 } from '@api/registryNames';
-import {computed, onMounted, ref} from 'vue';
 import {formatRpcError} from '@/helpers/domainErrors';
 import {useToastStore} from '@/stores/toast';
 import {createTrailingCoalescer} from '@/tools/coalesce';

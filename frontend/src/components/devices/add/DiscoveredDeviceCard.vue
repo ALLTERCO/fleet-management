@@ -47,6 +47,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import DeviceTriageCard, {
     type TriageRow
 } from '@/components/cards/DeviceTriageCard.vue';

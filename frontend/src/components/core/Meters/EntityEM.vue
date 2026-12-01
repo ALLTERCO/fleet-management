@@ -53,7 +53,9 @@
 
 <script setup lang="ts">
 import {computed, toRefs} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
+
 import type {em_entity} from '@/types';
 
 const props = defineProps<{

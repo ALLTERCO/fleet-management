@@ -17,6 +17,59 @@
         "indentStyle": "space",
         "indentWidth": 4
     },
+    "assist": {
+        "actions": {
+            "source": {
+                "organizeImports": {
+                    "level": "on",
+                    "options": {
+                        "groups": [
+                            { "type": false, "source": [":NODE:", ":BUN:"] },
+                            ":BLANK_LINE:",
+                            {
+                                "type": false,
+                                "source": [
+                                    ":PACKAGE:",
+                                    ":PACKAGE_WITH_PROTOCOL:",
+                                    "!@api/**",
+                                    "!@host",
+                                    "!@host/**",
+                                    "!@template/**",
+                                    "!@template-contract",
+                                    "!@template-contract/**",
+                                    "!@shared/**",
+                                    "!@app-root",
+                                    "!@build-mode",
+                                    "!@router-routes"
+                                ]
+                            },
+                            ":BLANK_LINE:",
+                            {
+                                "type": false,
+                                "source": [
+                                    ":ALIAS:",
+                                    "@api/**",
+                                    "@host",
+                                    "@host/**",
+                                    "@template/**",
+                                    "@template-contract",
+                                    "@template-contract/**",
+                                    "@shared/**",
+                                    "@app-root",
+                                    "@build-mode",
+                                    "@router-routes"
+                                ]
+                            },
+                            ":BLANK_LINE:",
+                            { "type": false, "source": ":PATH:" },
+                            ":BLANK_LINE:",
+                            { "type": true }
+                        ]
+                    }
+                }
+            }
+        }
+    },
     "linter": {
         "enabled": true,
         "rules": {
@@ -35,7 +88,50 @@
             "recommended": true
         }
     },
+    "overrides": [
+        {
+            "includes": ["backend/**"],
+            "linter": {
+                "rules": {
+                    "suspicious": { "noExplicitAny": "warn" },
+                    "style": { "noNonNullAssertion": "warn" }
+                }
+            }
+        },
+        {
+            "includes": [
+                "backend/src/modules/firmware/**",
+                "backend/src/modules/audit/**"
+            ],
+            "linter": {
+                "rules": {
+                    "suspicious": { "noExplicitAny": "error" },
+                    "complexity": { "noStaticOnlyClass": "error" },
+                    "style": {
+                        "noDefaultExport": "error",
+                        "useImportType": "off",
+                        "useConsistentMemberAccessibility": {
+                            "level": "error",
+                            "options": { "accessibility": "explicit" }
+                        }
+                    },
+                    "nursery": { "useExplicitType": "error" }
+                }
+            }
+        },
+        {
+            "includes": ["backend/src/**"],
+            "linter": {
+                "rules": {
+                    "style": { "useImportType": "off" }
+                }
+            }
+        }
+    ],
     "javascript": {
+        "parser": {
+            "unsafeParameterDecoratorsEnabled": true
+        },
         "formatter": {
             "quoteStyle": "single",
             "bracketSpacing": false,

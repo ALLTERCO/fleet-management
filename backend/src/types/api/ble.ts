@@ -1,8 +1,9 @@
 // BLE.* — device-side Bluetooth Low Energy radio + cloud relay.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {RESTART_REQUIRED_RESPONSE_SCHEMA, SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID = SHELLY_ID_SCHEMA;
 const PERM_READ = {component: 'devices', operation: 'read' as const};

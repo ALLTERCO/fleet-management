@@ -15,8 +15,8 @@
                     <div class="mon-stack">
                         <MonitoringSectionHeader title="Live Activity" :status="store.overallStatus" />
                         <MonitoringGrid>
-                            <StatCard label="Devices" :value="store.latest?.devicesTotal ?? 0" :spark-data="history.devicesTotal" />
-                            <StatCard label="RPC Avg" :value="store.latest?.rpcAvgMs ?? 0" suffix="ms" :warn="(store.latest?.rpcAvgMs ?? 0) > 500" :critical="(store.latest?.rpcAvgMs ?? 0) > 1000" />
+                            <StatCard label="Devices" :value="store.latest?.devicesTotal ?? 'Unavailable'" :spark-data="history.devicesTotal" />
+                            <StatCard label="RPC Avg" :value="rpcAvgMs ?? '—'" :suffix="rpcAvgMs === null ? '' : 'ms'" :warn="(rpcAvgMs ?? 0) > 500" :critical="(rpcAvgMs ?? 0) > 1000" />
                             <StatCard label="Events/min" :value="store.latest?.eventsBroadcastRate ?? 0" :spark-data="history.eventsBroadcastRate" />
                             <StatCard label="Connections" :value="store.latest?.wsClients ?? 0" :spark-data="history.wsClients" />
                         </MonitoringGrid>
@@ -62,6 +62,7 @@
 
 <script setup lang="ts">
 import {type ComputedRef, computed, inject} from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
@@ -71,12 +72,15 @@ import MonitoringGrid from '@/components/monitoring/MonitoringGrid.vue';
 import MonitoringSectionHeader from '@/components/monitoring/MonitoringSectionHeader.vue';
 import StatCard from '@/components/monitoring/StatCard.vue';
 import {formatMs} from '@/helpers/format';
-import type {FlowStatus} from '@/stores/monitoring';
 import {useMonitoringStore} from '@/stores/monitoring';
+
+import type {FlowStatus} from '@/stores/monitoring';
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');
 const store = useMonitoringStore();
+// null = no RPC request measured yet (unknown).
+const rpcAvgMs = computed(() => store.latest?.rpcAvgMs ?? null);
 
 const history = computed(() => ({
     devicesTotal: store.historyField('devicesTotal'),
@@ -90,21 +94,22 @@ const connectionStatus = computed<FlowStatus>(() => {
 });
 
 const servicesStatus = computed<FlowStatus>(() => {
-    const statuses = [store.emSyncStatus, store.waitingRoomStatus, store.eventsStatus];
+    const statuses = [store.emSyncStatus, store.waitingRoomStatus];
     if (statuses.includes('critical')) return 'critical';
     if (statuses.includes('warning')) return 'warning';
+    if (statuses.includes('unknown')) return 'unknown';
     return store.latest ? 'healthy' : 'unknown';
 });
 
 const deviceItems = computed(() => [
-    {label: 'Online', value: store.latest?.devicesTotal ?? 0},
-    {label: 'Init active', value: store.latest?.initActive ?? 0},
-    {label: 'Init queued', value: store.latest?.initQueued ?? 0},
+    {label: 'Online', value: store.latest?.devicesTotal ?? 'Unavailable'},
+    {label: 'Init active', value: store.latest?.initActive ?? 'Unavailable'},
+    {label: 'Init queued', value: store.latest?.initQueued ?? 'Unavailable'},
     {label: 'Failures/min', value: store.latest?.initFailureRate ?? 0}
 ]);
 
 const commandItems = computed(() => [
-    {label: 'Avg latency', value: formatMs(store.latest?.rpcAvgMs ?? 0)},
+    {label: 'Avg latency', value: formatMs(rpcAvgMs.value)},
     {label: 'Errors/min', value: store.latest?.rpcErrorRate ?? 0},
     {label: 'Success/min', value: store.counterRates.rpc_success ?? 0},
     {label: 'Pending', value: store.pendingRpcCount}
@@ -118,17 +123,17 @@ const connectionItems = computed(() => [
 ]);
 
 const eventItems = computed(() => [
-    {label: 'Listeners', value: store.latest?.eventsListeners ?? 0},
-    {label: 'Types', value: store.latest?.eventsTypes ?? 0},
+    {label: 'Callbacks registered', value: store.latest?.eventsReported ? store.latest.eventsListeners : 'Unavailable'},
+    {label: 'Types', value: store.latest?.eventsTypes ?? 'Unavailable'},
     {label: 'Broadcast/min', value: store.latest?.eventsBroadcastRate ?? 0},
-    {label: 'Broadcast max', value: formatMs(store.latest?.broadcastMaxMs ?? 0)}
+    {label: 'Broadcast max', value: store.latest?.broadcastMaxMs == null ? 'Unavailable' : formatMs(store.latest.broadcastMaxMs)}
 ]);
 
 const serviceItems = computed(() => [
-    {label: 'Waiting room', value: store.latest?.waitingRoomPending ?? 0},
-    {label: 'EM syncs', value: store.latest?.emActiveSyncs ?? 0},
-    {label: 'Plugins', value: store.latest?.pluginsLoaded ?? 0},
-    {label: 'Registry cache', value: store.latest?.registryCacheSize ?? 0}
+    {label: 'Waiting room', value: store.latest?.waitingRoomPending ?? 'Unavailable'},
+    {label: 'EM syncs', value: store.latest?.emActiveSyncs ?? 'Unavailable'},
+    {label: 'Plugins', value: store.latest?.pluginsLoaded ?? 'Unavailable'},
+    {label: 'Registry cache', value: store.latest?.registryCacheSize ?? 'Unavailable'}
 ]);
 </script>
 

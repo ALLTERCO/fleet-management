@@ -117,6 +117,7 @@ import {
     watch
 } from 'vue';
 import {useRouter} from 'vue-router';
+
 import Button from '@/components/core/Button.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import UserSessionsPanel from '@/components/panels/UserSessionsPanel.vue';
@@ -133,6 +134,7 @@ import {useAuthStore} from '@/stores/auth';
 import {useToastStore} from '@/stores/toast';
 import {createUploadTicket} from '@/tools/uploadTickets';
 import {sendRPC} from '@/tools/websocket';
+
 import type {RouteTab} from '@/types/page-template';
 
 const authStore = useAuthStore();

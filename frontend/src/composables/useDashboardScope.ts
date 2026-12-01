@@ -4,6 +4,7 @@
 // singleton pattern.
 
 import {computed, type MaybeRefOrGetter, type Ref, ref, toValue} from 'vue';
+
 import type {DashboardScope as ApiDashboardScope} from '@api/fleet';
 
 export type ScopeKind = 'fleet' | 'group' | 'tag' | 'location';

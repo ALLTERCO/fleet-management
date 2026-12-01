@@ -148,7 +148,7 @@ ensure_project() {
         echo "  Creating project..."
         create_response=$(zitadel_api "POST" "/zitadel.project.v2.ProjectService/CreateProject" \
             "$(jq -cn --arg organizationId "$ORGANIZATION_ID" --arg name "$PROJECT_NAME" \
-                '{organizationId:$organizationId,name:$name,projectRoleAssertion:true,authorizationRequired:false,projectAccessRequired:false,privateLabelingSetting:"PRIVATE_LABELING_SETTING_ALLOW_LOGIN_USER_RESOURCE_OWNER_POLICY"}')" \
+                '{organizationId:$organizationId,name:$name,projectRoleAssertion:true,authorizationRequired:false,projectAccessRequired:true,privateLabelingSetting:"PRIVATE_LABELING_SETTING_ALLOW_LOGIN_USER_RESOURCE_OWNER_POLICY"}')" \
             "$TOKEN" "$ZITADEL_URL")
         PROJECT_ID=$(echo "$create_response" | jq -r '.projectId // empty')
         if [ -z "$PROJECT_ID" ]; then
@@ -159,10 +159,16 @@ ensure_project() {
         echo "  Created project: $PROJECT_ID (org: $ORGANIZATION_ID)"
     fi
 
+    if saas_runtime_permissions; then
+        local runtime_candidate
+        SERVICE_USER_NAME="${SERVICE_USER_NAME_OVERRIDE:-${ZITADEL_PROJECT_NAME}-service}"
+        runtime_candidate="$(search_resource /v2/users "$(jq -cn --arg name "$SERVICE_USER_NAME" '{query:{limit:1},queries:[{userNameQuery:{userName:$name,method:"TEXT_QUERY_METHOD_EQUALS"}}]}')" result)" || return 1
+        prepare_saas_runtime_identity "$runtime_candidate" || { echo "ERROR: SaaS identity boundary requires operator remediation" >&2; return 1; }
+    fi
     echo "  Updating project settings (Fleet Manager owns authorization)..."
     project_update_response=$(zitadel_api "POST" "/zitadel.project.v2.ProjectService/UpdateProject" \
         "$(jq -cn --arg projectId "$PROJECT_ID" --arg name "$PROJECT_NAME" \
-            '{projectId:$projectId,name:$name,projectRoleAssertion:true,authorizationRequired:false,projectAccessRequired:false,privateLabelingSetting:"PRIVATE_LABELING_SETTING_ALLOW_LOGIN_USER_RESOURCE_OWNER_POLICY"}')" \
+            '{projectId:$projectId,name:$name,projectRoleAssertion:true,authorizationRequired:false,projectAccessRequired:true,privateLabelingSetting:"PRIVATE_LABELING_SETTING_ALLOW_LOGIN_USER_RESOURCE_OWNER_POLICY"}')" \
         "$TOKEN" "$ZITADEL_URL")
     if ! echo "$project_update_response" | jq -e '.changeDate' >/dev/null 2>&1 && \
        ! echo "$project_update_response" | is_zitadel_no_change; then
@@ -174,6 +180,7 @@ ensure_project() {
 
 # Cross-org grant so platform-org PATs carry the FM project in aud.
 ensure_platform_project_grant() {
+    if saas_runtime_permissions; then return 0; fi
     local response
 
     if [ "$ORGANIZATION_ID" = "$PLATFORM_ORGANIZATION_ID" ]; then
@@ -198,5 +205,60 @@ ensure_platform_project_grant() {
         echo "ERROR: Failed to create cross-org project grant" >&2
         echo "$response" >&2
         exit 1
+    fi
+}
+
+
+assess_saas_admin_owners() {
+    local input="$1" trusted="$2" member user owner id roles
+    while IFS= read -r member; do
+        id="$(jq -er '.user.id' <<< "$member")" || return 1
+        roles="$(jq -ec '.roles | select(type=="array" and all(.[]; type=="string"))' <<< "$member")" || return 1
+        if jq -e 'all(.[]; .=="ORG_FLEET_RUNTIME" or .=="ORG_SETTINGS_MANAGER")' <<< "$roles" >/dev/null; then continue; fi
+        user="$(zitadel_api GET "/v2/users/$id" '' "$TOKEN" "$ZITADEL_URL")" || return 1
+        owner="$(jq -er --arg id "$id" '.user | select((.userId // .id)==$id and (.id // $id)==$id) | .details.resourceOwner | select(type=="string" and length>0)' <<< "$user")" || return 1
+        { [ "$owner" = "$DEFAULT_ORGANIZATION_ID" ] || [ "$owner" = "$PLATFORM_ORGANIZATION_ID" ]; } &&
+            jq -e --arg id "$id" 'any(.[]; .user.id==$id and (.roles|index("IAM_OWNER"))!=null)' <<< "$trusted" >/dev/null || return 1
+    done < <(jq -c '.[]' <<< "$input")
+}
+
+assess_saas_project_boundary() {
+    local permitted="$1" trusted="$2" projects grants admins authorizations iam_orgs id member user owner grant scope
+    [[ "$PROJECT_ID" =~ ^[a-zA-Z0-9_-]+$ ]] || return 1
+    iam_orgs="$(jq -cn --arg root "$DEFAULT_ORGANIZATION_ID" --arg platform "$PLATFORM_ORGANIZATION_ID" '[$root,$platform]|unique')" || return 1
+    for member in $(jq -r --arg permitted "$permitted" '.[].user.id|select(.!=$permitted)' <<< "$trusted"); do
+        user="$(zitadel_api GET "/v2/users/$member" '' "$TOKEN" "$ZITADEL_URL")" || return 1
+        owner="$(jq -er '.user.details.resourceOwner | select(type=="string" and length>0)' <<< "$user")" || return 1
+        iam_orgs="$(jq -cn --argjson orgs "$iam_orgs" --arg owner "$owner" '$orgs+[$owner]|unique')" || return 1
+    done
+    projects="$(runtime_permission_pages '/zitadel.project.v2.ProjectService/ListProjects' '{}')" || return 1
+    projects="$(jq -ec --arg org "$ORGANIZATION_ID" '[.[]|select(.organizationId==$org and (.grantedOrganizationId // "")=="")]' <<< "$projects")" || return 1
+    jq -e --arg id "$PROJECT_ID" 'any(.[]; .projectId==$id) and all(.[]; .projectAccessRequired==true)' <<< "$projects" >/dev/null || return 1
+    grants="$(runtime_permission_pages '/zitadel.project.v2.ProjectService/ListProjectGrants' '{}')" || return 1
+    grants="$(jq -ec --arg org "$ORGANIZATION_ID" 'select(all(.[]; (.organizationId|type)=="string" and (.organizationId|length)>0)) | [.[]|select(.organizationId==$org)]' <<< "$grants")" || return 1
+    jq -e --argjson orgs "$iam_orgs" --arg root "$DEFAULT_ORGANIZATION_ID" --arg platform "$PLATFORM_ORGANIZATION_ID" 'all(.[]; .grantedOrganizationId as $org | $org!=$root and $org!=$platform and ($orgs|index($org))==null)' <<< "$grants" >/dev/null || return 1
+    admins="$(runtime_permission_pages '/zitadel.internal_permission.v2.InternalPermissionService/ListAdministrators' "$(jq -cn --arg org "$ORGANIZATION_ID" '{filters:[{resource:{organizationId:$org}}]}')")" || return 1
+    admins="$(jq -ec --arg permitted "$permitted" 'map(select(.user.id!=$permitted))' <<< "$admins")" || return 1
+    assess_saas_admin_owners "$admins" "$trusted" || return 1
+    while IFS= read -r id; do
+        scope="$(jq -cn --arg id "$id" '{filters:[{resource:{projectId:$id}}]}')" || return 1
+        admins="$(runtime_permission_pages '/zitadel.internal_permission.v2.InternalPermissionService/ListAdministrators' "$scope")" || return 1
+        assess_saas_admin_owners "$admins" "$trusted" || return 1
+    done < <(jq -r '.[].projectId' <<< "$projects")
+    while IFS= read -r grant; do
+        scope="$(jq -cn --argjson grant "$grant" '{filters:[{resource:{projectGrant:{projectId:$grant.projectId,organizationId:$grant.grantedOrganizationId}}}]}')" || return 1
+        admins="$(runtime_permission_pages '/zitadel.internal_permission.v2.InternalPermissionService/ListAdministrators' "$scope")" || return 1
+        assess_saas_admin_owners "$admins" "$trusted" || return 1
+    done < <(jq -c '.[]' <<< "$grants")
+    authorizations="$(runtime_permission_pages '/zitadel.authorization.v2.AuthorizationService/ListAuthorizations' '{}')" || return 1
+    authorizations="$(jq -ec --argjson projects "$projects" 'select(all(.[]; (.project.id|type)=="string" and (.user.id|type)=="string" and (.user.id|test("^[a-zA-Z0-9_-]+$")))) | [.[]|select(.project.id as $id | any($projects[]; .projectId==$id))|.user.id] | unique' <<< "$authorizations")" || return 1
+    while IFS= read -r id; do
+        user="$(zitadel_api GET "/v2/users/$id" '' "$TOKEN" "$ZITADEL_URL")" || return 1
+        owner="$(jq -er --arg id "$id" '.user | select((.userId // .id)==$id and (.id // $id)==$id) | .details.resourceOwner | select(type=="string" and length>0)' <<< "$user")" || return 1
+        jq -e --arg owner "$owner" --argjson orgs "$iam_orgs" '($orgs|index($owner))==null' <<< '{}' >/dev/null || return 1
+    done < <(jq -r '.[]' <<< "$authorizations")
+    if [ -n "$(state_var ZITADEL_CLIENT_FRONTEND_CLIENT_ID)" ] && [ "$(state_var ZITADEL_RUNTIME_PERMISSION_MODEL)" != tenant-runtime-v2 ]; then
+        echo "ERROR: Legacy tenant admission scope provenance requires verified operator migration before identity completion" >&2
+        return 1
     fi
 }

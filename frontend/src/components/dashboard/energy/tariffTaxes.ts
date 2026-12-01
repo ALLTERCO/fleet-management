@@ -1,4 +1,5 @@
 import {currencyFractionDigits} from '@api/_currency';
+
 import type {TariffSpec, TariffTaxBasis, TariffTaxSpec} from '@api/tariff';
 
 export type TariffTaxChargeAmounts = Readonly<Record<TariffTaxBasis, number>>;

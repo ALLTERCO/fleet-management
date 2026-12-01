@@ -95,8 +95,8 @@
 </template>
 
 <script setup lang="ts">
-import type {Location as ApiLocation, LocationKind} from '@api/location';
 import {computed, ref, watch} from 'vue';
+
 import LocationFormModal from '@/components/modals/LocationFormModal.vue';
 import {useKeyboardShortcuts} from '@/composables/useKeyboardShortcuts';
 import {usePermissions} from '@/composables/usePermissions';
@@ -110,6 +110,8 @@ import {
 } from '@/helpers/locationTree';
 import {useLocationsStore} from '@/stores/locations';
 import {trackInteraction} from '@/tools/observability';
+
+import type {Location as ApiLocation, LocationKind} from '@api/location';
 
 const props = withDefaults(
     defineProps<{

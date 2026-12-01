@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+
 import {
     DEFAULT_BLU_TICK_MS,
     DEFAULT_TELEMETRY_TICK_MS,
@@ -7,6 +8,7 @@ import {
     type SimulatorLogger
 } from './ShellySimulatorClient';
 import {bluetoothSimulationTickMs} from './SimulatedShellyDevice';
+
 import type {ExpandedDeviceProfile} from './types';
 
 export interface FleetSimulatorOptions {
@@ -26,6 +28,8 @@ export interface FleetSimulatorOptions {
     bluBunched?: boolean;
     /** 0..1 share of per-minute EM record pushes each meter leaves unsent. */
     recordPushDropShare?: number;
+    emDataDelayMs?: number;
+    emRecordsDelayMs?: number;
 }
 
 export type SimulatorStream = 'blu' | 'telemetry';
@@ -152,6 +156,8 @@ export class FleetSimulator {
                 logger: options.logger,
                 energyHistorySeconds: options.energyHistorySeconds,
                 recordPushDropShare: options.recordPushDropShare,
+                emDataDelayMs: options.emDataDelayMs,
+                emRecordsDelayMs: options.emRecordsDelayMs,
                 bluTickMs,
                 telemetryTickMs,
                 bluPhaseMs: simulatorPhaseDelay(

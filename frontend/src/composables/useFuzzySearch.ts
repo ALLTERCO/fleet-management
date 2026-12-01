@@ -3,6 +3,7 @@
 
 import Fuse, {type IFuseOptions} from 'fuse.js';
 import {computed, type MaybeRefOrGetter, toValue} from 'vue';
+
 import {UI_CONFIG} from '@/config/ui';
 
 function baseOptions<T>(): IFuseOptions<T> {

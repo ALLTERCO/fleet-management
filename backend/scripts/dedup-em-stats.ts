@@ -2,9 +2,9 @@
 // added on an install that already holds duplicate readings (from past
 // live + emSync overlap, before idempotent ingest). Fresh installs have none.
 //
-// Duplicates are decided by the same key as the index:
-// (device, tag, phase, channel, ts). One row per key is kept (the first by
-// ctid); the rest are deleted. Compressed chunks are decompressed first
+// Duplicates are decided by the same key as the index (migration 6767):
+// (device, tag, domain, phase, channel, ts); rows differing only by domain are
+// distinct. One row per key is kept (the first by ctid); the rest are deleted. Compressed chunks are decompressed first
 // (DELETE cannot touch compressed rows); the compression policy recompresses
 // them later. Dry run by default.
 //
@@ -18,7 +18,7 @@ const DUP_COUNT_SQL = `
     FROM (
         SELECT count(*) - 1 AS extra
         FROM device_em.stats
-        GROUP BY device, tag, phase, channel, ts
+        GROUP BY device, tag, domain, phase, channel, ts
         HAVING count(*) > 1
     ) g`;
 
@@ -31,6 +31,7 @@ const DEDUP_SQL = `
       AND a.device = b.device
       AND a.tag = b.tag
       AND a.ts = b.ts
+      AND a.domain IS NOT DISTINCT FROM b.domain
       AND a.phase IS NOT DISTINCT FROM b.phase
       AND a.channel IS NOT DISTINCT FROM b.channel`;
 

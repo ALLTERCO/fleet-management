@@ -47,7 +47,7 @@ export type HostEnergyCurrentParams = HostParams<'energy.current'>;
 /**
  * `asOf` is when the SERVER ASSEMBLED THE ANSWER, not when a device took the
  * reading. The handler stamps `Date.now()` as it builds the response
- * (`backend/src/model/energy/currentHandler.ts`), reading the in-memory device
+ * (`backend/src/modules/energy/services/energy/currentHandler.ts`), reading the in-memory device
  * status it happens to hold — so a device that last reported an hour ago still
  * contributes to a response stamped one second ago.
  *

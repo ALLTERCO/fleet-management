@@ -25,17 +25,17 @@
                         />
                         <MonitoringGrid :columns="4">
                             <div class="ev-tile">
-                                <div class="ev-tile-label">Listeners</div>
+                                <div class="ev-tile-label">Callbacks registered</div>
                                 <div class="ev-tile-row">
-                                    <span class="ev-tile-value" :class="store.latest.eventsListeners > 500 ? 'ev-text-warning' : ''">
-                                        {{ store.latest.eventsListeners }}
+                                    <span class="ev-tile-value">
+                                        {{ store.latest.eventsReported ? store.latest.eventsListeners : 'Unavailable' }}
                                     </span>
                                     <SparkLine :data="cachedHistory.eventsListeners" :color="chartColors.chart5" :width="60" :height="20" />
                                 </div>
                             </div>
                             <div class="ev-tile">
                                 <div class="ev-tile-label">Event Types</div>
-                                <span class="ev-tile-value">{{ store.latest.eventsTypes }}</span>
+                                <span class="ev-tile-value">{{ store.latest.eventsTypes ?? 'Unavailable' }}</span>
                             </div>
                             <div class="ev-tile">
                                 <div class="ev-tile-label">Broadcast Rate</div>
@@ -47,7 +47,7 @@
                             <div class="ev-tile">
                                 <div class="ev-tile-label">Group Cache</div>
                                 <span class="ev-tile-value">
-                                    {{ store.latestMetrics?.modules?.events?.groupCacheSize ?? '—' }}
+                                    {{ store.latestMetrics?.modules?.events?.groupCacheSize ?? 'Unavailable' }}
                                 </span>
                             </div>
                         </MonitoringGrid>
@@ -56,7 +56,7 @@
                                 <div class="ev-tile-label">Broadcast Max</div>
                                 <div class="ev-tile-row">
                                     <span class="ev-tile-value" :class="broadcastMaxClass">
-                                        {{ formatMs(store.latest.broadcastMaxMs ?? 0) }}
+                                        {{ (store.latest.broadcastMaxMs === null ? 'Unavailable' : formatMs(store.latest.broadcastMaxMs)) }}
                                     </span>
                                     <SparkLine :data="cachedHistory.broadcastMaxMs" :color="chartColors.danger" :width="60" :height="20" />
                                 </div>
@@ -64,7 +64,7 @@
                             <div class="ev-tile">
                                 <div class="ev-tile-label">Serialize Max</div>
                                 <span class="ev-tile-value" :class="(store.latest.serializeMaxMs ?? 0) > 5 ? 'ev-text-warning' : ''">
-                                    {{ formatMs(store.latest.serializeMaxMs ?? 0) }}
+                                    {{ (store.latest.serializeMaxMs === null ? 'Unavailable' : formatMs(store.latest.serializeMaxMs)) }}
                                 </span>
                             </div>
                             <div class="ev-tile">
@@ -87,15 +87,15 @@
                         <MonitoringGrid :columns="4">
                             <div class="ev-tile">
                                 <div class="ev-tile-label">Loaded Plugins</div>
-                                <span class="ev-tile-value">{{ store.latest.pluginsLoaded }}</span>
+                                <span class="ev-tile-value">{{ store.latest.pluginsLoaded ?? 'Unavailable' }}</span>
                             </div>
                             <div class="ev-tile">
                                 <div class="ev-tile-label">Active Workers</div>
-                                <span class="ev-tile-value">{{ store.latest.pluginWorkers }}</span>
+                                <span class="ev-tile-value">{{ store.latest.pluginWorkers ?? 'Unavailable' }}</span>
                             </div>
                             <div class="ev-tile">
                                 <div class="ev-tile-label">Commander Components</div>
-                                <span class="ev-tile-value">{{ store.latest.commanderComponents }}</span>
+                                <span class="ev-tile-value">{{ store.latest.commanderComponents ?? 'Unavailable' }}</span>
                             </div>
                         </MonitoringGrid>
                     </div>
@@ -136,6 +136,7 @@
 
 <script setup lang="ts">
 import {type ComputedRef, computed, inject } from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
@@ -148,6 +149,7 @@ import SparkLine from '@/components/monitoring/SparkLine.vue';
 import {chartColors} from '@/helpers/chartUtils';
 import {formatMs} from '@/helpers/format';
 import {useMonitoringStore} from '@/stores/monitoring';
+
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');

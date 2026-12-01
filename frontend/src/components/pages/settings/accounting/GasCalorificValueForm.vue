@@ -102,8 +102,10 @@
 <script setup lang="ts">
 import FormField from '@/components/core/FormField.vue';
 import Input from '@/components/core/Input.vue';
-import type {GasCalorificValueDraft, GasZone} from './gasConversion';
+
 import {EditorFooter} from './gasEditorChrome';
+
+import type {GasCalorificValueDraft, GasZone} from './gasConversion';
 
 // The panel owns the draft: a closed editor must keep what was typed.
 defineProps<{

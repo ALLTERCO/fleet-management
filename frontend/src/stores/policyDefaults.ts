@@ -1,3 +1,12 @@
+import {defineStore} from 'pinia';
+import {ref} from 'vue';
+
+import {toastRpcError} from '@/helpers/domainErrors';
+
+import * as ws from '../tools/websocket';
+import {createStaleGuard} from './staleGuard';
+import {useToastStore} from './toast';
+
 import type {AlertSeverity} from '@api/alert';
 import type {GroupType} from '@api/group';
 import type {
@@ -5,12 +14,6 @@ import type {
     PolicyDefaults,
     PolicyFieldKey
 } from '@api/policy';
-import {defineStore} from 'pinia';
-import {ref} from 'vue';
-import {toastRpcError} from '@/helpers/domainErrors';
-import * as ws from '../tools/websocket';
-import {createStaleGuard} from './staleGuard';
-import {useToastStore} from './toast';
 
 export interface SetDefaultPatch {
     severityFloor?: AlertSeverity | null;

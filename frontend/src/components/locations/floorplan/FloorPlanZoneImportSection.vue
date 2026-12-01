@@ -88,17 +88,19 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
-import type {
-    FloorPlanGeometryResolution,
-    GeometryReport
-} from '@/helpers/floor-plan-geometry-resolver';
 import {
     groupZoneCandidates,
     type ZoneCandidateGroup,
     type ZoneConfirmation,
     zoneConfirmationsForGroup
 } from '@/helpers/floor-plan-zone-import';
+
+import type {
+    FloorPlanGeometryResolution,
+    GeometryReport
+} from '@/helpers/floor-plan-geometry-resolver';
 
 const props = withDefaults(
     defineProps<{

@@ -402,7 +402,7 @@ compat_zitadel_stage_pg_tag() {
     local zitadel_stage="$1"
     case "$zitadel_stage" in
         v3.*) printf '%s' "postgres:${ZITADEL_STAGE_POSTGRES_VERSION:-17.11-alpine}" ;;
-        *)    printf '%s' "postgres:${ZITADEL_POSTGRES_VERSION:-18.6-alpine3.23}" ;;
+        *)    printf '%s' "postgres:${ZITADEL_POSTGRES_VERSION:-18.6-alpine3.24}" ;;
     esac
 }
 

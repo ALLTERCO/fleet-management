@@ -32,19 +32,6 @@ export const AUTHZ_RESOURCE_TYPES = [
 
 export type AuthzResourceType = (typeof AUTHZ_RESOURCE_TYPES)[number];
 
-// `write` is the umbrella verb over create/update/delete on devices (legacy).
-export const AUTHZ_VERBS = [
-    'read',
-    'write',
-    'create',
-    'update',
-    'delete',
-    'execute',
-    '*'
-] as const;
-
-export type AuthzVerb = (typeof AUTHZ_VERBS)[number];
-
 export const AUTHZ_RESOURCE_BY_COMPONENT = {
     devices: 'device',
     actions: 'action',
@@ -114,6 +101,14 @@ export const AUTHZ_ACTION_SUGGESTIONS: readonly string[] = [
     ...AUTHZ_ACTIONS
 ];
 
+// Every action pattern policy editing and scoped keys accept. The one list
+// behind both checks: the suggestions plus '*:*' and '*:<verb>'.
+export const AUTHZ_ACTION_PATTERNS: ReadonlySet<string> = new Set([
+    ...AUTHZ_ACTION_SUGGESTIONS,
+    '*:*',
+    ...AUTHZ_ACTIONS.map((a) => `*:${a.split(':')[1]}`)
+]);
+
 export const AUTHZ_RESOURCE_SUGGESTIONS: readonly string[] = [
     '*',
     ...AUTHZ_RESOURCE_TYPES
@@ -156,19 +151,6 @@ export const MCP_ROLE_KEYS = [
 ] as const satisfies readonly AuthzSystemPersonaKey[];
 
 export type McpRoleKey = (typeof MCP_ROLE_KEYS)[number];
-
-// Aliases tolerated by extractRolesFromClaims when reading JWT role claims
-// from external IdPs that use slightly different vocab.
-export const AUTHZ_ROLE_ALIASES: Record<AuthzSystemPersonaKey, string[]> = {
-    admin: ['administrator'],
-    manager: [],
-    editor: [],
-    installer: ['install'],
-    operator: [],
-    automation_admin: ['automation-admin', 'automationadmin'],
-    auditor: ['compliance'],
-    viewer: ['read', 'readonly']
-};
 
 // Scope-type vocabulary for assignment/PAT scopes. Differs from resource
 // types: 'tenant' = all:true, 'action' = actions narrowing, and the device
@@ -252,7 +234,8 @@ export const AUTHZ_SYSTEM_PERSONA_SCOPE_TYPES: Record<
         'notification',
         'alert'
     ],
-    admin: TENANT_READ_SCOPE_TYPES
+    // Admin adds only organization-wide powers over manager; use manager for a subset.
+    admin: ['tenant']
 };
 
 // Scope types a persona may be assigned on, so a picker needs no copy of this.

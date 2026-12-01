@@ -1,9 +1,12 @@
 import {type ComputedRef, computed, ref} from 'vue';
+
 import {useGroupsStore} from '@/stores/groups';
+
 import {hostRpcAccess} from './api';
 import {createGroupDomain} from './core/domains/groups';
-import type {HostAsyncState, HostLoadState, HostResource} from './types';
 import {useHostResource} from './vue/composables/useHostResource';
+
+import type {HostAsyncState, HostLoadState, HostResource} from './types';
 
 type HostGroup = {
     id: number | string;

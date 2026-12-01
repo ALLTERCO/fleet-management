@@ -33,6 +33,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import {SECOND_TICK_MS, useNowTicker} from '@/composables/useNowTicker';
 import {formatUntil} from '@/helpers/format';

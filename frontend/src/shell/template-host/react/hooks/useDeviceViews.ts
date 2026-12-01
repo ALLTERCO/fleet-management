@@ -1,8 +1,9 @@
 // Device-scoped views over the live device list. Each asks the backend for the
 // devices it needs, so no view re-implements a filter over a full fetch.
 
-import type {DeviceCapabilities, HostDevice} from '../../core/types';
 import {useDevices} from './useFleetData';
+
+import type {DeviceCapabilities, HostDevice} from '../../core/types';
 
 /** Devices in one group, filtered by the backend rather than the client. */
 export function useDevicesForGroup(groupId: number) {

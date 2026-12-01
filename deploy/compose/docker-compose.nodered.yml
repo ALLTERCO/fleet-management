@@ -8,6 +8,10 @@ services:
       FM_NODE_RED_SESSION_COOKIE_SAMESITE: "${FM_NODE_RED_SESSION_COOKIE_SAMESITE:-strict}"
     depends_on:
       - nodered
+    # Shares only this network with Node-RED, so flows cannot resolve the
+    # database, Redis or Zitadel by name.
+    networks:
+      nodered-net: {}
 
   nodered:
     image: ${NODE_RED_IMAGE:-nodered/node-red:${NODE_RED_VERSION:?NODE_RED_VERSION must be pinned in deploy/VERSIONS.env}}
@@ -47,7 +51,7 @@ services:
     entrypoint: ["/bin/sh", "/usr/local/bin/fm-node-red-start"]
     command: []
     networks:
-      - fleet-net
+      - nodered-net
     # Replaces the image check, which counts a 403 from our guard as healthy.
     healthcheck:
       test: ["CMD", "node", "/usr/local/bin/fm-node-red-healthcheck.js"]
@@ -72,6 +76,17 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+networks:
+  # A normal bridge: flows keep outbound internet access.
+  nodered-net:
+    labels:
+      fleet.managed_by: "${FM_MANAGED_BY:-fleet-manager}"
+      fleet.client: "${FM_CLIENT_ID:-shared}"
+      fleet.environment: "${FM_ENVIRONMENT_ID:-unknown}"
+      fleet.mode: "${FM_TOPOLOGY_MODE:-single-tenant}"
+      fleet.compose_project: "${FM_COMPOSE_PROJECT_NAME:-unknown}"
+      fleet.resource_type: "network"
 
 volumes:
   nodered-data:

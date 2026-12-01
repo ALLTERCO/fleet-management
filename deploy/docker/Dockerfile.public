@@ -13,7 +13,7 @@
 #   OPERATIONAL_BINDINGS_JSON_B64  Base64-encoded locked runtime bindings
 #   IMAGE_VERSION   Release version for the OCI version label, e.g. 1.92.0
 
-ARG NODE_VERSION=24-alpine
+ARG NODE_VERSION=24.22.2-alpine
 ARG FM_FRONTEND_BUILD_HEAP_SIZE=4096
 
 # ── Stage 1: Backend build ──────────────────────────────────
@@ -87,11 +87,8 @@ COPY frontend/patches ./patches
 RUN npm ci --include=optional --no-audit
 
 COPY frontend/ ./
-# Shared types + rpc + model consumed via the `@api/*` alias. Model is the
-# SoT for permission types, role templates, and resource-role helpers.
+# Shared types consumed via the `@api/*` alias.
 COPY backend/src/types /build/backend/src/types
-COPY backend/src/rpc /build/backend/src/rpc
-COPY backend/src/model /build/backend/src/model
 
 # Inject plugin frontend pages before building
 COPY --from=plugin-build /build/plugins /tmp/plugins
@@ -162,7 +159,7 @@ COPY --from=backend-build --chown=node:node /build/backend/db /app/backend/db
 COPY --from=backend-build --chown=node:node /build/backend/cfg /app/backend/cfg
 # Bundled static data (IR starter catalog + its license).
 COPY --from=backend-build --chown=node:node /build/backend/static /app/backend/static
-# Portable report fonts resolved by dist/model/report/pdfArtifact.js.
+# Portable report fonts resolved by dist/modules/reports/application/services/report/pdfArtifact.js.
 COPY --from=backend-build --chown=node:node /build/backend/assets/pdf-fonts /app/backend/assets/pdf-fonts
 # API reference and MCP search resources.
 COPY --from=backend-build --chown=node:node /build/docs /app/docs
@@ -211,7 +208,7 @@ ENV FM_BUILD_COMMIT=$BUILD_COMMIT
 LABEL org.opencontainers.image.revision=$BUILD_COMMIT
 
 ENTRYPOINT ["/sbin/tini", "--", "/app/entrypoint.sh"]
-CMD ["node", "dist/app.js"]
+CMD ["node", "dist/main.js"]
 
 FROM runtime-base AS runtime-fm
 COPY --from=frontend-fm --chown=node:node /build/frontend/dist /app/frontend/dist
@@ -233,4 +230,4 @@ ENV FM_BUILD_COMMIT=$BUILD_COMMIT
 LABEL org.opencontainers.image.revision=$BUILD_COMMIT
 
 ENTRYPOINT ["/sbin/tini", "--", "/app/entrypoint.sh"]
-CMD ["node", "dist/app.js"]
+CMD ["node", "dist/main.js"]

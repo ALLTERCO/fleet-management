@@ -1,12 +1,14 @@
-import type {EffectiveAccessRoleSummary, EffectiveShape} from '@api/authz';
 import {defineStore} from 'pinia';
 import {ref} from 'vue';
+
 import {rpcErrorMessage} from '@/helpers/rpcError';
-import type {ServiceUserAccessAssignment} from '@/helpers/serviceUserAccessPlan';
 import {createRefreshCoordinator} from '@/stores/refreshCoordinator';
 import {useToastStore} from '@/stores/toast';
 import {debugWarn} from '@/tools/debug';
 import {sendRPC} from '@/tools/websocket';
+
+import type {EffectiveAccessRoleSummary, EffectiveShape} from '@api/authz';
+import type {ServiceUserAccessAssignment} from '@/helpers/serviceUserAccessPlan';
 
 export type SimulateSource =
     | 'built-in-jwt'
@@ -327,7 +329,6 @@ export const useUsersStore = defineStore('users', () => {
         action: string;
         resourceType: string;
         resourceId?: string | number;
-        builtInRoles?: string[];
     }): Promise<SimulateResult | null> {
         try {
             return await sendRPC<SimulateResult>(

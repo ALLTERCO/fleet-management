@@ -29,11 +29,14 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
-import type {ChartMetric, ChartRange} from '@/composables/useChartData';
+
 import {useDashboardContext} from '@/composables/useDashboardContext';
 import {metricMeta} from '@/helpers/chartMetrics';
+
 import CardShell from './CardShell.vue';
 import MetricChart from './MetricChart.vue';
+
+import type {ChartMetric, ChartRange} from '@/composables/useChartData';
 
 export interface ChartWidgetConfig {
     id: 'chart_widget';

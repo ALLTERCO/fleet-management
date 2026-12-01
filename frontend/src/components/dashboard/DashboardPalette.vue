@@ -176,6 +176,7 @@
 
 <script setup lang="ts">
 import {computed, nextTick, ref, toRef, watch} from 'vue';
+
 import DashboardPaletteCreate, {
     type CreateSubmitPayload
 } from '@/components/dashboard/DashboardPaletteCreate.vue';

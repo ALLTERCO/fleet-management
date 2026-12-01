@@ -69,7 +69,7 @@ export function sampleEnvironmentInput(): EnvironmentDashboardInput {
                 {deviceId: 1, value: 46},
                 {deviceId: 2, value: 48}
             ],
-            luminance: [
+            illuminance: [
                 {deviceId: 1, value: 320},
                 {deviceId: 2, value: 280}
             ]

@@ -1,4 +1,5 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 export interface VisualAssetDto {
@@ -227,22 +228,6 @@ export const ASSET_MIGRATE_IMAGES_PARAMS_SCHEMA: JsonSchema = {
 };
 
 export type AssetMigrateImagesParams = Record<string, never>;
-
-export interface AssetMigrateImagesTableResult {
-    table: string;
-    scanned: number;
-    alreadyUuid: number;
-    migrated: number;
-    fileMissing: number;
-    failed: number;
-}
-
-export interface AssetMigrateImagesResult {
-    actor: string;
-    startedAt: string;
-    finishedAt: string;
-    tables: AssetMigrateImagesTableResult[];
-}
 
 const TABLE_RESULT_SCHEMA: JsonSchema = {
     type: 'object',

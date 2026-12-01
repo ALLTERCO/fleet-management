@@ -1,5 +1,11 @@
-import type {LocationAssignment} from '@api/location';
 import {computed, type Ref} from 'vue';
+
+import {createResource} from '../../core/resource';
+import {useExternalStore} from '../external-store';
+import {useFleetRuntime} from '../provider';
+import {useFleetResource, type VueFleetResource} from './useFleetResource';
+
+import type {LocationAssignment} from '@api/location';
 import type {
     HostAlertActions,
     HostAlertRule,
@@ -68,16 +74,12 @@ import type {
     HostOrganizationUserUpdateInput
 } from '../../core/domains/users';
 import type {FleetConnectionState} from '../../core/live-events';
-import {createResource} from '../../core/resource';
 import type {
     FleetFormat,
     FleetHost,
     FleetPeriods,
     FleetPermissions
 } from '../../core/types';
-import {useExternalStore} from '../external-store';
-import {useFleetRuntime} from '../provider';
-import {useFleetResource, type VueFleetResource} from './useFleetResource';
 
 function useBoundResource<T>(
     load: () => Promise<T>,

@@ -10,7 +10,7 @@ import {
     SHELLY_EVENT,
     WAITING_ROOM_EVENT
 } from '@/tools/wsEvents';
-import type {ExternalStore} from '../core/external-store';
+
 import {
     FLEET_LIVE_EVENT,
     type FleetConnectionState,
@@ -19,6 +19,8 @@ import {
     type FleetLiveEvents,
     type FleetLiveRequest
 } from '../core/live-events';
+
+import type {ExternalStore} from '../core/external-store';
 import type {FleetEvent, FleetEventTransport} from '../core/transport';
 
 /** Fleet's component-event name for a change to the waiting-room list. */

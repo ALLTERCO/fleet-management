@@ -133,6 +133,7 @@ import Button from '@/components/core/Button.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import Spinner from '@/components/core/Spinner.vue';
 import {firmwareProgressStyle} from '@/helpers/firmwareStatus';
+
 import type {FirmwareDeviceInfo} from '@/stores/firmware';
 
 defineProps<{

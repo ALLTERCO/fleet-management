@@ -2,7 +2,7 @@
 // key prop". Templates hand-wrote this expression well over a hundred times,
 // and the copies disagreed about the operator.
 
-import type {HostDevice} from './types';
+import type {HostDevice} from './device-types';
 
 /** Enough of a device to be identified: `id` is always there, `shellyID` is
  * the routing identifier and can be missing on a partially mapped row. */

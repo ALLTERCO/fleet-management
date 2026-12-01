@@ -130,10 +130,12 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import {useBluAssistRefresh} from '@/composables/useBluAssistRefresh';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import BluAssistGattBrowser from './BluAssistGattBrowser.vue';
 
 const ADDR_RE = /^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}(,[0-9])?$/;

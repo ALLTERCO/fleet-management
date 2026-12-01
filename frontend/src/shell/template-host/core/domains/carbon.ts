@@ -1,14 +1,15 @@
 // Versioned carbon factors and valuations. Physical emissions and monetary
 // carbon values stay separate: calculate returns both disclosures explicitly.
 
+import {createInFlightCoalescer} from '../in-flight';
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {createInFlightCoalescer} from '../in-flight';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type CarbonMethod = Extract<HostMethod, `carbon.${string}`>;
 

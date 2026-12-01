@@ -12,9 +12,11 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {useEChart} from '@/composables/useEChart';
 import {chartColors, hexToRgba} from '@/helpers/chartUtils';
 import echarts from '@/tools/echarts';
+
 import type {DeviceTimePoint} from '@/types/dashboard-components';
 
 /* Categorical palette — derived live from --chart-color-* tokens at render. */

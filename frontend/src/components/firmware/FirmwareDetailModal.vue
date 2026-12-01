@@ -73,14 +73,15 @@
 </template>
 
 <script setup lang="ts">
-import type {FirmwareLibraryItem} from '@api/firmware';
 import Button from '@/components/core/Button.vue';
 import Modal from '@/components/modals/Modal.vue';
 import {formatBytes, formatDate} from '@/helpers/format';
 
+import type {FirmwareLibraryItemDto} from '@api/firmware.dto';
+
 defineProps<{
     visible: boolean;
-    item: FirmwareLibraryItem | null;
+    item: FirmwareLibraryItemDto | null;
     canFlash: boolean;
 }>();
 

@@ -3,6 +3,7 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 export const AUDIT_EVENT_TYPES = [
@@ -97,6 +98,8 @@ export interface AuditQueryRow {
     ip_address: string | null;
     agent_key_id: string | null;
     correlation_id: string | null;
+    actor_user_id: string | null;
+    provider_support: boolean;
 }
 
 export interface AuditQueryResponse {
@@ -135,6 +138,16 @@ const AUDIT_ROW_SCHEMA: JsonSchema = {
         correlation_id: {
             type: ['string', 'null'],
             description: 'Shared by every row from one MCP tool call.'
+        },
+        actor_user_id: {
+            type: ['string', 'null'],
+            description:
+                'Stable id of who acted; username is the name at that time.'
+        },
+        provider_support: {
+            type: 'boolean',
+            description:
+                'True when a platform admin (provider support) acted, as recorded at that time.'
         }
     },
     additionalProperties: true

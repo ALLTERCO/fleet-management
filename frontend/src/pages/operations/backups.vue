@@ -117,6 +117,10 @@
                     @sort="bkToggleSort"
                     @row-click="openDetailModal"
                 >
+                    <template #cell-name="{row}">
+                        {{ row.name }}
+                        <Pill v-if="isBackupNotLinkedYet(row)" variant="warning" title="The device has not joined Fleet yet">Not linked yet</Pill>
+                    </template>
                     <template #cell-createdDateKey="{row}">{{ formatDate(row.createdAt) }}</template>
                     <template #cell-fileSize="{row}">{{ formatBytes(row.fileSize) }}</template>
                     <template #cell-contentsSummary="{row}">{{ row.contentsSummary || 'Base config' }}</template>
@@ -352,13 +356,17 @@
         <ConfirmationModal ref="confirmModalRef">
             <template #title><h3>{{ confirmTitle }}</h3></template>
         </ConfirmationModal>
+        <ConfirmationModal ref="linkConfirmModalRef" @close="answerLinkConfirm(false)">
+            <template #title><h3>{{ linkConfirmTitle }}</h3></template>
+        </ConfirmationModal>
     </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import {storeToRefs} from 'pinia';
-import {computed, inject, onMounted, onUnmounted, reactive, ref, watch} from 'vue';
+import {type ComputedRef, computed, inject, onMounted, onUnmounted, reactive, ref, watch} from 'vue';
+
 import BackupDetailModal from '@/components/backups/BackupDetailModal.vue';
 import BackupImportModal from '@/components/backups/BackupImportModal.vue';
 import BackupRenameModal from '@/components/backups/BackupRenameModal.vue';
@@ -377,6 +385,7 @@ import FilterModal, {
 import FilterSelect from '@/components/core/FilterSelect.vue';
 import FormField from '@/components/core/FormField.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
+import Pill from '@/components/core/Pill.vue';
 import SelectionBar from '@/components/core/SelectionBar.vue';
 import Skeleton from '@/components/core/Skeleton.vue';
 import Spinner from '@/components/core/Spinner.vue';
@@ -388,6 +397,7 @@ import {
     BACKUP_CONTENT_LABELS,
     createEmptyBackupContents
 } from '@/helpers/backupContents';
+import {formatRpcError} from '@/helpers/domainErrors';
 import {downloadCsv} from '@/helpers/exportCsv';
 import {
     countByKey,
@@ -402,6 +412,7 @@ import {rpcErrorMessage} from '@/helpers/rpcError';
 import {
     type BackupDeviceInfo,
     type BackupMetadata,
+    isBackupNotLinkedYet,
     useBackupsStore
 } from '@/stores/backups';
 import {useDevicesStore} from '@/stores/devices';
@@ -409,13 +420,17 @@ import {useGroupsStore} from '@/stores/groups';
 import {useLocationsStore} from '@/stores/locations';
 import {useTagsStore} from '@/stores/tags';
 import {useToastStore} from '@/stores/toast';
+
 import type {shelly_device_t} from '@/types';
 import type {RouteTab} from '@/types/page-template';
 
-const operationsTabs = inject<RouteTab[]>('operationsTabs', [] as RouteTab[]);
+const operationsTabs = inject<RouteTab[] | ComputedRef<RouteTab[]>>(
+    'operationsTabs',
+    [] as RouteTab[]
+);
 
 interface ConfirmationModalHandle {
-    storeAction(action: () => void | Promise<void>): void;
+    storeAction(action: () => void | Promise<void>): boolean;
 }
 
 const backupColumns: DataColumn<BackupMetadata>[] = [
@@ -460,6 +475,27 @@ const {tagsByDevice, locationsByDevice} = useSubjectAssociations();
 const toastStore = useToastStore();
 const confirmModalRef = ref<ConfirmationModalHandle>();
 const confirmTitle = ref('Are you sure?');
+const linkConfirmModalRef = ref<ConfirmationModalHandle>();
+const linkConfirmTitle = ref('');
+let resolveLinkConfirm: ((confirmed: boolean) => void) | null = null;
+
+function answerLinkConfirm(confirmed: boolean) {
+    resolveLinkConfirm?.(confirmed);
+    resolveLinkConfirm = null;
+}
+
+// Own modal: the restore confirm is still executing when this one must open.
+function askLinkConfirm(targetShellyID: string): Promise<boolean> {
+    const name = deviceDisplayName(devicesStore.devices[targetShellyID]);
+    linkConfirmTitle.value = `This backup was made before ${name} joined Fleet. Restore it to ${name}?`;
+    return new Promise<boolean>((resolve) => {
+        resolveLinkConfirm = resolve;
+        const opened = linkConfirmModalRef.value?.storeAction(() =>
+            answerLinkConfirm(true)
+        );
+        if (!opened) answerLinkConfirm(false);
+    });
+}
 const devicesStore = useDevicesStore();
 const {
     backups,
@@ -705,11 +741,13 @@ async function executeRestore() {
         let queuedCount = 0;
         for (const shellyID of targets) {
             try {
-                await backupsStore.restoreBackup(
+                const result = await backupsStore.restoreBackup(
                     backupId,
                     shellyID,
-                    contentFilter
+                    contentFilter,
+                    askLinkConfirm
                 );
+                if (!result) continue;
                 queuedCount++;
                 toastStore.success(
                     `Restore queued for ${deviceDisplayName(devicesStore.devices[shellyID])}`
@@ -1041,7 +1079,7 @@ async function doDownload(backupId: string) {
         await backupsStore.downloadBackupFile(backupId);
         toastStore.success('Backup download started');
     } catch (error: any) {
-        toastStore.error(rpcErrorMessage(error, 'Failed to download backup'));
+        toastStore.error(formatRpcError(error, 'Failed to download backup'));
     }
 }
 

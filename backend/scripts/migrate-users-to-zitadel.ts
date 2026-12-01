@@ -13,9 +13,12 @@
  *   --send-reset     Send password reset emails to migrated users
  */
 
-import {configRc} from '../src/config';
-import * as store from '../src/modules/PostgresProvider';
-import {type FleetUserMetadata, zitadelService} from '../src/modules/zitadel';
+import {
+    type FleetUserMetadata,
+    zitadelService
+} from '../src/modules/identity-access/application/utils/zitadel';
+import {configRc} from '../src/platform/config';
+import * as store from '../src/platform/database/PostgresProvider';
 
 interface PostgresUser {
     id: number;

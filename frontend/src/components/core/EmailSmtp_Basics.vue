@@ -124,11 +124,13 @@
 </template>
 
 <script setup lang="ts">
-import type {ChannelProviderDescriptor} from '@api/channel';
 import {computed} from 'vue';
+
 import Checkbox from '@/components/core/Checkbox.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
 import Input from '@/components/core/Input.vue';
+
+import type {ChannelProviderDescriptor} from '@api/channel';
 
 type PresetCategory =
     | 'personal'

@@ -9,10 +9,8 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type {
-    DescribeOutput,
-    NamespaceKind
-} from '../../src/types/api/_describe';
+
+import {isDeniedForNodeRedService} from '../../src/modules/automation/application/utils/automationNodeRedServiceDenylist.util';
 import {loadAllDescribes} from './_describes.js';
 import {
     type AuthInventory,
@@ -21,8 +19,12 @@ import {
     readGeneratedJson,
     rpcIndex
 } from './_inventories.js';
-import {isDeniedForNodeRedService} from '../../src/modules/nodeRed/serviceDenylist';
 import {provenanceHeader, REPO_ROOT, writeOutputs} from './_shared.js';
+
+import type {
+    DescribeOutput,
+    NamespaceKind
+} from '../../src/types/api/_describe';
 import type {RpcInventory, RpcMethod} from './backend-rpc-inventory.js';
 
 type NodeKey =
@@ -409,7 +411,7 @@ function catalogMethods(
     const out: NodeRedCatalogMethod[] = [];
     for (const contract of describes) {
         if (!contract.kind) {
-            // gated by apiDescribeMeta.test.ts — never emit without a kind
+            // gated by apiDescribeMeta.spec.ts — never emit without a kind
             throw new Error(`${contract.namespace}: namespace kind missing`);
         }
         for (const method of Object.values(contract.methods)) {

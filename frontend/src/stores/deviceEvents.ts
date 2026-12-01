@@ -1,5 +1,6 @@
 import {defineStore} from 'pinia';
 import {ref} from 'vue';
+
 import type {DeviceChange} from '@/tools/deviceEventFormat';
 
 // One live row per leaf change. Never coalesced — two flips of the same field

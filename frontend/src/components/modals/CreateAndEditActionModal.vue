@@ -177,6 +177,7 @@
 
 <script lang="ts" setup>
 import 'vue-json-pretty/lib/styles.css';
+
 import {
     computed,
     defineAsyncComponent,
@@ -185,6 +186,7 @@ import {
     ref,
     watch
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DeviceSelector from '@/components/core/DeviceSelector.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
@@ -197,9 +199,11 @@ import {
 } from '@/helpers/actionResults';
 import {useToastStore} from '@/stores/toast';
 import {getRegistry} from '@/tools/websocket';
-import type {action_t} from '@/types';
+
 import Input from '../core/Input.vue';
 import Modal from './Modal.vue';
+
+import type {action_t} from '@/types';
 
 const VueJsonPretty = defineAsyncComponent(() => import('vue-json-pretty'));
 const JsonEditor = defineAsyncComponent(

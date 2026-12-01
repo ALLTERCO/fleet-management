@@ -1,7 +1,7 @@
 <template>
     <div class="relative flex min-h-0 flex-1 flex-col">
         <!-- One frosted panel: the pill bar is its header, route content its body. -->
-        <div class="dash-surface">
+        <div class="dash-surface" :class="{'dash-surface--map': isMapDashboard}">
             <DashPillBar
                 :dashboards="pillDashboards"
                 :active-id="activeDashId"
@@ -11,7 +11,7 @@
             />
 
             <!-- Scrolling body; the pill-bar header above stays put. -->
-            <div class="dash-body">
+            <div class="dash-body" :class="{'dash-body--map': isMapDashboard}">
                 <RouterView v-slot="{ Component }">
                     <component :is="Component" :key="$route.path" />
                 </RouterView>
@@ -50,11 +50,11 @@
 // Import the pill-bar sheet directly: lightningcss drops it from
 // card-system.css's @layer @import chain, but a JS import always loads.
 import '@/styles/cards/card-dashboard.css';
+
 import {computed, onMounted, provide, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import DashboardPalette from '@/components/dashboard/DashboardPalette.vue';
-import type {CreateSubmitPayload} from '@/components/dashboard/DashboardPaletteCreate.vue';
-import type {DashPillItem} from '@/components/dashboard/DashPillBar.vue';
 import DashPillBar from '@/components/dashboard/DashPillBar.vue';
 import ShareDialog from '@/components/modals/ShareDialog.vue';
 import {useDashboardOrder} from '@/composables/useDashboardOrder';
@@ -66,13 +66,16 @@ import {
     type OpenDashboardPaletteOptions
 } from '@/helpers/dashboardKeys';
 import {isDefaultDashboard} from '@/helpers/dashboardOrder';
-import type {PaletteRow} from '@/helpers/dashboardPalette';
 import {toastRpcError} from '@/helpers/domainErrors';
 import {useAnalyticsStore} from '@/stores/analytics';
 import {useAuthStore} from '@/stores/auth';
 import {type Dashboard, useDashboardsStore} from '@/stores/dashboards';
 import {useToastStore} from '@/stores/toast';
 import {DOMAIN_TYPES} from '@/types/dashboard';
+
+import type {CreateSubmitPayload} from '@/components/dashboard/DashboardPaletteCreate.vue';
+import type {DashPillItem} from '@/components/dashboard/DashPillBar.vue';
+import type {PaletteRow} from '@/helpers/dashboardPalette';
 
 const route = useRoute();
 const router = useRouter();
@@ -144,6 +147,7 @@ const activeDashId = computed<number | string>(() => {
     const match = route.path.match(re);
     return match?.[1] ? Number(match[1]) : '';
 });
+const isMapDashboard = computed(() => route.path.startsWith('/dash/map/'));
 const activeDashboard = computed(() =>
     sortedDashboards.value.find(
         (dashboard) => String(dashboard.id) === String(activeDashId.value)
@@ -274,6 +278,7 @@ async function performCreate(
         settings: result.settings ?? ({} as unknown as Dashboard['settings']),
         createdAt: result.createdAt ?? '',
         updatedAt: result.updatedAt ?? null,
+        revision: result.revision,
         items: []
     });
     return {id: result.id, dashboardType: result.dashboardType};
@@ -391,5 +396,13 @@ onMounted(async () => {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+}
+/* Map content has no intrinsic height, so the panel and body must fill. */
+.dash-surface--map {
+    flex: 1 1 0;
+}
+.dash-body--map {
+    display: flex;
+    flex-direction: column;
 }
 </style>

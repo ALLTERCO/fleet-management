@@ -1,7 +1,9 @@
 # shellcheck shell=bash
 # state/init-sql.sh — public deploy database init SQL.
 
-generate_init_sql() {
+generate_init_sql() { with_trace_off _generate_init_sql "$@"; }
+
+_generate_init_sql() {
     mkdir -p "$STATE_DIR"
     # Lock the secret dir to the owner; containers bind-mount as root and still
     # read the files via the mount. Files stay 0644 for the in-container user.

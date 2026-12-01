@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Input from '@/components/core/Input.vue';
 
 export interface LocationAddressValue {

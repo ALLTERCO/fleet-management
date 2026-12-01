@@ -1,20 +1,22 @@
 // Per-channel message bodies for an alert rule: the draft the editor binds to,
 // which channels it may write, and the saved template the rule ends up on.
 
-import type {MessageTemplate, MessageTemplateBodies} from '@api/notification';
 import {
-    computed,
     type ComputedRef,
+    computed,
     type MaybeRefOrGetter,
     type Ref,
     ref,
     toValue,
     watch
 } from 'vue';
+
+import {type MessageTemplateDraft, useAlertsStore} from '@/stores/alerts';
+
+import type {MessageTemplate, MessageTemplateBodies} from '@api/notification';
 import type {MultiChannelTemplate} from '@/components/core/MultiChannelTemplateEditor.vue';
 import type {TemplateSummary} from '@/components/core/TemplatePicker.vue';
 import type {TemplateChannel} from '@/helpers/templateChannels';
-import {type MessageTemplateDraft, useAlertsStore} from '@/stores/alerts';
 
 // Order the editor shows its tabs in.
 const CHANNEL_ORDER: TemplateChannel[] = [

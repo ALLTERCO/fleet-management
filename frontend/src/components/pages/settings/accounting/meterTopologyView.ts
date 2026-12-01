@@ -4,6 +4,8 @@
 // impact reads. Pure functions only — the panel owns the loading, the
 // selection and the writes.
 
+import {energyRolesForUtility} from '@/helpers/energyAssignment';
+
 import type {
     EnergyLogicalMeter,
     EnergyLogicalMeterMeaning,
@@ -15,7 +17,6 @@ import type {
     EnergyUtilityType
 } from '@api/energy';
 import type {KindEntry} from '@/api/kindRpc';
-import {energyRolesForUtility} from '@/helpers/energyAssignment';
 
 export type MeterFilter = 'review' | 'all';
 

@@ -1,5 +1,6 @@
-import type {DeviceProfile} from '../types';
 import {makeProfile, smokeComponents} from './shared';
+
+import type {DeviceProfile} from '../types';
 
 // Gen2 "Plus" line. The catalog is otherwise Gen3/Gen4/Pro, because those are
 // the lines a new install buys; a Plus device earns a profile only when the

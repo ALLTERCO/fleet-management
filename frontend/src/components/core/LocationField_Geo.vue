@@ -31,8 +31,10 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Input from '@/components/core/Input.vue';
 import PlaceSearchField from '@/components/core/PlaceSearchField.vue';
+
 import type {PlaceCandidate} from '@/helpers/placeSearch';
 
 export interface LocationGeoValue {

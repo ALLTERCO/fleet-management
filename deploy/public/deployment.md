@@ -473,6 +473,7 @@ On first startup, the deploy script runs an automated bootstrap that:
 4. Creates the admin users (`fm-admin` and `fm-platform-admin`) with random passwords
 5. Generates OIDC credentials for Fleet Manager
 6. Starts Fleet Manager with OIDC config applied
+7. Records, once per organization, the login roles still in effect as Fleet Manager assignments, then makes sure the organization has an administrator: when it has no permanent one, `fm-admin` gets administrator for the whole organization. The platform admin and service users are never recorded. `upgrade` repeats this check
 
 The bootstrap is **idempotent**, safe to run multiple times.
 
@@ -523,7 +524,7 @@ For normal updates, run:
 4. Checks disk space, then makes a pre-update `pg_dump -Fc` of the `fleet` database. If the dump fails, the upgrade stops before any change.
 5. Saves a migration snapshot for the later audit.
 6. Pulls and recreates `fleet-manager` (and `nodered` when it is on). With HTTPS on, it also recreates Traefik so it runs the current definition, then writes the routes again once Traefik is healthy.
-7. Waits for Fleet Manager to be healthy (`FM_STARTUP_TIMEOUT`, default 180 s). With HTTPS on, the check goes through Traefik at your saved host name. Without HTTPS, it uses `http://localhost:7011`.
+7. Waits for Fleet Manager to be healthy: `FM_STARTUP_TIMEOUT` (default 180 s) plus the time migrations may spend rerunning after a table lock timeout (`FM_MIGRATION_LOCK_RETRIES` times `FM_MIGRATION_LOCK_TIMEOUT_MS` plus `FM_MIGRATION_LOCK_RETRY_DELAY_MS`, 325 s at the defaults). With HTTPS on, the check goes through Traefik at your saved host name. Without HTTPS, it uses `http://localhost:7011`.
 8. Runs a smoke test (`/health` reports online).
 9. Compares the migration snapshots.
 10. Optional soak monitor with `--soak <seconds>`.
@@ -710,7 +711,7 @@ For `--ssl selfsigned`, also verify the device is using `User TLS` with the Flee
 
 **"Authentication is not configured" on the login page:** The Fleet Manager container is running without Zitadel and without dev mode. This happens when the image is started by hand instead of through `deploy-public.sh`. Run `./deploy/deploy-public.sh up` to set up Zitadel.
 
-**Docker Hub pull rate limit reached:** Docker Hub allows 100 anonymous pulls per IP every 6 hours. A first deploy pulls several images, so a shared or CI address can hit the limit. The Zitadel images come from ghcr.io and do not count toward the Docker Hub limit. The images are fine. Run `docker login` (200 pulls per 6 hours on a free account, unlimited on paid plans), or wait for the window to reset and run the same command again. Images already on the machine are reused. On a network with many hosts, point the Docker daemon at a pull-through cache with `registry-mirrors` in `/etc/docker/daemon.json`.
+**Registry rate limit (HTTP 429):** If the output says "You have reached your pull rate limit", Docker Hub's pull quota is used up: run `docker login` for a higher quota, or wait for the limit to reset and run the same command again. Any other 429 or "Too Many Requests" means the registry is limiting requests: wait a few minutes and run the command again.
 
 **Image tag does not exist:** The deploy names the image and tag it could not find, for example `shellygroup/fleet-management:2.0.0`. Fix the matching `*_VERSION` value in `deploy/VERSIONS.env`. For the Fleet Manager tag, set `FM_VERSION` in `deploy/env/public.env` (the value in `VERSIONS.env` is overridden); published tags are listed at https://hub.docker.com/r/shellygroup/fleet-management/tags.
 

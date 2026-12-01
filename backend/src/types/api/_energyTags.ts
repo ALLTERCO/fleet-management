@@ -3,7 +3,7 @@
 // which cannot resolve backend config. Backend config derives its membership
 // sets and the API enum from these lists, so a tag is added in one place.
 
-/** Tags that come from `device_em.stats` (vs the device_sensor rollup below). */
+/** Tags that come from `device_em.stats`. Sensor history is Sensor.Query's. */
 export const ENERGY_TABLE_TAGS_LIST = [
     'total_act_energy',
     'total_act_ret_energy',
@@ -54,31 +54,4 @@ export const ENERGY_TABLE_TAGS_LIST = [
     'cycles',
     'charge_ah',
     'discharge_ah'
-] as const;
-
-/**
- * Tags read from the device_sensor rollup (`device_sensor.numeric_15min`,
- * via `fn_numeric_history`). 'distance' is millimetres (the metre object is
- * skipped at capture). Excludes 'wind_speed'/'wind_gust': they share one BTHome
- * object ('speed', obj_id 68/98) told apart only by channel, which
- * fn_numeric_history does not group by, so they cannot be separated at this read
- * layer yet — deferred, not wired to a misleading mixed average.
- */
-export const ENV_TABLE_TAGS_LIST = [
-    'temperature',
-    'humidity',
-    'luminance',
-    'pressure',
-    'dewpoint',
-    'co2',
-    'tvoc',
-    'pm25',
-    'pm10',
-    'moisture',
-    'uv',
-    'conductivity',
-    'wind_direction',
-    'precipitation',
-    'battery',
-    'distance'
 ] as const;

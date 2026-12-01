@@ -8,12 +8,13 @@
 // a fleet-wide rule. It carries no destination either. Those two are the
 // whole of the quick flow.
 
+import {describeRuleKind} from '@/helpers/ruleKinds';
+
 import type {
     AlertRuleTemplate,
     ScopeSelector as AlertScopeSelector,
     AlertScopeType
 } from '@api/alert';
-import {describeRuleKind} from '@/helpers/ruleKinds';
 import type {WizardStepDef} from '@/helpers/wizardFlow';
 
 export interface QuickAlertDraft {
@@ -31,8 +32,6 @@ export interface QuickAlertPayload {
     destinationChannelIds: number[];
     destinationGroupIds: number[];
 }
-
-export const QUICK_ALERT_STEP_IDS = ['alert', 'devices', 'notify'] as const;
 
 type ExecutableAlertRuleTemplate = AlertRuleTemplate & {
     available: true;

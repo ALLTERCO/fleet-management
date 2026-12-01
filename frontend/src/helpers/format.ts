@@ -231,9 +231,10 @@ export function formatCurrency(
 }
 
 /** Duration in ms with the unit attached: sub-10ms keeps one decimal
- *  ("9.7ms"), anything above rounds to whole ms ("123ms"). */
-export function formatMs(ms: number): string {
-    if (!Number.isFinite(ms)) return '—';
+ *  ("9.7ms"), anything above rounds to whole ms ("123ms"). `null` (unknown)
+ *  returns the empty marker. */
+export function formatMs(ms: number | null): string {
+    if (ms === null || !Number.isFinite(ms)) return '—';
     const rounded = ms < 10 ? Math.round(ms * 10) / 10 : Math.round(ms);
     return `${rounded}ms`;
 }

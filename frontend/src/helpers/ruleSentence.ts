@@ -2,8 +2,9 @@
 // "reads as" line in the builder and the human-readable config view elsewhere.
 // Keep phrasing aligned with the quick-pick presets in helpers/rulePresets.ts.
 
-import type {AlertRuleKind} from '@api/alert';
 import {describeRuleKind} from '@/helpers/ruleKinds';
+
+import type {AlertRuleKind} from '@api/alert';
 
 type Config = Record<string, unknown>;
 

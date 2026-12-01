@@ -9,6 +9,25 @@ save_state_value() {
     mv "$tmp" "$STATE_FILE"
 }
 
+publish_runtime_service_state() {
+    local tmp line key
+    [ -f "$STATE_FILE" ] && [ ! -L "$STATE_FILE" ] || return 1
+    awk -F= '$1=="ZITADEL_SERVICE_USER_ID" || $1=="ZITADEL_SERVICE_TOKEN" || $1=="ZITADEL_RUNTIME_PERMISSION_MODEL" {count[$1]++} END {exit !(count["ZITADEL_SERVICE_USER_ID"]==1 && count["ZITADEL_SERVICE_TOKEN"]==1 && count["ZITADEL_RUNTIME_PERMISSION_MODEL"]==1)}' "$STATE_FILE" || return 1
+    tmp="$(mktemp "${STATE_FILE}.XXXXXX")" || return 1
+    while IFS= read -r line || [ -n "$line" ]; do
+        key="${line%%=*}"
+        case "$key" in
+            ZITADEL_SERVICE_USER_ID) printf 'ZITADEL_SERVICE_USER_ID=%s\n' "$SERVICE_USER_ID" ;;
+            ZITADEL_SERVICE_TOKEN) printf 'ZITADEL_SERVICE_TOKEN=%s\n' "$SERVICE_PAT" ;;
+            ZITADEL_RUNTIME_PERMISSION_MODEL) printf 'ZITADEL_RUNTIME_PERMISSION_MODEL=%s\n' "$ZITADEL_RUNTIME_PERMISSION_MODEL" ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done < "$STATE_FILE" > "$tmp" || { rm -f "$tmp"; return 1; }
+    chmod 0600 "$tmp" || { rm -f "$tmp"; return 1; }
+    if cmp -s "$tmp" "$STATE_FILE"; then rm -f "$tmp"; return 0; fi
+    mv "$tmp" "$STATE_FILE" || { rm -f "$tmp"; return 1; }
+}
+
 write_bootstrap_state() {
     local temp_state
 
@@ -42,6 +61,7 @@ ZITADEL_USERINFO_ENDPOINT=${ZITADEL_PUBLIC_URL}/oidc/v1/userinfo
 ZITADEL_END_SESSION_ENDPOINT=${ZITADEL_PUBLIC_URL}/oidc/v1/end_session
 ZITADEL_SERVICE_TOKEN=${SERVICE_PAT}
 ZITADEL_SERVICE_USER_ID=${SERVICE_USER_ID:-}
+ZITADEL_RUNTIME_PERMISSION_MODEL=${ZITADEL_RUNTIME_PERMISSION_MODEL:-}
 ZITADEL_SERVICE_AUTH_METHOD=${FM_ZITADEL_SERVICE_AUTH}
 ZITADEL_SERVICE_KEY_FILE=${ZITADEL_SERVICE_KEY_FILE}
 ZITADEL_LOGIN_CLIENT_TOKEN=${LOGIN_CLIENT_PAT:-}

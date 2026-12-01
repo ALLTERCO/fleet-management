@@ -8,81 +8,88 @@
             <PageTopMenu />
         </header>
         <div class="settings-shell">
-            <nav class="settings-shell__nav" aria-label="Settings sections">
-                <div class="search-pill">
-                    <i class="fas fa-search search-pill__icon" aria-hidden="true" />
-                    <input
-                        v-model="navQuery"
-                        type="search"
-                        class="search-pill__input"
-                        placeholder="Search settings"
-                        aria-label="Search settings sections"
-                    />
-                </div>
-                <div class="settings-shell__list">
-                    <p
-                        v-if="navQuery && !filteredNavGroups.length"
-                        class="settings-shell__no-match"
-                    >
-                        No settings match "{{ navQuery }}".
-                    </p>
-                    <div
-                        v-for="group in filteredNavGroups"
-                        :key="group.label"
-                        class="settings-shell__group"
-                    >
-                        <button
-                            type="button"
-                            class="settings-shell__label"
-                            :aria-expanded="!isGroupCollapsed(group.label)"
-                            @click="toggleGroup(group.label)"
+            <details class="settings-shell__navigation" :open="navigationOpen" @toggle="navigationOpen = ($event.target as HTMLDetailsElement).open">
+                <summary class="settings-shell__mobile-toggle flex items-center justify-between">
+                    Settings <i class="fas fa-chevron-down" aria-hidden="true" />
+                </summary>
+                <nav class="settings-shell__nav" aria-label="Settings sections">
+                    <div class="search-pill">
+                        <i class="fas fa-search search-pill__icon" aria-hidden="true" />
+                        <input
+                            v-model="navQuery"
+                            type="search"
+                            class="search-pill__input"
+                            placeholder="Search settings"
+                            aria-label="Search settings sections"
+                        />
+                    </div>
+                    <div class="settings-shell__list">
+                        <p
+                            v-if="navQuery && !filteredNavGroups.length"
+                            class="settings-shell__no-match"
                         >
-                            <span>{{ group.label }}</span>
-                            <i
-                                class="fas fa-chevron-down settings-shell__chevron"
-                                :class="{
-                                    'settings-shell__chevron--collapsed':
-                                        isGroupCollapsed(group.label)
-                                }"
-                                aria-hidden="true"
-                            />
-                        </button>
-                        <template
-                            v-for="item in isGroupCollapsed(group.label)
-                                ? []
-                                : group.items"
-                            :key="item.path"
+                            No settings match "{{ navQuery }}".
+                        </p>
+                        <div
+                            v-for="group in filteredNavGroups"
+                            :key="group.label"
+                            class="settings-shell__group"
                         >
-                            <a
-                                v-if="item.external"
-                                :href="item.path"
-                                target="_blank"
-                                rel="noopener"
-                                class="settings-shell__item"
+                            <button
+                                type="button"
+                                class="settings-shell__label"
+                                :aria-expanded="!isGroupCollapsed(group.label)"
+                                @click="toggleGroup(group.label)"
                             >
-                                <i :class="item.icon" aria-hidden="true" />
-                                <span>{{ item.label }}</span>
+                                <span>{{ group.label }}</span>
                                 <i
-                                    class="fas fa-arrow-up-right-from-square settings-shell__external"
+                                    class="fas fa-chevron-down settings-shell__chevron"
+                                    :class="{
+                                        'settings-shell__chevron--collapsed':
+                                            isGroupCollapsed(group.label)
+                                    }"
                                     aria-hidden="true"
                                 />
-                            </a>
-                            <RouterLink
-                                v-else
-                                :to="item.path"
-                                class="settings-shell__item"
-                                :class="{
-                                    'settings-shell__item--active': isActive(item.path)
-                                }"
-                                :aria-current="isActive(item.path) ? 'page' : undefined"
+                            </button>
+                            <template
+                                v-for="item in isGroupCollapsed(group.label)
+                                    ? []
+                                    : group.items"
+                                :key="item.path"
                             >
-                                <i :class="item.icon" aria-hidden="true" />
-                                <span>{{ item.label }}</span>
-                            </RouterLink>
-                        </template>
+                                <a
+                                    v-if="item.external"
+                                    :href="item.path"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="settings-shell__item settings-nav-link"
+                                >
+                                    <i :class="item.icon" aria-hidden="true" />
+                                    <span>{{ item.label }}<small v-if="item.product" class="settings-shell__product">{{ item.product }}</small></span>
+                                    <i
+                                        class="fas fa-arrow-up-right-from-square settings-shell__external"
+                                        aria-hidden="true"
+                                    />
+                                </a>
+                                <RouterLink
+                                    v-else
+                                    :to="item.path"
+                                    class="settings-shell__item settings-nav-link"
+                                    :class="{
+                                        'settings-shell__item--active': isActive(item.path)
+                                    }"
+                                    :aria-current="isActive(item.path) ? 'page' : undefined"
+                                    @click="navigationOpen = wideLayout"
+                                >
+                                    <i :class="item.icon" aria-hidden="true" />
+                                    <span>{{ item.label }}<small v-if="item.product" class="settings-shell__product">{{ item.product }}</small></span>
+                                    <i v-if="item.path === '/settings/branding'" class="fas fa-chevron-right settings-shell__external" aria-hidden="true" />
+                                </RouterLink>
+                            </template>
+                        </div>
                     </div>
-                </div>
-            </nav>
+                </nav>
+            </details>
             <div class="settings-shell__content">
                 <RouterView v-slot="{Component}">
                     <Transition name="tab-fade">
@@ -95,8 +102,10 @@
 </template>
 
 <script setup lang="ts">
+import {useMediaQuery} from '@vueuse/core';
 import {computed, provide, ref, watch} from 'vue';
 import {useRoute} from 'vue-router';
+
 import AlertBell from '@/components/core/AlertBell.vue';
 import GlobalSearch from '@/components/core/GlobalSearch.vue';
 import PageTopMenu from '@/components/core/PageTopMenu.vue';
@@ -109,8 +118,12 @@ import {
     settingsPageVisible
 } from '@/helpers/settingsNavigation';
 import {useAuthStore} from '@/stores/auth';
+
 import type {RouteTab} from '@/types/page-template';
 
+const wideLayout = useMediaQuery('(min-width: 768px)');
+const navigationOpen = ref(wideLayout.value);
+watch(wideLayout, (wide) => { navigationOpen.value = wide; });
 const route = useRoute();
 const authStore = useAuthStore();
 
@@ -226,7 +239,7 @@ const activeTitle = computed(() => {
         const hit = group.items.find(
             (item) => !item.external && isActive(item.path)
         );
-        if (hit) return hit.label;
+        if (hit) return hit.title ?? hit.label;
     }
     return 'Settings';
 });
@@ -271,14 +284,16 @@ provide('settingsShellChrome', true);
     box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
+.settings-shell__navigation { min-width: 0; min-height: 0; overflow-y: auto; }
+.settings-shell__mobile-toggle { display: none; }
+.settings-shell__product { display: block; color: var(--color-text-secondary); font-size: var(--type-caption); font-weight: var(--font-normal); }
 .settings-shell__nav {
     display: flex;
-    min-height: 0;
     flex-direction: column;
     gap: var(--gap-md);
     padding: var(--gap-sm);
     border-right: var(--space-px) solid var(--color-border-subtle);
-    overflow: hidden;
+    min-height: 100%;
 }
 
 /* The pill fills a toolbar's spare width; in this column that same
@@ -326,7 +341,7 @@ provide('settingsShellChrome', true);
     display: flex;
     align-items: center;
     gap: var(--gap-xs);
-    min-height: var(--space-8);
+    min-height: var(--touch-target-min);
     padding: var(--space-1) var(--gap-xs);
     border-radius: var(--radius-md);
     color: var(--color-text-tertiary);
@@ -429,9 +444,18 @@ provide('settingsShellChrome', true);
     }
 
     .settings-shell {
-        grid-template-columns: minmax(0, 1fr);
+        display: block;
+        overflow-y: auto;
     }
 
+    .settings-shell__navigation { overflow: visible; }
+    .settings-shell__mobile-toggle { display: flex; min-height: var(--touch-target-min); padding: var(--gap-sm); cursor: pointer; color: var(--color-text-primary); font-weight: var(--font-semibold); }
+    .settings-shell__mobile-toggle:focus-visible { outline: var(--space-0-5) solid var(--color-border-focus); outline-offset: calc(-1 * var(--space-0-5)); }
+    .settings-shell__mobile-toggle::marker { content: ''; }
+    .settings-shell__mobile-toggle::-webkit-details-marker { display: none; }
+    .settings-shell__content { overflow: visible; }
+    .settings-shell__topbar { flex-wrap: wrap; }
+    .settings-shell__topbar .dp-header__title { min-width: 0; overflow-wrap: anywhere; }
     .settings-shell__nav {
         border-right: none;
         border-bottom: var(--space-px) solid var(--color-border-subtle);

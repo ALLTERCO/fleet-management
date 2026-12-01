@@ -44,9 +44,29 @@ const MESSAGES: Partial<Record<keyof typeof DOMAIN_ERRORS, string>> = {
     TagKeyConflict: 'A tag with that key already exists.',
     TagKeyInvalid:
         'Tag keys must start with a letter or digit and contain only lowercase letters, digits, dot, underscore, or hyphen.',
+    AssignmentPersonaScopeNotAllowed:
+        'This role cannot be given on that scope. Admin needs the whole organization; use Manager for one location.',
     PermissionDenied: 'You do not have permission to perform that operation.',
     ValidationFailed: 'Some fields in this request failed validation.'
 };
+
+// Stable per-field codes; the backend text is not shown for these.
+const FIELD_MESSAGES: Record<string, string> = {
+    SilenceTooLong:
+        'That silence is too long. Pick an end date within the allowed maximum.',
+    MuteNeedsEnd: 'A mute window or silence needs an end time.'
+};
+
+const TARIFF_WINDOW_TIME_OFF_STEP_MESSAGE =
+    'Tariff window times must be on :00, :15, :30 or :45.';
+
+/** Plain message when the backend refused an off-step tariff window time. */
+export function tariffWindowTimeMessage(err: unknown): string | null {
+    const fieldErrors = extractRpcError(err)?.data?.fieldErrors ?? [];
+    return fieldErrors.some((f) => f.code === 'TariffWindowTimeOffStep')
+        ? TARIFF_WINDOW_TIME_OFF_STEP_MESSAGE
+        : null;
+}
 
 // Mapped message → backend message (≤240 chars) → fallback; appends the
 // called method name so the user sees which RPC failed.
@@ -59,7 +79,10 @@ export function formatRpcError(
     let msg: string | undefined;
     if (rpc?.code !== undefined) {
         const kind = ByCode[rpc.code];
-        if (kind && MESSAGES[kind]) msg = MESSAGES[kind]!;
+        const fieldCode = rpc.data?.fieldErrors?.[0]?.code;
+        if (fieldCode && FIELD_MESSAGES[fieldCode]) {
+            msg = FIELD_MESSAGES[fieldCode];
+        } else if (kind && MESSAGES[kind]) msg = MESSAGES[kind]!;
         else if (
             rpc.message &&
             rpc.message.length > 0 &&

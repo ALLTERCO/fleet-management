@@ -52,21 +52,23 @@
 
 <script setup lang="ts">
 import {reactive, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import FormField from '@/components/core/FormField.vue';
 import Input from '@/components/core/Input.vue';
 import Modal from '@/components/modals/Modal.vue';
 import {formatBytes} from '@/helpers/format';
-import type {FirmwareLibraryItem} from './FirmwareLibraryModal.vue';
+
+import type {FirmwareLibraryItemDto} from './FirmwareLibraryModal.vue';
 
 const props = defineProps<{
     visible: boolean;
-    item: FirmwareLibraryItem | null;
+    item: FirmwareLibraryItemDto | null;
 }>();
 
 const emit = defineEmits<{
     close: [];
-    save: [item: FirmwareLibraryItem, updates: Record<string, string>];
+    save: [item: FirmwareLibraryItemDto, updates: Record<string, string>];
 }>();
 
 const form = reactive({

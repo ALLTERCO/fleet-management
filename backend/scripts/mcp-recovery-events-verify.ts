@@ -11,6 +11,7 @@ import {
     writeFileSync
 } from 'node:fs';
 import * as path from 'node:path';
+import {stripVTControlCharacters} from 'node:util';
 
 const root = path.resolve(__dirname, '../..');
 const backend = path.join(root, 'backend');
@@ -26,45 +27,45 @@ const output = path.resolve(
         )
 );
 const unitFiles = [
-    'test/patActionScoping.test.ts',
-    'test/scopedAutomationCompilerInvocation.test.ts',
-    'test/devSimulationSocket.test.ts',
-    'test/apiDescribeGoldenCoverage.test.ts',
-    'test/credentialPushWorkerSystem.test.ts',
-    'test/crudEventEmissions.test.ts',
-    'test/jobClaimIdentitySql.test.ts',
-    'test/rpcOutcomeCounter.test.ts',
-    'test/scopedAutomation.test.ts',
-    'test/readEnvelope.test.ts',
-    'test/auditBatchRow.test.ts',
-    'test/mcpGovernanceRegression.test.ts',
-    'test/nodeRedNodeConfigurationValidation.test.ts',
-    'test/nodeRedAutomationComponent.test.ts',
-    'test/nodeRedFlowGraph.test.ts',
-    'test/nodeRedFlowRecipe.test.ts',
-    'test/eventJournalCoverage.test.ts',
-    'test/mcpEventResources.test.ts',
-    'test/mcpRecoveryTransport.test.ts',
-    'test/jobRepository.test.ts',
-    'test/jobComponent.test.ts',
-    'test/jobWorkersControl.test.ts',
-    'test/eventJournal.test.ts',
-    'test/mcpEventStreams.test.ts',
-    'test/mcpEventTransport.test.ts',
-    'test/mcpSessions.test.ts',
-    'test/mcpHttpEndpoint.test.ts',
-    'test/mcpProtocolConformance.test.ts',
-    'test/v2HandlerRatchet.test.ts',
-    'test/mcpSystemEvalHarness.test.ts'
+    'test/patActionScoping.spec.ts',
+    'test/scopedAutomationCompilerInvocation.spec.ts',
+    'test/devSimulationSocket.spec.ts',
+    'test/apiDescribeGoldenCoverage.spec.ts',
+    'test/credentialPushWorkerSystem.spec.ts',
+    'test/crudEventEmissions.spec.ts',
+    'test/jobClaimIdentitySql.spec.ts',
+    'test/rpcOutcomeCounter.spec.ts',
+    'test/scopedAutomation.spec.ts',
+    'test/readEnvelope.spec.ts',
+    'src/modules/audit/test/application/utils/auditBatchRow.util.spec.ts',
+    'test/mcpGovernanceRegression.spec.ts',
+    'test/nodeRedNodeConfigurationValidation.spec.ts',
+    'test/nodeRedAutomationComponent.spec.ts',
+    'test/nodeRedFlowGraph.spec.ts',
+    'test/nodeRedFlowRecipe.spec.ts',
+    'test/eventJournalCoverage.spec.ts',
+    'test/mcpEventResources.spec.ts',
+    'test/mcpRecoveryTransport.spec.ts',
+    'test/jobRepository.spec.ts',
+    'test/jobComponent.spec.ts',
+    'test/jobWorkersControl.spec.ts',
+    'test/eventJournal.spec.ts',
+    'test/mcpEventStreams.spec.ts',
+    'test/mcpEventTransport.spec.ts',
+    'test/mcpSessions.spec.ts',
+    'test/mcpHttpEndpoint.spec.ts',
+    'test/mcpProtocolConformance.spec.ts',
+    'test/v2HandlerRatchet.spec.ts',
+    'test/mcpSystemEvalHarness.spec.ts'
 ];
 const integrationFiles = [
-    'test/integration/scopedAutomationInvocation.integration.ts',
-    'test/integration/scopedAutomation.integration.ts',
-    'test/integration/jobExtendedControl.integration.ts',
-    'test/integration/jobControl.integration.ts',
-    'test/integration/eventJournal.integration.ts',
-    'test/integration/mcpEventStreams.integration.ts',
-    'test/integration/mcpOperationReconciliation.integration.ts'
+    'test/integration/scopedAutomationInvocation.integration.spec.ts',
+    'test/integration/scopedAutomation.integration.spec.ts',
+    'test/integration/jobExtendedControl.integration.spec.ts',
+    'test/integration/jobControl.integration.spec.ts',
+    'test/integration/eventJournal.integration.spec.ts',
+    'test/integration/mcpEventStreams.integration.spec.ts',
+    'test/integration/mcpOperationReconciliation.integration.spec.ts'
 ];
 const gates: Record<string, {cwd: string; command: string; args: string[]}> = {
     full: {cwd: root, command: 'npm', args: ['run', 'check:ci:full']},
@@ -85,69 +86,50 @@ const gates: Record<string, {cwd: string; command: string; args: string[]}> = {
         command: 'npm',
         args: ['test', '--', 'test/hostSdkGapGuard.test.ts']
     },
-    unit: {
-        cwd: backend,
-        command: process.execPath,
-        args: [
-            '--import',
-            'tsx',
-            '--import',
-            './test/_runtimeMetadataEnv.ts',
-            '--test',
-            '--test-reporter=tap',
-            ...unitFiles
-        ]
-    },
-    integration: {
-        cwd: backend,
-        command: process.execPath,
-        args: [
-            '--import',
-            'tsx',
-            '--import',
-            './test/_runtimeMetadataEnv.ts',
-            '--test',
-            '--test-reporter=tap',
-            '--test-global-setup=./test/integration/_setup.ts',
-            '--test-concurrency=1',
-            ...integrationFiles
-        ]
-    },
+    unit: vitest('unit', unitFiles),
+    integration: vitest('integration', integrationFiles),
     system: {
         cwd: root,
         command: 'bash',
         args: ['backend/scripts/mcp-system-smoke.sh']
     }
 };
-gates.transport = {
-    ...gates.unit,
-    args: [
-        ...gates.unit.args.slice(0, -unitFiles.length),
-        'test/mcpEventStreams.test.ts',
-        'test/mcpEventTransport.test.ts',
-        'test/mcpHttpEndpoint.test.ts',
-        'test/mcpProtocolConformance.test.ts',
-        'test/mcpSystemEvalHarness.test.ts',
-        'test/redisPortSelection.test.ts'
-    ]
-};
-gates['event-integration'] = {
-    ...gates.integration,
-    args: [
-        ...gates.integration.args.slice(0, -integrationFiles.length),
-        'test/integration/eventJournal.integration.ts',
-        'test/integration/mcpEventStreams.integration.ts'
-    ]
-};
+gates.transport = vitest('unit', [
+    'test/mcpEventStreams.spec.ts',
+    'test/mcpEventTransport.spec.ts',
+    'test/mcpHttpEndpoint.spec.ts',
+    'test/mcpProtocolConformance.spec.ts',
+    'test/mcpSystemEvalHarness.spec.ts',
+    'test/redisPortSelection.spec.ts'
+]);
+gates['event-integration'] = vitest('integration', [
+    'test/integration/eventJournal.integration.spec.ts',
+    'test/integration/mcpEventStreams.integration.spec.ts'
+]);
+gates['transport-http'] = vitest(
+    'unit',
+    ['test/mcpEventTransport.spec.ts'],
+    ['--testTimeout=30000']
+);
 
-gates['transport-http'] = {
-    ...gates.unit,
-    args: [
-        ...gates.unit.args.slice(0, -unitFiles.length),
-        '--test-timeout=30000',
-        'test/mcpEventTransport.test.ts'
-    ]
-};
+function vitest(
+    project: 'unit' | 'integration',
+    files: string[],
+    extra: string[] = []
+): {cwd: string; command: string; args: string[]} {
+    return {
+        cwd: backend,
+        command: process.execPath,
+        args: [
+            path.join(backend, 'node_modules/vitest/vitest.mjs'),
+            'run',
+            '--project',
+            project,
+            ...extra,
+            ...files
+        ]
+    };
+}
 
 function git(args: string[]): string {
     const result = spawnSync('git', args, {cwd: root, encoding: 'utf8'});
@@ -193,19 +175,33 @@ function fingerprint() {
     };
 }
 
+// Reads Vitest's default summary: " Test Files  2 failed | 5 passed (7)", " Tests  ...", " Errors  1 error".
 function testCounts(log: string) {
-    const value = (name: string) => {
-        const matches = [
-            ...log.matchAll(new RegExp(`(?:#|ℹ) ${name} (\\d+)`, 'g'))
-        ];
-        return matches.length ? Number(matches.at(-1)?.[1]) : undefined;
-    };
+    const plain = stripVTControlCharacters(log);
+    const summary = (label: string) =>
+        [...plain.matchAll(new RegExp(`^\\s*${label}\\s+(.+)$`, 'gm'))].at(
+            -1
+        )?.[1];
+    const count = (line: string | undefined, name: string) =>
+        line === undefined
+            ? undefined
+            : Number(line.match(new RegExp(`(\\d+) ${name}`))?.[1] ?? 0);
+    const tests = summary('Tests');
+    const files = summary('Test Files');
+    const errors = summary('Errors');
     return {
-        tests: value('tests'),
-        passed: value('pass'),
-        failed: value('fail'),
-        skipped: value('skipped'),
-        cancelled: value('cancelled')
+        tests:
+            tests === undefined
+                ? undefined
+                : Number(tests.match(/\((\d+)\)/)?.[1] ?? 0),
+        passed: count(tests, 'passed'),
+        failed: count(tests, 'failed'),
+        skipped:
+            tests === undefined
+                ? undefined
+                : (count(tests, 'skipped') ?? 0) + (count(tests, 'todo') ?? 0),
+        failedFiles: count(files, 'failed') ?? 0,
+        errors: count(errors, 'errors?') ?? 0
     };
 }
 
@@ -304,7 +300,8 @@ async function main() {
                 (counts.tests ?? 0) > 0 &&
                 counts.failed === 0 &&
                 counts.skipped === 0 &&
-                counts.cancelled === 0;
+                counts.failedFiles === 0 &&
+                counts.errors === 0;
         }
         if (name === 'system') {
             const evidencePath = path.join(

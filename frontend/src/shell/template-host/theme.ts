@@ -1,10 +1,12 @@
 import {type ComputedRef, computed} from 'vue';
-import type {ThemeTokens} from '@/shell/customizationSchema';
+
 import {
     type ResolvedPresentationCustomization,
     resolvePresentationCustomization
 } from './core/customization-presentation';
 import {useCustomization, useCustomizationField} from './customization';
+
+import type {ThemeTokens} from '@/shell/customizationSchema';
 
 export function useThemeTokens(): ComputedRef<ThemeTokens> {
     const theme = useCustomizationField('theme');

@@ -4,9 +4,10 @@
 // `rotatetoken` are deliberately not here: the host owns the session, and a
 // template that mints its own is a way around it.
 
-import type {HostMethod, HostParams} from '../../generated/contract';
 import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+
+import type {HostMethod, HostParams} from '../../generated/contract';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type UserMethod = Extract<HostMethod, `user.${string}`>;
 

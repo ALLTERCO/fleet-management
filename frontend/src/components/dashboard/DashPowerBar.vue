@@ -7,6 +7,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+
 import {chartColors, hexToRgba} from '@/helpers/chartUtils';
 import echarts from '@/tools/echarts';
 

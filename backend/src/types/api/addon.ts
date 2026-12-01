@@ -1,12 +1,13 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
 import {sensor, state} from './_metricBuilders';
-import type {JsonSchema} from './_schema';
 import {
     DEVICE_CONFIG_PATCH_SCHEMA,
     RESTART_REQUIRED_RESPONSE_SCHEMA,
     SHELLY_ID_SCHEMA
 } from './_shared';
 import {PERIPHERAL_COMPONENTS} from './deviceAddons';
+
+import type {JsonSchema} from './_schema';
 
 const COMPONENT_ID: JsonSchema = {
     type: 'integer',

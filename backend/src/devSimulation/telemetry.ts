@@ -28,6 +28,7 @@ import {
     smokeAlarmActive,
     unitSeedFromMac
 } from './scenarios';
+
 import type {
     ColdChainFitment,
     JsonObject,
@@ -165,6 +166,9 @@ function energyPatch(input: {
         input.elapsedSeconds
     );
     if (total === undefined) return undefined;
+    const minuteTs = minuteStart(input.nowMs);
+    if (input.current.minute_ts === minuteTs) return {...input.current, total};
+    // shortcut: the closed minute's entry is the new minute's first-tick power times 60 s, integrate ticks when a reader needs exact minute energy.
     return {
         ...input.current,
         total,
@@ -172,7 +176,7 @@ function energyPatch(input: {
             input.current.by_minute,
             minuteEnergyMilliWattHours(input.power)
         ),
-        minute_ts: minuteStart(input.nowMs)
+        minute_ts: minuteTs
     };
 }
 
@@ -858,7 +862,8 @@ export function buildTelemetryPatch(input: TelemetryTick): JsonObject {
             });
         } else if (namespace === 'em1') {
             const id = key.split(':')[1] ?? '0';
-            const energy = input.status[`em1data:${id}`];
+            // The profile's own counters fix the direction; ResetCounters must not flip it.
+            const energy = input.baseline[`em1data:${id}`];
             componentPatch = em1Patch({
                 baseline,
                 loadWave,

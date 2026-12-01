@@ -1,4 +1,3 @@
-import type {Component} from 'vue';
 import BleConfigPanel from '@/components/core/BleConfigPanel.vue';
 import CloudConfigPanel from '@/components/core/CloudConfigPanel.vue';
 import EthConfigPanel from '@/components/core/EthConfigPanel.vue';
@@ -19,6 +18,8 @@ import WifiConfigPanel from '@/components/core/WifiConfigPanel.vue';
 import WsConfigPanel from '@/components/core/WsConfigPanel.vue';
 import ZigbeeConfigPanel from '@/components/core/ZigbeeConfigPanel.vue';
 import {deviceSupports} from '@/helpers/device';
+
+import type {Component} from 'vue';
 
 export interface DeviceConfigEntry {
     title: string;

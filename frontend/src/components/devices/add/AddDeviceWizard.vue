@@ -143,6 +143,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Steps from '@/components/core/Steps.vue';
 import WizardState from '@/components/core/wizard/WizardState.vue';
@@ -155,6 +156,7 @@ import {
     useVirtualDeviceDraftStore,
     type WizardKind
 } from '@/stores/virtualDeviceDraftStore';
+
 import BluetoothGatewayStep from './BluetoothGatewayStep.vue';
 import BluetoothIdentifyStep from './BluetoothIdentifyStep.vue';
 import BluetoothPairStep from './BluetoothPairStep.vue';

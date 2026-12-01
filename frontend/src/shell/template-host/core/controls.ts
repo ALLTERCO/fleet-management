@@ -1,8 +1,10 @@
 import {createFleetSdkError} from './errors';
+
+import type {DeviceControlCapabilities} from './device-types';
 import type {ExternalStore} from './external-store';
 import type {
-    DeviceControlCapabilities,
     DeviceControlRequest,
+    FleetControls,
     FleetDevices,
     FleetPermissions
 } from './types';
@@ -14,11 +16,6 @@ export const FLEET_CONTROL_INVALID_REQUEST = 'FleetControlInvalidRequest';
 export type DeviceControlSubmitter = (
     request: DeviceControlRequest
 ) => Promise<void>;
-
-export type FleetControls = {
-    capabilities(shellyID: string): Promise<DeviceControlCapabilities>;
-    submit(request: DeviceControlRequest): Promise<void>;
-};
 
 function supports(
     capabilities: DeviceControlCapabilities,

@@ -59,8 +59,9 @@
 </template>
 
 <script setup lang="ts">
-import type {AttributeWindowResult} from '@api/analytics';
 import DashboardState from '@/components/dashboard/DashboardState.vue';
+
+import type {AttributeWindowResult} from '@api/analytics';
 
 defineProps<{
     range: {from: string; to: string} | null;

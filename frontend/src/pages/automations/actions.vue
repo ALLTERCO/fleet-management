@@ -310,6 +310,7 @@ import {
     ref,
     watch
 } from 'vue';
+
 import CardValue_Action from '@/components/cards/CardValue_Action.vue';
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
@@ -330,6 +331,7 @@ import {getDeviceName as getDeviceNameHelper} from '@/helpers/device';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {getRegistry} from '@/tools/websocket';
+
 import type {action_t} from '@/types';
 import type {RouteTab} from '@/types/page-template';
 

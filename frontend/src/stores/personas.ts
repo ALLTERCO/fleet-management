@@ -1,15 +1,18 @@
+import {defineStore} from 'pinia';
+import {ref} from 'vue';
+
+import {toastRpcError} from '@/helpers/domainErrors';
+import {createStaleGuard} from '@/stores/staleGuard';
+
+import * as ws from '../tools/websocket';
+import {useToastStore} from './toast';
+
 import type {
     PersonaCreateParams,
     PersonaResponse,
     PersonaStatement,
     PersonaUpdateParams
 } from '@api/persona';
-import {defineStore} from 'pinia';
-import {ref} from 'vue';
-import {toastRpcError} from '@/helpers/domainErrors';
-import {createStaleGuard} from '@/stores/staleGuard';
-import * as ws from '../tools/websocket';
-import {useToastStore} from './toast';
 
 export type {PersonaResponse, PersonaStatement};
 

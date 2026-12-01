@@ -1,7 +1,7 @@
 // Pure rules of the system proof that a person's credentials stop working
 // after the identity provider stops the account. No I/O: the caller probes.
 
-import RpcError from '../src/rpc/RpcError';
+import RpcError from '../src/platform/rpc/types/RpcError';
 import {DOMAIN_ERRORS} from '../src/types/api/errors';
 
 const UNAUTHORIZED_CODE = RpcError.Unauthorized().getErrorObject().code;

@@ -10,6 +10,7 @@
         :has-active-filter="hasActiveFilters"
         :filter-count="activeFilterCount"
         fill
+        bare
         @filter-click="filterModalVisible = true"
     >
         <template #toggles>
@@ -24,6 +25,7 @@
             <Button v-if="canWrite && expandedProfile" type="green" size="sm" @click="openAddConfigModal(expandedProfile!)">Config</Button>
         </template>
         <div class="cfg-page">
+        <div v-if="configurationError && !selectedConfigKey" class="configuration-error" role="alert"><p>{{ configurationError }}</p><Button type="blue-hollow" :disabled="savingConfig" @click="reloadSavedProfile">Reload saved profile</Button></div>
         <div v-if="hasActiveFilters" class="cfg-chips">
             <span v-if="filters.profile" class="cfg-chip" @click="filters.profile = ''"><i class="fas fa-folder" /> {{ filters.profile }} <i class="fas fa-xmark cfg-chip__x" /></span>
             <span v-if="filters.ws" class="cfg-chip" @click="filters.ws = ''"><i class="fas fa-plug" /> WS: {{ filters.ws }} <i class="fas fa-xmark cfg-chip__x" /></span>
@@ -101,48 +103,27 @@
                         <div class="cfg-detail__actions">
                             <Button v-if="canWrite && deployGroups.length > 0" type="green" size="sm" @click="deployModalVisible = true">Deploy</Button>
                             <Button v-if="canWrite && !inlineEditing" type="blue-hollow" size="sm" @click="startInlineEdit">Edit</Button>
-                            <Button v-if="canWrite && inlineEditing" type="blue" size="sm" @click="saveInlineEdit">Save</Button>
-                            <Button v-if="canWrite && inlineEditing" type="blue-hollow" size="sm" @click="cancelInlineEdit">Cancel</Button>
+                            <Button v-if="canWrite && inlineEditing" type="blue" size="sm" :disabled="savingConfig || !editorValid || catalogLoading || !!catalogError" @click="saveInlineEdit">{{ savingConfig ? 'Saving...' : 'Save' }}</Button>
+                            <Button v-if="canWrite && inlineEditing" type="blue-hollow" size="sm" :disabled="savingConfig" @click="cancelInlineEdit">Cancel</Button>
                             <Button v-if="canWrite && !inlineEditing" type="red" size="sm" @click="deleteConfig(selectedConfigKey)">Delete</Button>
                         </div>
                     </div>
                     <div class="cfg-detail__body">
-                        <div v-if="viewMode === 'structured'" class="cfg-sections">
-                            <div v-for="section in settings" :key="section.title" class="cfg-row">
-                                <div class="cfg-row__head">
-                                    <i :class="sectionIcons[section.title] || 'fas fa-cog'" class="cfg-row__icon" />
-                                    <span class="cfg-row__title">{{ section.title }}</span>
-                                    <template v-if="!inlineEditing" v-for="opt in section.options" :key="opt.key">
-                                        <span v-if="opt.type === 'checkbox' && (opt.label === 'Enabled' || opt.label === 'Enable')" class="cfg-row__status" :class="getNestedValue(selectedConfig, opt.key) ? 'cfg-row__status--on' : 'cfg-row__status--off'">
-                                            {{ getNestedValue(selectedConfig, opt.key) ? '✓' : '✗' }}
-                                        </span>
-                                    </template>
-                                </div>
-                                <div class="cfg-row__fields">
-                                    <div v-for="option in section.options" :key="option.key" class="cfg-row__field">
-                                        <span class="cfg-row__label">{{ option.label }}</span>
-                                        <template v-if="inlineEditing">
-                                            <Input v-if="option.type === 'input'" class="cfg-row__input" :modelValue="getNestedValue(newConfig, option.key) || ''" @update:modelValue="(val: any) => updateOptionValue(option.key, val)" :placeholder="(option as any).placeholder" />
-                                            <Dropdown v-else-if="option.type === 'dropdown'" class="cfg-row__input" :options="(option as any).options" :default="getNestedValue(newConfig, option.key)" @selected="value => updateOptionValue(option.key, value)" />
-                                            <span v-else-if="option.type === 'checkbox'" class="cfg-row__check">
-                                                <Checkbox :id="option.key + '-edit'" :modelValue="getNestedValue(newConfig, option.key) || false" @update:modelValue="(val: any) => updateOptionValue(option.key, val)" />
-                                            </span>
-                                        </template>
-                                        <span v-else class="cfg-row__value">
-                                            <template v-if="typeof getNestedValue(selectedConfig, option.key) === 'boolean'">
-                                                <i :class="getNestedValue(selectedConfig, option.key) ? 'fas fa-check-circle cfg-on' : 'fas fa-times-circle cfg-off'" />
-                                            </template>
-                                            <span v-else-if="isVarRef(getNestedValue(selectedConfig, option.key))" class="cfg-var-ref"><i class="fas fa-dollar-sign" /> {{ getNestedValue(selectedConfig, option.key) }}</span>
-                                            <template v-else>{{ getNestedValue(selectedConfig, option.key) ?? '—' }}</template>
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div v-else class="cfg-json">
-                            <JsonEditor v-if="inlineEditing" v-model="jsonText" :editable="true" placeholder="Enter JSON configuration…" />
-                            <JSONViewer v-else :data="selectedConfig" />
-                        </div>
+                        <ConfigurationEditor
+                            :key="`${selectedConfigKey}:${inlineEditing}:${editorRevision}`"
+                            :model-value="inlineEditing ? newConfig : selectedConfig"
+                            :catalog="catalog"
+                            :loading="catalogLoading"
+                            :catalog-error="catalogError"
+                            :readonly="!inlineEditing"
+                            :disabled="savingConfig"
+                            :mode="viewMode"
+                            :issues="configurationIssues"
+                            @update:model-value="value => newConfig = value"
+                            @valid="value => editorValid = value"
+                            @retry="loadCatalog"
+                        />
+                        <div v-if="configurationError" class="configuration-error" role="alert"><p>{{ configurationError }}</p><Button type="blue-hollow" :disabled="savingConfig" @click="reloadSavedProfile">Reload saved profile</Button></div>
                     </div>
                 </template>
             </div>
@@ -160,15 +141,24 @@
                 @validate="validateProfileName"
             />
             <ConfigurationsConfigFormModal
+                :key="editorRevision"
                 :visible="configModalVisible"
                 :editing-key="editingConfigKey"
-                :settings="settings"
+                :catalog="catalog"
+                :busy="savingConfig"
+                :valid="editorValid"
+                :loading="catalogLoading"
+                :catalog-error="catalogError"
+                :issues="configurationIssues"
+                :error="configurationError"
                 :config="newConfig"
-                :get-nested-value="getNestedValue"
+                @update:config="value => newConfig = value"
+                @valid="value => editorValid = value"
+                @retry="loadCatalog"
+                @reload="reloadSavedProfile"
                 @close="closeConfigModal"
                 @save="saveConfiguration"
                 @create="addNewConfiguration"
-                @update="updateOptionValue"
             />
             <ConfirmationModal ref="modalRef">
                 <template #title><h3>Delete this item?</h3></template>
@@ -181,8 +171,10 @@
             />
             <ConfigDeployModal
                 :visible="deployModalVisible"
+                :profile-key="profile"
                 :config-name="selectedConfigKey"
                 :config="selectedConfig"
+                :catalog="catalog"
                 :groups="deployGroups"
                 @close="deployModalVisible = false"
             />
@@ -192,48 +184,41 @@
 
 <script setup lang="ts">
 import '@/styles/device-page.css';
-import {useLocalStorage} from '@vueuse/core';
+
 import {
     type ComputedRef,
     computed,
-    defineAsyncComponent,
     inject,
     onMounted,
     reactive,
     ref,
     watch
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
-import Checkbox from '@/components/core/Checkbox.vue';
-import Dropdown from '@/components/core/Dropdown.vue';
+import ConfigurationEditor from '@/components/core/ConfigurationEditor.vue';
 import FilterModal, {
     type FilterSection,
     type FilterState
 } from '@/components/core/FilterModal.vue';
 import IconPickerModal from '@/components/core/IconPickerModal.vue';
-import Input from '@/components/core/Input.vue';
-import JSONViewer from '@/components/core/JSONViewer.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import ConfigDeployModal from '@/components/modals/ConfigDeployModal.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 import ConfigurationsConfigFormModal from '@/components/pages/configurations/ConfigurationsConfigFormModal.vue';
 import ConfigurationsCreateProfileModal from '@/components/pages/configurations/ConfigurationsCreateProfileModal.vue';
 import {usePermissions} from '@/composables/usePermissions';
-import {FLEET_MANAGER_WEBSOCKET} from '@/constants';
 import {
     getNestedValue,
-    isVarRef,
-    nestConfig,
-    setNestedValue
 } from '@/helpers/configPaths';
+import {formatRpcError} from '@/helpers/domainErrors';
+import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';
 import {useToastStore} from '@/stores/toast';
 import * as ws from '@/tools/websocket';
-import type {RouteTab} from '@/types/page-template';
 
-const JsonEditor = defineAsyncComponent(
-    () => import('@/components/core/JsonEditor.vue')
-);
+import type {ConfigurationCatalogComponent, ConfigurationValidationResult} from '@api/device';
+import type {RouteTab} from '@/types/page-template';
 
 const tabs = inject<ComputedRef<RouteTab[]>>(
     'settingsTabs',
@@ -244,6 +229,24 @@ const {canWrite} = usePermissions();
 const groupStore = useGroupsStore();
 const toast = useToastStore();
 const configsRegistry = ws.getRegistry('configs');
+const devicesStore = useDevicesStore();
+const catalog = ref<readonly ConfigurationCatalogComponent[]>([]);
+const catalogLoading = ref(true);
+const catalogError = ref('');
+const configurationError = ref('');
+const configurationIssues = ref<ConfigurationValidationResult['issues']>([]);
+const editorValid = ref(true);
+const editorRevision = ref(0);
+const savingConfig = ref(false);
+const profileSnapshot = ref<Record<string, unknown> | null>(null);
+
+async function loadCatalog() {
+    catalogLoading.value = true;
+    catalogError.value = '';
+    try { catalog.value = (await devicesStore.getConfigurationCatalog()).components; }
+    catch (error) { catalogError.value = formatRpcError(error, 'Failed to load configuration fields'); }
+    finally { catalogLoading.value = false; }
+}
 const initialLoading = ref(true);
 
 // ── Core state ──
@@ -308,13 +311,18 @@ function openIconPicker(profileName: string) {
 
 async function applyProfileIcon(icon: string) {
     const profileName = iconPickerTarget.value;
-    if (!profileName) return;
-    const profileData: Record<string, any> =
-        (await configsRegistry.getItem(profileName)) || {};
-    profileData.__meta = {...(profileData.__meta || {}), icon};
-    await configsRegistry.setItem(profileName, profileData);
-    await refreshProfileData(profileName);
-    iconPickerVisible.value = false;
+    if (!profileName || savingConfig.value) return;
+    savingConfig.value = true;
+    try {
+        const existing = (await configsRegistry.getItem<Record<string, unknown>>(profileName)) ?? {};
+        const meta = existing.__meta && typeof existing.__meta === 'object' ? existing.__meta as Record<string, unknown> : {};
+        const next = {...existing, __meta: {...meta, icon}};
+        await configsRegistry.setItem(profileName, next, {expectedValue: existing});
+        await refreshProfileData(profileName);
+        if (profileName === profile.value) await refreshConfigs();
+        iconPickerVisible.value = false;
+    } catch (error) { toast.error(formatRpcError(error, 'Failed to save profile icon')); }
+    finally { savingConfig.value = false; }
 }
 
 // ── Deploy ──
@@ -505,207 +513,13 @@ const filteredConfigCount = computed(() =>
 );
 
 function selectFlatConfig(item: FlatConfig) {
+    if (savingConfig.value) return;
     profile.value = item.profile;
     expandedProfile.value = item.profile;
     selectedConfig.value = item.data;
     selectedConfigKey.value = item.key;
     refreshConfigs();
 }
-
-// ── Settings schema ──
-
-const sectionIcons: Record<string, string> = {
-    Name: 'fas fa-tag',
-    System: 'fas fa-microchip',
-    LED: 'fas fa-lightbulb',
-    Websocket: 'fas fa-plug',
-    'Wi-Fi': 'fas fa-wifi',
-    MQTT: 'fas fa-tower-broadcast',
-    Bluetooth: 'fab fa-bluetooth-b',
-    Switch: 'fas fa-toggle-on',
-    Cover: 'fas fa-window-maximize',
-    Input: 'fas fa-circle-dot'
-};
-
-const settings = [
-    // ── Universal (all devices) ──
-    {
-        title: 'Name',
-        options: [
-            {
-                label: 'Config Name',
-                key: 'name',
-                placeholder: 'My configuration',
-                type: 'input'
-            }
-        ]
-    },
-    {
-        title: 'System',
-        options: [
-            {
-                label: 'Device Name',
-                key: 'sys.device.name',
-                type: 'input',
-                placeholder: 'Device display name'
-            },
-            {label: 'Eco Mode', key: 'sys.device.eco_mode', type: 'checkbox'}
-        ]
-    },
-    {
-        title: 'LED',
-        options: [
-            {
-                label: 'LED Mode',
-                key: 'sys_led.mode',
-                options: ['power', 'switch', 'off'],
-                type: 'dropdown'
-            }
-        ]
-    },
-    {
-        title: 'Websocket',
-        options: [
-            {
-                label: 'Server',
-                key: 'ws.server',
-                type: 'input',
-                placeholder: 'Fleet Manager address'
-            },
-            {label: 'Enabled', key: 'ws.enable', type: 'checkbox'}
-        ]
-    },
-    {
-        title: 'Wi-Fi',
-        options: [
-            {
-                label: 'SSID',
-                key: 'wifi.sta.ssid',
-                type: 'input',
-                placeholder: 'Wi-Fi name'
-            },
-            {
-                label: 'Password',
-                key: 'wifi.sta.pass',
-                type: 'input',
-                placeholder: 'Wi-Fi password'
-            },
-            {label: 'Enabled', key: 'wifi.sta.enable', type: 'checkbox'},
-            {
-                label: 'SSID 2',
-                key: 'wifi.sta1.ssid',
-                type: 'input',
-                placeholder: 'Backup Wi-Fi name'
-            },
-            {
-                label: 'Password 2',
-                key: 'wifi.sta1.pass',
-                type: 'input',
-                placeholder: 'Backup Wi-Fi password'
-            },
-            {label: 'Enabled 2', key: 'wifi.sta1.enable', type: 'checkbox'},
-            {
-                label: 'AP Password',
-                key: 'wifi.ap.pass',
-                type: 'input',
-                placeholder: 'Access point password'
-            },
-            {label: 'AP Enabled', key: 'wifi.ap.enable', type: 'checkbox'}
-        ]
-    },
-    {
-        title: 'MQTT',
-        options: [
-            {label: 'Enabled', key: 'mqtt.enable', type: 'checkbox'},
-            {
-                label: 'Server',
-                key: 'mqtt.server',
-                type: 'input',
-                placeholder: 'MQTT broker address'
-            },
-            {
-                label: 'User',
-                key: 'mqtt.user',
-                type: 'input',
-                placeholder: 'Username'
-            },
-            {
-                label: 'Client ID',
-                key: 'mqtt.client_id',
-                type: 'input',
-                placeholder: 'Client ID'
-            },
-            {
-                label: 'Topic Prefix',
-                key: 'mqtt.topic_prefix',
-                type: 'input',
-                placeholder: 'Topic prefix'
-            }
-        ]
-    },
-    {
-        title: 'Bluetooth',
-        options: [{label: 'Enabled', key: 'bluetooth.enable', type: 'checkbox'}]
-    },
-    // ── Device-type specific ──
-    {
-        title: 'Switch',
-        options: [
-            {
-                label: 'Initial State',
-                key: 'switch.initial_state',
-                options: ['on', 'off', 'restore_last', 'match_input'],
-                type: 'dropdown'
-            },
-            {
-                label: 'Auto On Delay',
-                key: 'switch.auto_on_delay',
-                type: 'input',
-                placeholder: 'Seconds'
-            },
-            {label: 'Auto On', key: 'switch.auto_on', type: 'checkbox'},
-            {
-                label: 'Auto Off Delay',
-                key: 'switch.auto_off_delay',
-                type: 'input',
-                placeholder: 'Seconds'
-            },
-            {label: 'Auto Off', key: 'switch.auto_off', type: 'checkbox'},
-            {
-                label: 'Power Limit (W)',
-                key: 'switch.power_limit',
-                type: 'input',
-                placeholder: 'Max watts'
-            }
-        ]
-    },
-    {
-        title: 'Cover',
-        options: [
-            {label: 'Swap Inputs', key: 'cover.swap_inputs', type: 'checkbox'},
-            {
-                label: 'Invert Directions',
-                key: 'cover.invert_directions',
-                type: 'checkbox'
-            }
-        ]
-    },
-    {
-        title: 'Input',
-        options: [
-            {
-                label: 'Type',
-                key: 'input.type',
-                options: ['button', 'switch', 'analog'],
-                type: 'dropdown'
-            },
-            {label: 'Invert', key: 'input.invert', type: 'checkbox'}
-        ]
-    }
-];
-
-// ── Helpers ──
-
 
 // ── Validation ──
 
@@ -730,54 +544,17 @@ function validateProfileName(): boolean {
 
 const configModalVisible = ref(false);
 const editingConfigKey = ref<string | null>(null);
-const newConfig = ref<Record<string, any>>({});
+const newConfig = ref<Record<string, unknown>>({});
 const modalRef = ref<InstanceType<typeof ConfirmationModal>>();
 
-function createDefaultConfig(): Record<string, any> {
-    return {
-        name: 'My configuration',
-        sys: {device: {name: '', eco_mode: false}},
-        sys_led: {mode: 'power'},
-        ws: {
-            server: useLocalStorage(
-                'propose-ws',
-                `${FLEET_MANAGER_WEBSOCKET}/shelly`
-            ),
-            enable: false
-        },
-        wifi: {
-            ap: {pass: '', enable: false},
-            sta: {enable: false, ssid: '', pass: ''},
-            sta1: {enable: false, ssid: '', pass: ''}
-        },
-        mqtt: {
-            enable: false,
-            server: '',
-            user: '',
-            client_id: '',
-            topic_prefix: ''
-        },
-        bluetooth: {enable: false},
-        switch: {
-            auto_on_delay: '',
-            auto_on: false,
-            auto_off_delay: '',
-            auto_off: false,
-            initial_state: '',
-            power_limit: ''
-        },
-        cover: {swap_inputs: false, invert_directions: false},
-        input: {type: 'button', invert: false}
-    };
-}
-
-function updateOptionValue(key: string, value: any) {
-    setNestedValue(newConfig.value, {path: key, value});
+function createDefaultConfig(): Record<string, unknown> {
+    return {name: 'My configuration'};
 }
 
 // ── Actions ──
 
 async function toggleProfile(name: string) {
+    if (savingConfig.value) return;
     if (expandedProfile.value === name) {
         expandedProfile.value = null;
         selectedConfig.value = {};
@@ -794,82 +571,98 @@ async function toggleProfile(name: string) {
 }
 
 function selectConfig(key: string, config: any) {
+    if (savingConfig.value) return;
     selectedConfig.value = config;
     selectedConfigKey.value = key;
     inlineEditing.value = false;
 }
 
 function openCreateProfileModal() {
+    if (savingConfig.value) return;
     newProfileName.value = '';
     profileNameError.value = '';
     createProfileModal.value = true;
 }
 
 function openAddConfigModal(profileName: string) {
+    if (savingConfig.value) return;
     profile.value = profileName;
     editingConfigKey.value = null;
+    resetConfigurationErrors();
     newConfig.value = createDefaultConfig();
     configModalVisible.value = true;
 }
 
 const inlineEditing = ref(false);
-const jsonText = ref('');
 
 function startInlineEdit() {
+    resetConfigurationErrors();
     editingConfigKey.value = selectedConfigKey.value;
     newConfig.value = JSON.parse(JSON.stringify(selectedConfig.value));
-    jsonText.value = JSON.stringify(selectedConfig.value, null, 2);
     inlineEditing.value = true;
 }
 
 function cancelInlineEdit() {
+    if (savingConfig.value) return;
+    resetConfigurationErrors();
     inlineEditing.value = false;
     editingConfigKey.value = null;
 }
 
-function parseJsonEdit(): Record<string, any> | null {
+async function reloadSavedProfile() {
+    if (savingConfig.value || !profile.value) return;
+    const key = editingConfigKey.value;
     try {
-        return JSON.parse(jsonText.value);
-    } catch {
-        toast.error('Cannot save — JSON is invalid');
-        return null;
-    }
-}
-
-function buildConfigFromForm(): Record<string, any> {
-    const nested = nestConfig(newConfig.value);
-    return {
-        ...nested,
-        name: newConfig.value.name || 'My configuration',
-        ws: {
-            server: newConfig.value.ws?.server || '',
-            enable: newConfig.value.ws?.enable || false
-        }
-    };
-}
-
-async function saveInlineEdit() {
-    if (!editingConfigKey.value) return;
-    const config =
-        viewMode.value === 'json' ? parseJsonEdit() : buildConfigFromForm();
-    if (!config) return;
-    try {
-        configs.value[editingConfigKey.value] = config;
-        await saveConfigsToRegistry();
-        toast.success('Configuration saved');
-        inlineEditing.value = false;
+        await refreshProfileData(profile.value);
         await refreshConfigs();
-        selectConfig(
-            editingConfigKey.value,
-            configs.value[editingConfigKey.value]
-        );
-        editingConfigKey.value = null;
-    } catch {
-        toast.error('Failed to save configuration');
-    }
+        resetConfigurationErrors();
+        editorRevision.value++;
+        if (key && configs.value[key]) {
+            selectedConfig.value = configs.value[key];
+            newConfig.value = JSON.parse(JSON.stringify(configs.value[key]));
+        }
+    } catch (error) { configurationError.value = formatRpcError(error, 'Failed to reload saved profile'); }
 }
+
+function resetConfigurationErrors() {
+    configurationError.value = '';
+    configurationIssues.value = [];
+    editorValid.value = true;
+}
+
+async function persistConfiguration(create: boolean) {
+    if (savingConfig.value || !editorValid.value || catalogLoading.value || catalogError.value) return;
+    const key = create ? String(newConfig.value.name ?? '').trim() : editingConfigKey.value;
+    if (!key) { configurationError.value = 'Configuration name is required'; return; }
+    if (create && Object.hasOwn(configs.value, key)) { configurationError.value = 'A configuration with this name already exists'; return; }
+    savingConfig.value = true;
+    resetConfigurationErrors();
+    const targetProfile = profile.value;
+    const config = JSON.parse(JSON.stringify(newConfig.value)) as Record<string, unknown>;
+    config.name = String(config.name ?? key).trim();
+    try {
+        const validation = await devicesStore.validateConfiguration(config);
+        if (!validation.valid) { configurationIssues.value = validation.issues; return; }
+        const expectedValue = profileSnapshot.value;
+        const next = {...(expectedValue ?? {}), [key]: config};
+        await configsRegistry.setItem(targetProfile, next, {expectedValue});
+        await refreshProfileData(targetProfile);
+        await refreshConfigs();
+        selectConfig(key, configs.value[key]);
+        configModalVisible.value = false;
+        inlineEditing.value = false;
+        editingConfigKey.value = null;
+        toast.success(create ? 'Configuration created' : 'Configuration saved');
+    } catch (error) {
+        configurationError.value = formatRpcError(error, 'Failed to save configuration');
+    } finally { savingConfig.value = false; }
+}
+
+async function saveInlineEdit() { await persistConfiguration(false); }
 
 function closeConfigModal() {
+    if (savingConfig.value) return;
+    resetConfigurationErrors();
     configModalVisible.value = false;
     editingConfigKey.value = null;
 }
@@ -880,7 +673,7 @@ async function createProfile() {
     if (!validateProfileName()) return;
     try {
         const name = newProfileName.value.trim();
-        await configsRegistry.setItem(name, {});
+        await configsRegistry.setItem(name, {}, {expectedValue: null});
         toast.success('Profile created');
         createProfileModal.value = false;
         await fetchAllProfiles();
@@ -893,92 +686,57 @@ async function createProfile() {
 }
 
 async function deleteProfile(name: string) {
+    if (savingConfig.value) return;
+    try { await loadProfileData(name); }
+    catch (error) { toast.error(formatRpcError(error, 'Failed to load profile before deletion')); return; }
+    const expectedValue = JSON.parse(JSON.stringify(allProfiles.value[name] ?? {})) as Record<string, unknown>;
     modalRef.value?.storeAction(async () => {
+        if (savingConfig.value) return;
+        savingConfig.value = true;
         try {
-            await configsRegistry.removeItem(name);
+            await configsRegistry.removeItem(name, undefined, {expectedValue});
             toast.success(`Deleted profile '${name}'`);
             if (expandedProfile.value === name) {
                 expandedProfile.value = null;
                 selectedConfig.value = {};
                 selectedConfigKey.value = '';
+                configs.value = {};
+                profileSnapshot.value = null;
             }
             await fetchAllProfiles();
-        } catch {
-            toast.error(`Failed to delete profile '${name}'`);
-        }
+        } catch (error) {
+            configurationError.value = formatRpcError(error, 'Failed to delete profile');
+            toast.error(configurationError.value);
+        } finally { savingConfig.value = false; }
     });
 }
 
-// Save configs while preserving __meta (icon, etc.)
-async function saveConfigsToRegistry() {
-    const existing: Record<string, any> =
-        (await configsRegistry.getItem(profile.value)) || {};
-    const toSave: Record<string, any> = {...configs.value};
-    if (existing.__meta) toSave.__meta = existing.__meta;
-    await configsRegistry.setItem(profile.value, toSave);
-}
+async function addNewConfiguration() { await persistConfiguration(true); }
 
-async function addNewConfiguration() {
-    try {
-        const nested = nestConfig(newConfig.value);
-        const key = newConfig.value.name || 'My configuration';
-        configs.value[key] = {
-            ...nested,
-            name: key,
-            ws: {
-                server: newConfig.value.ws?.server || '',
-                enable: newConfig.value.ws?.enable || false
-            }
-        };
-        await saveConfigsToRegistry();
-        toast.success('Configuration created');
-        closeConfigModal();
-        await refreshConfigs();
-        // Only the active profile's body changed — keys-list is stable.
-        if (profile.value) await refreshProfileData(profile.value);
-    } catch {
-        toast.error('Failed to create configuration');
-    }
-}
-
-async function saveConfiguration() {
-    if (!editingConfigKey.value) return;
-    try {
-        const nested = nestConfig(newConfig.value);
-        configs.value[editingConfigKey.value] = {
-            ...nested,
-            name: newConfig.value.name || 'My configuration',
-            ws: {
-                server: newConfig.value.ws?.server || '',
-                enable: newConfig.value.ws?.enable || false
-            }
-        };
-        await saveConfigsToRegistry();
-        toast.success('Configuration saved');
-        closeConfigModal();
-        await refreshConfigs();
-        selectConfig(
-            editingConfigKey.value,
-            configs.value[editingConfigKey.value]
-        );
-    } catch {
-        toast.error('Failed to save configuration');
-    }
-}
+async function saveConfiguration() { await persistConfiguration(false); }
 
 async function deleteConfig(name: string) {
+    if (savingConfig.value) return;
+    const targetProfile = profile.value;
+    const expectedValue = JSON.parse(JSON.stringify(profileSnapshot.value)) as Record<string, unknown> | null;
     modalRef.value?.storeAction(async () => {
+        if (savingConfig.value) return;
+        savingConfig.value = true;
+        const next = {...(expectedValue ?? {})};
+        delete next[name];
         try {
-            selectedConfig.value = {};
-            selectedConfigKey.value = '';
-            delete configs.value[name];
-            await saveConfigsToRegistry();
+            await configsRegistry.setItem(targetProfile, next, {expectedValue});
+            await refreshProfileData(targetProfile);
+            if (profile.value === targetProfile) {
+                await refreshConfigs();
+                if (selectedConfigKey.value === name) {
+                    selectedConfig.value = {};
+                    selectedConfigKey.value = '';
+                }
+            }
             toast.success(`Deleted '${name}'`);
-            // Only the active profile's body changed — keys-list is stable.
-            if (profile.value) await refreshProfileData(profile.value);
-        } catch {
-            toast.error(`Failed to delete '${name}'`);
-        }
+        } catch (error) { toast.error(formatRpcError(error, 'Failed to delete configuration')); }
+        finally { savingConfig.value = false; }
     });
 }
 
@@ -1040,13 +798,17 @@ async function refreshConfigs() {
         configs.value = {};
         return;
     }
+    const targetProfile = profile.value;
     const raw: Record<string, any> =
-        (await configsRegistry.getItem(profile.value)) || {};
+        (await configsRegistry.getItem(targetProfile)) || {};
+    if (targetProfile !== profile.value) return;
+    profileSnapshot.value = JSON.parse(JSON.stringify(raw)) as Record<string, unknown>;
     const {__meta, ...rest} = raw;
     configs.value = rest;
 }
 
 onMounted(async () => {
+    void loadCatalog();
     try {
         await fetchAllProfiles();
         if (profileKeys.value.length > 0) {
@@ -1074,6 +836,7 @@ watch(
 </script>
 
 <style scoped>
+.configuration-error { color: var(--color-input-error); margin-top: var(--space-3); }
 /* ── Page container ── */
 .cfg-page { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--gap-xs); }
 .cfg-chips { display: flex; flex-wrap: wrap; gap: var(--gap-xs); padding: 0 var(--gap-md); }
@@ -1085,7 +848,7 @@ watch(
     flex: 1;
     min-height: 0;
 }
-@media (max-width: 768px) { .cfg-layout { flex-direction: column; } }
+
 
 /* ── Frosted glass card — replaces BasicBlock (no wrapper divs, clean flex chain) ── */
 .cfg-card {
@@ -1256,6 +1019,7 @@ watch(
     display: flex;
     flex-direction: column;
     min-height: 0;
+    overflow-y: auto;
 }
 
 /* ── Structured view ── */
@@ -1429,4 +1193,5 @@ watch(
 .cfg-footer { display: flex; justify-content: flex-end; gap: var(--gap-sm); }
 .cfg-form { display: flex; flex-direction: column; gap: var(--gap-xs); }
 .cfg-form__field { padding: var(--gap-xs) 0; }
+@media (max-width: 768px) { .cfg-page, .cfg-layout, .cfg-right, .cfg-detail__body { flex: none; } .cfg-layout { flex-direction: column; } .cfg-detail__body { overflow-y: visible; } }
 </style>

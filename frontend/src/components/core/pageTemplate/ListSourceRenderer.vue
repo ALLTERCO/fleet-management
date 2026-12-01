@@ -48,9 +48,11 @@
 
 <script setup lang="ts" generic="T">
 import {computed} from 'vue';
-import type {UseListSource} from '@/composables/useListSource';
+
 import InfiniteSentinel from './InfiniteSentinel.vue';
 import PagedListControls from './PagedListControls.vue';
+
+import type {UseListSource} from '@/composables/useListSource';
 
 const props = withDefaults(
     defineProps<{

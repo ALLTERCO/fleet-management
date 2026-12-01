@@ -5,16 +5,6 @@
  * grants; custom/scoped shapes become tenant personas and direct assignments.
  */
 
-import {configRc} from '../src/config';
-import {fmClientOrgId} from '../src/config/zitadel';
-import type {
-    ComponentName,
-    CrudOperation,
-    FleetPermissionConfig,
-    ScopedExecutablePermission,
-    ScopedPermission
-} from '../src/model/permissions';
-import {COMPONENT_ORDER} from '../src/model/permissions';
 import {
     extractSelectedIds,
     isResourceAssignmentArray,
@@ -28,11 +18,25 @@ import {
     parsePermissionConfig,
     ROLE_TEMPLATES
 } from '../src/model/roleTemplates';
-import {authzAction, authzResourceType} from '../src/modules/authz/actionMap';
-import {stableHash, stableJson} from '../src/modules/authz/stableJson';
-import type {Scope} from '../src/modules/authz/types';
-import * as store from '../src/modules/PostgresProvider';
-import {zitadelService} from '../src/modules/zitadel';
+import {
+    authzAction,
+    authzResourceType
+} from '../src/modules/identity-access/application/services/authz/actionMap';
+import {zitadelService} from '../src/modules/identity-access/application/utils/zitadel';
+import {configRc} from '../src/platform/config';
+import {fmClientOrgId} from '../src/platform/config/services/configZitadel.service';
+import * as store from '../src/platform/database/PostgresProvider';
+import {stableHash, stableJson} from '../src/platform/shared/utils/stableJson';
+import {COMPONENT_ORDER} from '../src/types/api/permissions';
+
+import type {Scope} from '../src/platform/rpc/types';
+import type {
+    ComponentName,
+    CrudOperation,
+    FleetPermissionConfig,
+    ScopedExecutablePermission,
+    ScopedPermission
+} from '../src/types/api/permissions';
 
 const args = process.argv.slice(2);
 const COMMIT = args.includes('--commit');

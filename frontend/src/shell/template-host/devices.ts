@@ -1,17 +1,20 @@
-import type {DeviceListParams} from '@api/device';
 import {type ComputedRef, computed} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
+
 import {hostRpcAccess} from './api';
 import {deriveDomainCapabilities} from './core/device-capabilities';
 import {toHostDevice} from './core/device-mapper';
 import {createDeviceDomain} from './core/domains/devices';
+import {useDevices as useLiveDevices} from './vue/composables/useDevices';
+
+import type {DeviceListParams} from '@api/device';
 import type {
     HostAsyncState,
     HostDevice,
     HostLoadState,
     HostResource
 } from './types';
-import {useDevices as useLiveDevices} from './vue/composables/useDevices';
 
 /** Legacy Vue entry point, backed by the same live Host SDK resource. */
 export function useDevices(): HostResource<HostDevice[]> {

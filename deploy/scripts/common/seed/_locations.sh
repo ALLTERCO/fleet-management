@@ -587,9 +587,9 @@ _seed_post_floorplan() {
     local sofia_id="$1" ticket="$2" svg_file="$3"
     # Upload endpoint: Bearer = caller's auth token, ticket = form field.
     local upload_resp plan_url plan_w plan_h update_body update_resp
-    upload_resp=$(curl -sk \
+    upload_resp=$(printf 'Authorization: Bearer %s\n' "$FM_SEED_TOKEN" | curl -sk \
         -X POST "$FM_BASE_URL/api/uploads/floor-plan" \
-        -H "Authorization: Bearer $FM_SEED_TOKEN" \
+        -H @- \
         -F "locationId=$sofia_id" \
         -F "ticket=$ticket" \
         -F "file=@$svg_file;type=image/svg+xml")

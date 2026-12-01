@@ -4,8 +4,9 @@
 // every method is a permissive passthrough until firmware docs land.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID = SHELLY_ID_SCHEMA;
 const PERM_READ = {component: 'devices', operation: 'read' as const};

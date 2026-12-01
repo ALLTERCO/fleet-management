@@ -57,6 +57,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Input from '@/components/core/Input.vue';
 import {devAccentGradient, useDeviceMeta} from '@/composables/useDeviceMeta';
 import {
@@ -68,6 +69,7 @@ import {
 import {DEFAULT_ACCENT_RGB} from '@/helpers/widgetCatalog';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
+
 import type {shelly_device_t} from '@/types';
 
 const deviceStore = useDevicesStore();

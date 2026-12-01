@@ -56,12 +56,15 @@
 </template>
 
 <script setup lang="ts">
-import type {JsonSchema} from '@api/_schema';
-import type {OperationalPolicySelectorBinding, OperationalPolicySelectorCatalog} from '@api/operations';
 import {computed} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
+
 import PolicyObjectEditor from './PolicyObjectEditor.vue';
+
+import type {JsonSchema} from '@api/_schema';
+import type {OperationalPolicySelectorBinding, OperationalPolicySelectorCatalog} from '@api/operations';
 
 type PolicyRecord = Record<string, unknown>;
 

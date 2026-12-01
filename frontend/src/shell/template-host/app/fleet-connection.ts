@@ -7,7 +7,9 @@ import {
     onConnectionChange,
     type WsConnectionSnapshot
 } from '@/tools/websocket';
+
 import {createExternalStore, type ExternalStore} from '../core/external-store';
+
 import type {
     FleetConnectionState,
     FleetConnectionStatus

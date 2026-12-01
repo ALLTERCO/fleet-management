@@ -105,13 +105,15 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount} from 'vue';
-import type {RotationJob, RotationJobState} from '@/api/deviceIngressRpc';
+
 import Button from '@/components/core/Button.vue';
 import Pill from '@/components/core/Pill.vue';
 import Spinner from '@/components/core/Spinner.vue';
 import {useNowTicker} from '@/composables/useNowTicker';
 import {useRotationJobs} from '@/composables/useRotationJobs';
 import {formatRelative, formatTime} from '@/helpers/format';
+
+import type {RotationJob, RotationJobState} from '@/api/deviceIngressRpc';
 
 type PillVariant = 'success' | 'info' | 'danger' | 'neutral';
 
@@ -137,7 +139,8 @@ const ERROR_LABELS: Record<string, string> = {
     offline: 'Device was offline',
     not_applied: 'Device came back with the old key',
     send_failed: 'Could not send the new address',
-    cancelled_by_operator: 'Cancelled'
+    cancelled_by_operator: 'Cancelled',
+    session_unproven: 'Device connected without a key'
 };
 
 const {

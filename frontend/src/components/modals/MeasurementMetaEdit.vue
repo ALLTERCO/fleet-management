@@ -69,6 +69,7 @@
 
 <script setup lang="ts">
 import {computed, useId, watch} from 'vue';
+
 import type {MeasurementMeta} from '@/composables/useVirtualMeta';
 
 const LOGICAL_NODES = [

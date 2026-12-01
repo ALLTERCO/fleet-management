@@ -3,11 +3,10 @@
  * Shared by the live dashboard renderer and the add-widget catalog preview.
  */
 
-// Card size is owned by the widget catalog (single source of truth for the
-// size vocabulary + rules). Re-exported here so the renderer keeps one import.
-import type {CardSize} from '@/helpers/widgetCatalog';
+import type {DashboardItem} from '@/stores/dashboards';
 
-export type {CardSize};
+// The size vocabulary; its options and rules live in helpers/widgetCatalog.
+export type CardSize = '1x1' | '2x1' | '2x2';
 
 export type DashboardEntryType =
     | 'entity'
@@ -31,6 +30,7 @@ export interface DashboardEntry {
      *  signal for the grid engine to auto-flow it by order on first load. */
     gridX?: number | null;
     gridY?: number | null;
+    mobileLayout?: DashboardItem['mobileLayout'];
 }
 
 /** Widget IDs recognised by the renderer for `type === 'ui_widget'`. */

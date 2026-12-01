@@ -2,12 +2,14 @@
 // live in the core resource, so React and Vue cannot drift apart on them.
 
 import {useEffect} from 'react';
-import type {ExternalStore} from '../../core/external-store';
+
 import {createResource, type FleetResource} from '../../core/resource';
-import type {FleetSessionIdentity} from '../../core/session';
-import type {FleetResourceState} from '../../core/types';
 import {useFleetStore} from './useFleetStore';
 import {useRetained} from './useRetained';
+
+import type {ExternalStore} from '../../core/external-store';
+import type {FleetSessionIdentity} from '../../core/session';
+import type {FleetResourceState} from '../../core/types';
 
 export type UseFleetResourceOptions<T> = {
     load: () => Promise<T>;

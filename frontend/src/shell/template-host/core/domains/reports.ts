@@ -4,9 +4,10 @@
 // `cancel` — a year-long report over a big fleet takes minutes, and a user who
 // changed their mind should not have to wait for it.
 
-import type {HostMethod, HostParams} from '../../generated/contract';
 import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+
+import type {HostMethod, HostParams} from '../../generated/contract';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type ReportMethod = Extract<HostMethod, `report.${string}`>;
 

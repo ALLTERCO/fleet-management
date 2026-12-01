@@ -1,4 +1,5 @@
 import {api, call, type HostApiNode, listAll} from './api';
+
 import type {HostMethod, HostParams, HostResult} from './generated/contract';
 
 type NamespaceMethod<TNamespace extends string> = Extract<

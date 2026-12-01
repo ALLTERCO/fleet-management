@@ -3,6 +3,7 @@
 // `triggered` are exposed so callers can render a spinner / progress hint.
 
 import {onBeforeUnmount, type Ref, ref, watch} from 'vue';
+
 import {PULL_REFRESH_PX} from '@/constants';
 
 export type PullToRefreshOptions = {

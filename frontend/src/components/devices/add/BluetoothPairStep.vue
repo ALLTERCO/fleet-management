@@ -15,6 +15,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import BluDiscoverPanel from '@/components/core/BluDiscoverPanel.vue';
 import WizardState from '@/components/core/wizard/WizardState.vue';
 import WizardStep from '@/components/core/wizard/WizardStep.vue';

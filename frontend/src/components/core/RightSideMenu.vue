@@ -28,6 +28,7 @@
 <script setup lang="ts">
 import {breakpointsTailwind, onClickOutside, useBreakpoints} from '@vueuse/core';
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
+
 import {useRightSideMenuStore} from '@/stores/right-side';
 
 defineOptions({inheritAttrs: false});

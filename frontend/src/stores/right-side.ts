@@ -1,6 +1,8 @@
 import {defineStore} from 'pinia';
 import {type Component, computed, ref, shallowRef} from 'vue';
 
+import {type InspectorBoard, inspectorBoard} from './inspectorBoards';
+
 export const useRightSideMenuStore = defineStore('right-side-menu', () => {
     const inspectorComponent = shallowRef<Component>();
     const inspectorProps = ref<Record<string, unknown>>({});
@@ -19,6 +21,17 @@ export const useRightSideMenuStore = defineStore('right-side-menu', () => {
         inspectorDrawerVisible.value = true;
     }
 
+    function showBoard(
+        board: InspectorBoard,
+        nextProps: Record<string, unknown> = {}
+    ) {
+        const component = inspectorBoard(board);
+        if (!component) {
+            throw new Error(`Inspector board "${board}" is not connected`);
+        }
+        return showInspector(component, nextProps);
+    }
+
     function closeInspectorDrawer() {
         inspectorDrawerVisible.value = false;
     }
@@ -33,6 +46,7 @@ export const useRightSideMenuStore = defineStore('right-side-menu', () => {
         inspectorComponent,
         inspectorProps,
         showInspector,
+        showBoard,
         closeInspectorDrawer,
         clearInspector,
         inspectorDrawerVisible,

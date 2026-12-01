@@ -25,7 +25,7 @@
                 <div class="fkpi-divider" />
                 <div class="fkpi-tile" :class="{'fkpi-tile--warn': offlineCount > 0}">
                     <i class="fkpi-icon fas fa-microchip" aria-hidden="true" />
-                    <span class="fkpi-val">{{ onlineCount }}<span class="fkpi-sub">/{{ totalDevices }}</span></span>
+                    <span class="fkpi-val">{{ onlineCount ?? '—' }}<span class="fkpi-sub">/{{ totalDevices ?? '—' }}</span></span>
                     <span class="fkpi-label">Online</span>
                 </div>
                 <div class="fkpi-divider" />
@@ -52,7 +52,9 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue';
+
 import {useLocationDeviceScope} from '@/composables/useLocationDeviceScope';
+import {siteRoots} from '@/composables/useSiteLocations';
 import {formatPower, metricText} from '@/helpers/powerMetrics';
 import {allowedSizesForWidget} from '@/helpers/widgetCatalog';
 import {useAlertsStore} from '@/stores/alerts';
@@ -60,6 +62,7 @@ import {useDevicesStore} from '@/stores/devices';
 import {extractDevicePower} from '@/stores/energyDashboard';
 import {useEntityStore} from '@/stores/entities';
 import {useLocationsStore} from '@/stores/locations';
+
 import CardShell from './CardShell.vue';
 
 export interface FleetKPIStripWidgetConfig {
@@ -102,35 +105,39 @@ onMounted(() => {
 });
 
 const siteLocationIds = computed(() =>
-    Object.values(locationsStore.locations)
-        .filter((loc) => loc.kind === 'site')
-        .map((loc) => loc.id)
+    siteRoots(Object.values(locationsStore.locations)).map((loc) => loc.id)
 );
-const {allDeviceIds} = useLocationDeviceScope(siteLocationIds);
+const {status: scopeStatus} = useLocationDeviceScope(siteLocationIds);
 
 const siteCount = computed(
     () => siteLocationIds.value.length
 );
 
-const allDevices = computed(() =>
-    allDeviceIds.value.length > 0
-        ? allDeviceIds.value
-              .map((id) => devicesStore.devices[id])
-              .filter((device): device is NonNullable<typeof device> => !!device)
-        : Object.values(devicesStore.devices)
-);
+// The whole fleet: site devices plus No site devices. Unknown (null), never 0,
+// until the site scope and the first device list loaded.
+const allDevices = computed(() => {
+    if (scopeStatus.value !== 'complete') return null;
+    if (!devicesStore.initialLoadComplete) return null;
+    return Object.values(devicesStore.devices);
+});
 
-const totalDevices = computed(() => allDevices.value.length);
+const totalDevices = computed(() => allDevices.value?.length ?? null);
 
 const onlineCount = computed(
-    () => allDevices.value.filter((d) => d.online).length
+    () => allDevices.value?.filter((d) => d.online).length ?? null
 );
 
-const offlineCount = computed(() => totalDevices.value - onlineCount.value);
+const offlineCount = computed(
+    () => (totalDevices.value ?? 0) - (onlineCount.value ?? 0)
+);
 
 // Shared rule: reading only `apower` counted a 3-phase meter as 0 W.
-const totalPowerW = computed(() =>
-    allDevices.value.reduce((sum, d) => sum + extractDevicePower(d.status), 0)
+const totalPowerW = computed(
+    () =>
+        allDevices.value?.reduce(
+            (sum, d) => sum + extractDevicePower(d.status),
+            0
+        ) ?? null
 );
 
 // Flood/smoke alarm flags arrive with the entity snapshot, so they stand in

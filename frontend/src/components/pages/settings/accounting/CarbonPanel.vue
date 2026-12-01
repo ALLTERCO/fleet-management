@@ -217,16 +217,18 @@
 
 <script setup lang="ts">
 import {computed, nextTick, onMounted, reactive, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import FormField from '@/components/core/FormField.vue';
 import Input from '@/components/core/Input.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {formatMoney} from '@/helpers/utilityAccounting';
-import type {HostParams, HostResult} from '@/shell/template-host/generated/contract';
 import {useAuthStore} from '@/stores/auth';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
+import type {HostParams, HostResult} from '@/shell/template-host/generated/contract';
 
 type Factor = HostResult<'carbon.listemissionfactors'>['items'][number];
 type CarbonPrice = HostResult<'carbon.listprices'>['items'][number];

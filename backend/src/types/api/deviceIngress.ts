@@ -1,8 +1,9 @@
 // deviceIngress.* — trusted device, connector, and provisioning ingress.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {listResponseSchema, SUCCESS_RESPONSE_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 export const DEVICE_INGRESS_SECURITY_MODELS = [
     'certificate',
@@ -227,38 +228,6 @@ export interface DeviceIngressProfile {
     warnings?: string[];
 }
 
-export interface DeviceIngressIdentityResponse {
-    id: string;
-    organizationId: string;
-    subjectType: DeviceIngressSubjectType;
-    subjectId: string;
-    displayName: string;
-    securityModel: DeviceIngressSecurityModel;
-    transport: DeviceIngressTransport;
-    riskLevel: DeviceIngressRiskLevel;
-    status: DeviceIngressIdentityState;
-    expectedExternalId: string | null;
-    scopeKind: DeviceIngressScopeKind | null;
-    scopeRef: string | null;
-    reportedExternalIds: string[];
-    lastSeenAt: string | null;
-    createdAt: string;
-    updatedAt: string;
-}
-
-export interface DeviceIngressCredentialResponse {
-    id: string;
-    identityId: string;
-    credentialType: DeviceIngressCredentialType;
-    state: DeviceIngressCredentialState;
-    tokenPrefix: string | null;
-    certificateId: string | null;
-    certificateFingerprint: string | null;
-    notBefore: string | null;
-    notAfter: string | null;
-    lastUsedAt: string | null;
-}
-
 export interface DeviceIngressIdentityCreateParams {
     subjectType: DeviceIngressSubjectType;
     subjectId: string;
@@ -477,6 +446,7 @@ const ROTATION_JOB_RESPONSE: JsonSchema = {
                 'not_applied',
                 'send_failed',
                 'cancelled_by_operator',
+                'session_unproven',
                 null
             ]
         },
@@ -569,6 +539,31 @@ export const DEVICE_INGRESS_CONNECTION_DISCONNECT_PARAMS_SCHEMA: JsonSchema = {
     }
 };
 
+export interface DeviceIngressConnectionDisconnectSessionParams {
+    shellyID: string;
+    reason?: string;
+}
+export const DEVICE_INGRESS_CONNECTION_DISCONNECT_SESSION_PARAMS_SCHEMA: JsonSchema =
+    {
+        type: 'object',
+        required: ['shellyID'],
+        additionalProperties: false,
+        properties: {
+            shellyID: {type: 'string', minLength: 1, maxLength: 128},
+            reason: {type: 'string', minLength: 1, maxLength: 160}
+        }
+    };
+
+export interface DeviceIngressReleaseContestedIdParams {
+    shellyID: string;
+}
+export const DEVICE_INGRESS_RELEASE_CONTESTED_ID_PARAMS_SCHEMA: JsonSchema = {
+    type: 'object',
+    required: ['shellyID'],
+    additionalProperties: false,
+    properties: {shellyID: {type: 'string', minLength: 1, maxLength: 128}}
+};
+
 export interface DeviceIngressConnectionListParams {
     identityId?: string;
     result?: 'accepted' | 'waiting_room' | 'rejected';
@@ -584,35 +579,6 @@ export const DEVICE_INGRESS_CONNECTION_LIST_PARAMS_SCHEMA: JsonSchema = {
         limit: {type: 'integer', minimum: 1, maximum: 500},
         offset: {type: 'integer', minimum: 0}
     }
-};
-
-export interface DeviceIngressWaitingRoomListParams {
-    state?: 'open' | 'approved' | 'rejected' | 'expired';
-    limit?: number;
-    offset?: number;
-}
-export const DEVICE_INGRESS_WAITING_ROOM_LIST_PARAMS_SCHEMA: JsonSchema = {
-    type: 'object',
-    additionalProperties: false,
-    properties: {
-        state: {
-            type: 'string',
-            enum: ['open', 'approved', 'rejected', 'expired']
-        },
-        limit: {type: 'integer', minimum: 1, maximum: 500},
-        offset: {type: 'integer', minimum: 0}
-    }
-};
-
-// Get and Probe both reference one waiting-room entry by id — one schema.
-export interface DeviceIngressWaitingRoomRefParams {
-    waitingRoomId: string;
-}
-export const DEVICE_INGRESS_WAITING_ROOM_REF_PARAMS_SCHEMA: JsonSchema = {
-    type: 'object',
-    required: ['waitingRoomId'],
-    additionalProperties: false,
-    properties: {waitingRoomId: UUID_SCHEMA}
 };
 
 export interface DeviceIngressWaitingRoomApproveParams {
@@ -646,16 +612,6 @@ export interface DeviceIngressWaitingRoomRejectParams {
     reasonCode: DeviceIngressRejectionReason;
     detail?: string;
 }
-export const DEVICE_INGRESS_WAITING_ROOM_REJECT_PARAMS_SCHEMA: JsonSchema = {
-    type: 'object',
-    required: ['waitingRoomId', 'reasonCode'],
-    additionalProperties: false,
-    properties: {
-        waitingRoomId: UUID_SCHEMA,
-        reasonCode: DEVICE_INGRESS_REJECTION_REASON_SCHEMA,
-        detail: {type: 'string', minLength: 1, maxLength: 1024}
-    }
-};
 
 export interface DeviceIngressRejectionListParams {
     severity?: DeviceIngressRejectionSeverity;
@@ -1023,13 +979,6 @@ const SETUP_SESSION_RESPONSE: JsonSchema = {
     }
 };
 
-export interface DeviceIngressAuthMethodsResponse {
-    token: boolean;
-    approvedId: boolean;
-    certificate: boolean;
-    keysChecked: boolean;
-}
-
 const AUTH_METHODS_RESPONSE: JsonSchema = {
     type: 'object',
     required: ['token', 'approvedId', 'certificate', 'keysChecked'],
@@ -1388,6 +1337,20 @@ b.registerMethod('Connection.Disconnect', {
     response: CONNECTION_DISCONNECTED_RESPONSE,
     permission: PERM_WRITE,
     description: 'Disconnect a live ingress connection and mark history.'
+});
+b.registerMethod('Connection.DisconnectSession', {
+    params: DEVICE_INGRESS_CONNECTION_DISCONNECT_SESSION_PARAMS_SCHEMA,
+    response: SUCCESS_RESPONSE_SCHEMA,
+    permission: PERM_WRITE,
+    description:
+        'Close the live socket of a device in this organization by its device id. Relief when a socket that never proved itself holds the id.'
+});
+b.registerMethod('Connection.ReleaseContestedId', {
+    params: DEVICE_INGRESS_RELEASE_CONTESTED_ID_PARAMS_SCHEMA,
+    response: SUCCESS_RESPONSE_SCHEMA,
+    permission: {note: 'platform administrator only'},
+    description:
+        'Platform admin: take a contested device id away from the organization that holds it, close its socket, so the real owner can bind it.'
 });
 b.registerMethod('Rejection.List', {
     params: DEVICE_INGRESS_REJECTION_LIST_PARAMS_SCHEMA,

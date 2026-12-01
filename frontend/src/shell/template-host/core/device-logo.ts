@@ -10,7 +10,7 @@
 // simply has no picture, which is the honest answer for a host that has not
 // said what its devices look like.
 
-import type {HostDeviceLogo} from './types';
+import type {HostDeviceLogo} from './device-types';
 
 export type DeviceLogoResolver = (
     rawDevice: unknown

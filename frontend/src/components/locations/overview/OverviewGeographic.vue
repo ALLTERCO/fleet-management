@@ -24,12 +24,14 @@
 
 <script setup lang="ts">
 import {computed, toRef} from 'vue';
+
 import OverviewChildGrid from '@/components/locations/overview/OverviewChildGrid.vue';
 import OverviewSection from '@/components/locations/overview/OverviewSection.vue';
 import OverviewStatGrid, {
     type OverviewStat
 } from '@/components/locations/overview/OverviewStatGrid.vue';
 import {useChildOverview} from '@/composables/useChildOverview';
+
 import type {ApiLocation} from '@/stores/locations';
 
 const props = defineProps<{location: ApiLocation}>();

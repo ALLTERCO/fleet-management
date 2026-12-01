@@ -12,6 +12,7 @@
                 :class="{ 'nav-active': item.link && isActive(item.link) }"
                 :data-track="`nav_${(item.name ?? '').toLowerCase()}`"
                 @click="item.link && linkClicked(item.link)"
+                @touchstart.passive="item.link && prefetchPage(item.link)"
             >
                 <span class="sidemenu-mobile__icon">
                     <img v-if="item.iconUrl" :src="item.iconUrl" :alt="item.name" />
@@ -68,6 +69,8 @@
                     :class="{ active: entry.link && isActive(entry.link) }"
                     :data-track="`nav_${(entry.name ?? '').toLowerCase()}`"
                     @click="entry.link && linkClicked(entry.link)"
+                    @mouseenter="entry.link && prefetchPage(entry.link)"
+                    @focus="entry.link && prefetchPage(entry.link)"
                     @keydown.enter="entry.link && linkClicked(entry.link)"
                     @keydown.space.prevent="entry.link && linkClicked(entry.link)"
                 >
@@ -103,6 +106,7 @@ import {breakpointsTailwind, useBreakpoints} from '@vueuse/core';
 import {storeToRefs} from 'pinia';
 import {computed, ref} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import ShellyDeviceGlyph from '@/components/core/ShellyDeviceGlyph.vue';
 import {ALERTS_PATH, DEVICES_PATH} from '@/constants';
 import {sectionForPath} from '@/helpers/sections';
@@ -169,11 +173,26 @@ function linkClicked(link: string) {
     if (getObsLevel() >= 2) trackInteraction('nav', 'click', link);
 
     if (link.startsWith('http://') || link.startsWith('https://')) {
-        window.open(link, '_blank');
+        window.open(link, '_blank', 'noopener,noreferrer');
         return;
     }
 
     router.push(link);
+}
+
+// Start loading a page's code when the pointer or focus reaches its menu item,
+// so the click finds it ready. Lazy route components are plain loader functions.
+function prefetchPage(link: string) {
+    if (/^https?:\/\//.test(link)) return;
+    for (const record of router.resolve(link).matched) {
+        const load = record.components?.default;
+        if (typeof load === 'function' && !('displayName' in load)) {
+            // A failed prefetch is retried by the real navigation.
+            void Promise.resolve()
+                .then(load as () => Promise<unknown>)
+                .catch(() => undefined);
+        }
+    }
 }
 
 const navStore = useNavStore();

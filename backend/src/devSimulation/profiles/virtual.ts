@@ -1,4 +1,3 @@
-import type {DeviceProfile} from '../types';
 import {
     makeProfile,
     mergeComponents,
@@ -6,6 +5,8 @@ import {
     type ProfileIdentity,
     pmComponents
 } from './shared';
+
+import type {DeviceProfile} from '../types';
 
 // Virtual (dynamic) components are user-defined controls layered onto a device
 // through the Shelly virtual-component API. Real integrations — a battery

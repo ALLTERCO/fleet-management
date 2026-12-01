@@ -40,8 +40,10 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DataList from '@/components/core/DataList.vue';
+
 import {
     ASSIGNMENT_COLUMNS,
     type Assignment,

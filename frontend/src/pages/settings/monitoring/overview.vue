@@ -54,6 +54,7 @@
 
 <script setup lang="ts">
 import {type ComputedRef, inject} from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
 import PageSkeleton from '@/components/core/PageSkeleton.vue';
@@ -64,6 +65,7 @@ import MonitoringRuntimeSummary from '@/components/monitoring/MonitoringRuntimeS
 import RecentChangesStrip from '@/components/monitoring/RecentChangesStrip.vue';
 import TopologyDiagram from '@/components/monitoring/topology/TopologyDiagram.vue';
 import {useMonitoringStore} from '@/stores/monitoring';
+
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');

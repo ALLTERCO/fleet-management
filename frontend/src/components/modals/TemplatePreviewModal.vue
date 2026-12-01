@@ -64,13 +64,13 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import ModalHeader from '@/components/core/ModalHeader.vue';
 import SlackBlocksPreview from '@/components/core/SlackBlocksPreview.vue';
 import TeamsCardPreview from '@/components/core/TeamsCardPreview.vue';
 import ViewToggle from '@/components/core/ViewToggle.vue';
 import Modal from '@/components/modals/Modal.vue';
-import type {MultiChannelTemplate} from '@/components/core/MultiChannelTemplateEditor.vue';
 import {
     TEMPLATE_CHANNEL_BODY_KEY,
     TEMPLATE_CHANNEL_OPTIONS,
@@ -78,6 +78,8 @@ import {
     type TemplateChannel
 } from '@/helpers/templateChannels';
 import {useNotificationsStore} from '@/stores/notifications';
+
+import type {MultiChannelTemplate} from '@/components/core/MultiChannelTemplateEditor.vue';
 
 const props = defineProps<{
     visible: boolean;

@@ -15,12 +15,14 @@
 </template>
 
 <script setup lang="ts">
-import type {OperationalPolicyFamily} from '@api/operations';
 import {computed, onMounted} from 'vue';
+
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import OperationsCatalogPanel from '@/components/pages/settings/operations/OperationsCatalogPanel.vue';
 import {useAuthStore} from '@/stores/auth';
 import {useOperationalPoliciesStore} from '@/stores/operationalPolicies';
+
+import type {OperationalPolicyFamily} from '@api/operations';
 
 defineOptions({name: 'OperationsSettings'});
 

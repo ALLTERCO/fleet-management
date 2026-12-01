@@ -17,7 +17,9 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import DashSparkline from '@/components/dashboard/DashSparkline.vue';
+
 import type {TimePoint} from '@/types/dashboard-components';
 
 const props = withDefaults(

@@ -84,6 +84,7 @@
 // are the same physical button, so the label has to tell the truth about which
 // one it currently is.
 import {computed} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import ModalFooter from '@/components/core/ModalFooter.vue';
 import Steps from '@/components/core/Steps.vue';

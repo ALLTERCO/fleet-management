@@ -1,6 +1,8 @@
 import {defineStore} from 'pinia';
 import {type Ref, ref} from 'vue';
+
 import {UI_CONFIG} from '@/config/ui';
+
 import type {notification_type_t} from '@/types';
 
 export interface toast_t {

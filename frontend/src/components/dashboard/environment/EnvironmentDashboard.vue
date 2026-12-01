@@ -404,12 +404,15 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref} from 'vue';
+
 import DashHeatmap from '@/components/dashboard/DashHeatmap.vue';
 import DashTimeChart from '@/components/dashboard/DashTimeChart.vue';
 import DashVoltaineTools from '@/components/dashboard/DashVoltaineTools.vue';
+
 import ChartCard from './EnvironmentChartCard.vue';
 import StatCard from './EnvironmentStatCard.vue';
 import EnvSettingsPanel from './EnvSettingsPanel.vue';
+
 import type {
     EnvironmentDashboardData,
     EnvKindBlock,

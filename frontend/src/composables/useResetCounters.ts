@@ -2,9 +2,10 @@
  *  Wraps the entity-store invokeAction pattern and writes failure messages
  *  into the caller's configError ref. */
 
-import type {Ref} from 'vue';
 import {deviceActionErrorMessage} from '@/helpers/deviceActionError';
 import {useEntityStore} from '@/stores/entities';
+
+import type {Ref} from 'vue';
 
 interface UseResetCountersOptions {
     entityId: () => string | undefined;

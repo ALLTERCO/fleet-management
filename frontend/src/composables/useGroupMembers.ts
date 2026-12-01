@@ -1,6 +1,8 @@
 import {type ComputedRef, computed} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
+
 import type {entity_t} from '@/types';
 
 /** A `Group` stores component keys (`<type>:<cid>`), not entity ids, so members

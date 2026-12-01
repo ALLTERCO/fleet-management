@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Declarative deployment state — single source of truth for install + update.
 
+# shellcheck source=deploy/scripts/common/recovery.sh
+source "$(dirname "${BASH_SOURCE[0]}")/recovery.sh"
+
 # In its own subdir so the FM container can bind-mount it read-only without the
 # sibling secrets (fm-runtime.env, machinekey, …) that live in state/.
 manifest_path() {

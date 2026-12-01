@@ -156,32 +156,30 @@
 </template>
 
 <script setup lang="ts">
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {
+    computed,
+    defineAsyncComponent,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    watch
+} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import GlobalSearch from '@/components/core/GlobalSearch.vue';
-import WorldMap from '@/components/core/maps/WorldMap.vue';
 import MapAlertBell from '@/components/dashboard/map/MapAlertBell.vue';
 import MapBuildingStage from '@/components/dashboard/map/MapBuildingStage.vue';
-import type {
-    FilterChipOption
-} from '@/components/dashboard/map/MapFilterChip.vue';
 import MapFilterChip from '@/components/dashboard/map/MapFilterChip.vue';
 import MapMobileFocusSheet, {
     type MobileSiteKpis
 } from '@/components/dashboard/map/MapMobileFocusSheet.vue';
 import MapPinTooltip from '@/components/dashboard/map/MapPinTooltip.vue';
-import type {PulseStat} from '@/components/dashboard/map/MapPulseStrip.vue';
 import MapPulseStrip from '@/components/dashboard/map/MapPulseStrip.vue';
-import type {
-    ScrubberTick
-} from '@/components/dashboard/map/MapScrubberBar.vue';
 import MapScrubberBar from '@/components/dashboard/map/MapScrubberBar.vue';
 import MapScrubberToggle from '@/components/dashboard/map/MapScrubberToggle.vue';
 import MapSearchBox from '@/components/dashboard/map/MapSearchBox.vue';
 import MapSitesPanel from '@/components/dashboard/map/MapSitesPanel.vue';
-import type {
-    TimeChipOption
-} from '@/components/dashboard/map/MapTimeChips.vue';
 import MapTimeChips from '@/components/dashboard/map/MapTimeChips.vue';
 import ReconnectBanner from '@/components/dashboard/map/ReconnectBanner.vue';
 import LocationFocusCard from '@/components/locations/LocationFocusCard.vue';
@@ -205,7 +203,23 @@ import {filterPinsByQuery, filterPinsByStatus} from '@/helpers/mapPinFilter';
 import {useAlertsStore} from '@/stores/alerts';
 import {useLocationsStore} from '@/stores/locations';
 import {trackInteraction} from '@/tools/observability';
+
+import type {
+    FilterChipOption
+} from '@/components/dashboard/map/MapFilterChip.vue';
+import type {PulseStat} from '@/components/dashboard/map/MapPulseStrip.vue';
+import type {
+    ScrubberTick
+} from '@/components/dashboard/map/MapScrubberBar.vue';
+import type {
+    TimeChipOption
+} from '@/components/dashboard/map/MapTimeChips.vue';
 import type {MapPin, MapStatusFilter} from '@/types/map';
+
+// The map libraries load after the rest of the page is drawn.
+const WorldMap = defineAsyncComponent(
+    () => import('@/components/core/maps/WorldMap.vue')
+);
 
 const SHOW_OPTIONS: readonly FilterChipOption[] = [
     {value: 'all', label: 'All sites'},
@@ -303,12 +317,12 @@ let nowInterval: ReturnType<typeof setInterval> | null = null;
 const locationsLoading = computed(() => store.loading);
 const {health: locationHealth} = useLocationStatus();
 const {byLocation: alertsByLocation} = usePinAlertCounts();
-const {pulse} = useFleetPulse();
+const {pulse, sitesKnown} = useFleetPulse();
 const fleetStats = computed<PulseStat[]>(() => [
     {
         id: 'sites',
-        label: 'sites',
-        value: pulse.value.sitesOnline,
+        label: 'healthy sites',
+        value: sitesKnown.value ? pulse.value.sitesOnline : null,
         total: pulse.value.sitesTotal,
         leading: 'live-dot'
     },
@@ -479,7 +493,11 @@ async function loadDashboardName(id: number): Promise<string | null> {
     return record?.name ?? null;
 }
 
-let detachMapMove: (() => void) | null = null;
+// The map is an async chunk, so its ref fills after this page mounts.
+watch(worldMapRef, (map, _old, onCleanup) => {
+    const detach = map?.onMapMove(projectHoveredPin);
+    if (detach) onCleanup(detach);
+});
 
 onMounted(async () => {
     void store.fetchLocations();
@@ -489,8 +507,6 @@ onMounted(async () => {
         nowTick.value = Date.now();
     }, 30_000);
     document.addEventListener('keydown', onEscape);
-    detachMapMove =
-        worldMapRef.value?.onMapMove?.(projectHoveredPin) ?? null;
 
     if (!Number.isFinite(dashboardId.value)) {
         const raw = (route.params as Record<string, string | string[]>).id;
@@ -515,7 +531,6 @@ onBeforeUnmount(() => {
     if (nowInterval !== null) clearInterval(nowInterval);
     if (hoverTimer !== null) clearTimeout(hoverTimer);
     document.removeEventListener('keydown', onEscape);
-    detachMapMove?.();
 });
 </script>
 
@@ -526,13 +541,6 @@ onBeforeUnmount(() => {
     min-height: 0;
     background: var(--color-surface-bg);
     overflow: hidden;
-    /* Bleed past layout-main padding so the map fills the viewport. */
-    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) -5.5rem;
-}
-@media (max-height: 799px), (min-width: 1024px) {
-    .map-dash {
-        margin-bottom: calc(-1 * var(--space-2));
-    }
 }
 .map-dash__map {
     position: absolute;

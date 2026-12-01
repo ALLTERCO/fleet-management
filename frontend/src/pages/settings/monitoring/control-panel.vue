@@ -15,14 +15,16 @@
                     </template>
                 </MonitoringSectionHeader>
                 <p class="cp-hint">
-                    Controls what metrics are collected (backend) and displayed (frontend). Higher levels add more detail but increase overhead.
+                    Level of the server process that answered last. Each server process has its own level. Higher levels add more detail but increase overhead.
                 </p>
                 <div class="cp-level-grid">
                     <button
                         v-for="(desc, i) in obsLevelDescriptions"
                         :key="i"
+                        type="button"
                         class="cp-level-btn"
-                        :class="store.obsLevel === i ? levelActiveClass(i) : 'cp-level-btn--inactive'"
+                        :class="store.serverLevel === i ? levelActiveClass(i) : 'cp-level-btn--inactive'"
+                        :disabled="!canSetLevel"
                         @click="store.changeLevel(i as ObsLevel)"
                     >
                         <div class="cp-level-name">{{ OBS_LEVEL_LABELS[i] }}</div>
@@ -94,7 +96,7 @@
             </div>
         </BasicBlock>
 
-        <BasicBlock v-if="store.obsLevel >= 2" darker>
+        <BasicBlock v-if="store.browserLevel >= 2" darker>
             <div class="cp-stack">
                 <MonitoringSectionHeader
                     title="Interaction Telemetry"
@@ -123,7 +125,7 @@
             </div>
         </BasicBlock>
 
-        <BasicBlock v-if="store.obsLevel >= 2" darker>
+        <BasicBlock v-if="store.browserLevel >= 2" darker>
             <div class="cp-stack">
                 <MonitoringSectionHeader title="Click Heatmap" icon="fas fa-fire" />
                 <p class="cp-hint">
@@ -339,13 +341,16 @@
 
 <script setup lang="ts">
 import {type ComputedRef, computed, inject, onMounted, reactive, ref } from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import MonitoringSectionHeader from '@/components/monitoring/MonitoringSectionHeader.vue';
+import {toastRpcError} from '@/helpers/domainErrors';
 import {formatMs} from '@/helpers/format';
 import {useRpcPermissions} from '@/helpers/rpcPermissions';
 import {useLogStore} from '@/stores/console';
 import {useMonitoringStore} from '@/stores/monitoring';
+import {useToastStore} from '@/stores/toast';
 import {
     fetchDebugReport,
     getInteractionCounts,
@@ -359,6 +364,7 @@ import {
     setHeatmap
 } from '@/tools/observability';
 import {sendRPC} from '@/tools/websocket';
+
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');
@@ -367,6 +373,7 @@ const store = useMonitoringStore();
 const rpc = useRpcPermissions();
 const logStore = useLogStore();
 const canToggleDbWrites = computed(() => rpc.canCall('System.DbWrites.Set'));
+const canSetLevel = computed(() => rpc.canCall('System.Observability.Set'));
 
 const heatmapOn = ref(isHeatmapEnabled());
 function toggleHeatmap(v: boolean) {
@@ -517,19 +524,32 @@ function onSetAll(event: Event) {
     }
 }
 
+const exportToast = useToastStore();
+
 async function exportReport() {
-    const report = await fetchDebugReport();
+    let report;
+    try {
+        report = await fetchDebugReport();
+        if (!report || typeof report !== 'object') {
+            throw new Error('Backend debug report is unavailable');
+        }
+    } catch (err) {
+        toastRpcError(exportToast, err, 'Failed to export debug report');
+        return;
+    }
     const fullReport = {
         ...report,
         frontend: {
             rpcTimings: [...getRpcTimings()],
             wsMessagesPerSec: getWsMessagesPerSec(),
             pendingRpcCount: getPendingRpcCount(),
-            obsLevel: store.obsLevel,
+            obsLevel: store.browserLevel,
             interactionCounts: {...getInteractionCounts()},
             recentInteractions: [...getInteractions()].slice(-50)
         },
-        logs: logStore.formatLogsForExport(logStore.filteredLogs),
+        ...(logStore.canView && {
+            logs: logStore.formatLogsForExport(logStore.filteredLogs)
+        }),
         browser: {
             userAgent: navigator.userAgent,
             url: window.location.href,
@@ -569,6 +589,7 @@ const dbWritesConfirmValid = computed(
 );
 
 onMounted(async () => {
+    void store.fetchServerLevel();
     try {
         const data = await sendRPC<{dbWritesDisabled?: boolean}>(
             'FLEET_MANAGER',
@@ -702,7 +723,11 @@ store.fetchLogLevels();
     border-color: var(--color-border-default);
     color: var(--color-text-tertiary);
 }
-.cp-level-btn--inactive:hover {
+.cp-level-btn:disabled {
+    cursor: not-allowed;
+    opacity: var(--state-disabled-opacity);
+}
+.cp-level-btn--inactive:hover:not(:disabled) {
     background-color: var(--color-surface-3);
     border-color: var(--color-border-strong);
 }

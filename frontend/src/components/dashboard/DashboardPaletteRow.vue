@@ -132,6 +132,7 @@
 
 <script setup lang="ts">
 import {nextTick, ref, watch} from 'vue';
+
 import DashboardTypeIcon from '@/components/dashboard/DashboardTypeIcon.vue';
 import {type PaletteRow, typeLabel} from '@/helpers/dashboardPalette';
 

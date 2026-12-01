@@ -4,6 +4,7 @@
  *  changes (device online flag flips, new assignment, location moved). */
 
 import {computed, type Ref} from 'vue';
+
 import {
     buildChildIndex,
     collectAssignedDevices,

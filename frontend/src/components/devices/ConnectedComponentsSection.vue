@@ -42,13 +42,15 @@
 </template>
 
 <script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import {
     type DeviceRelationshipsGraph, 
     relationships
 } from '@host/relationships';
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {onDeviceRelationshipChanged} from '@/tools/websocket';
+
 import type {bthomedevice_entity, entity_t} from '@/types';
 
 export interface ConnectedSensorGroup {

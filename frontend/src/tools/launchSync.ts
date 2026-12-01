@@ -8,6 +8,7 @@ import {sendRPC} from '@/tools/http';
 import {onAlertEvent, onWaitingRoomUpdated} from '@/tools/websocket';
 import {ALERT_EVENT} from '@/tools/wsEvents';
 import {isRecoverableReconnectError} from '@/tools/wsReconnectErrors';
+
 import type {ShellyDeviceExternal} from '@/types';
 
 interface SyncDeltaResponse {

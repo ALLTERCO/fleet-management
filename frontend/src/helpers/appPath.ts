@@ -46,3 +46,12 @@ export function isUnderRoutePath(
     const current = routePathOf(pathname, base);
     return current === route || current.startsWith(`${route}/`);
 }
+
+export function appConfigurationPath(
+    filename: 'customization.json' | 'operational-bindings.json'
+): string {
+    const base = import.meta.env.BASE_URL;
+    // The BM operator bundle shares the root client's configuration.
+    const configurationBase = base === '/admin/' ? '/' : base;
+    return `${configurationBase}${filename}`;
+}

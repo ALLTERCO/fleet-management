@@ -1,4 +1,5 @@
 import {type ComputedRef, computed} from 'vue';
+
 import {useAuthStore} from '@/stores/auth';
 
 // Single source of truth for "can the current user call backend RPC X".
@@ -16,6 +17,8 @@ export type RpcAccessContext = {
     canReadPolicies: boolean;
     canViewAuditLog: boolean;
     canManageOrganizationSettings: boolean;
+    canReadIdentityInstanceSettings?: boolean;
+    canManageIdentityInstanceSettings?: boolean;
     userId?: string;
 };
 
@@ -28,6 +31,7 @@ type RpcPermissionRule = {
 // tenant boundaries. Tenant admins must not see these.
 const PROVIDER_SUPPORT_ONLY_RPCS: ReadonlySet<string> = new Set([
     'User.GetInstanceInfo',
+    'Organization.AssignDeletionOwner',
     'User.DeleteSession',
     // canCrossOrganizationBoundary — reassigns a service user's org.
     'User.SetServiceUserOrg',
@@ -62,10 +66,17 @@ const PROVIDER_SUPPORT_ONLY_RPCS: ReadonlySet<string> = new Set([
     'Plugin.Remove'
 ]);
 
-// Backend: `@Component.CheckPermissions(canManageAuthz)` or
-// `(sender) => sender.isAdmin()` — listed in canonical wire-name form.
-const ADMIN_ONLY_RPCS: ReadonlySet<string> = new Set([
-    // Assignments / personas / groups (canManageAuthz on the backend)
+// Backend: canManageOrganizationSettings, directly or through canManageAuthz
+// and canManageSharedMediaAssets. The server's answer comes in GetMe.
+const ORGANIZATION_SETTINGS_RPCS: ReadonlySet<string> = new Set([
+    'Organization.RequestExport',
+    'Organization.GetExport',
+    'Organization.GetDeletionEligibility',
+    'Organization.TransferDeletionOwner',
+    'Organization.RequestDeletion',
+    'Organization.ListDeletionRequests',
+    'Organization.CancelDeletionRequest',
+    // Assignments / personas / groups
     'assignment.create',
     'assignment.delete',
     'persona.create',
@@ -76,11 +87,7 @@ const ADMIN_ONLY_RPCS: ReadonlySet<string> = new Set([
     'user_group.delete',
     'user_group.addmembers',
     'user_group.removemembers',
-    // Authz utility
-    'User.SimulateV2',
     'User.AttachCustomPersona',
-    'permission.GrantRoles',
-    'permission.RevokeRoles',
     // Branding + identity policies
     'Branding.SetPolicy',
     'Branding.Activate',
@@ -93,26 +100,16 @@ const ADMIN_ONLY_RPCS: ReadonlySet<string> = new Set([
     'Branding.DeleteFont',
     'Branding.SetMailTemplate',
     'Branding.ResetMailTemplate',
-    'Branding.GetPreview',
     'Privacy.SetPolicy',
     'Privacy.Reset',
-    'domain_policy.SetPolicy',
-    'domain_policy.Reset',
     'notification_policy.SetPolicy',
     'notification_policy.Reset',
-    'login_text.SetText',
-    'login_text.Reset',
     'message_text.SetText',
     'message_text.Reset',
     // Media assets
     'Media.Background.CreateUploadTicket',
-    'Media.Background.Delete'
-]);
-
-// Backend: `@Component.CheckPermissions(canManageOrganizationSettings)`.
-// This mirrors the backend's organizations:update capability instead of
-// widening every organization manager into a frontend "admin".
-const ORGANIZATION_SETTINGS_RPCS: ReadonlySet<string> = new Set([
+    'Media.Background.Delete',
+    // Users and tokens
     'User.CreateZitadelUser',
     'User.UpdateZitadelUser',
     'User.DeleteZitadelUser',
@@ -131,7 +128,8 @@ const ORGANIZATION_SETTINGS_RPCS: ReadonlySet<string> = new Set([
     'User.RotateScopedPAT'
 ]);
 
-// Backend: `@Component.CheckPermissions(canReadPolicies)` — admin OR auditor.
+// Backend: canReadPolicies / canReadOrganizationSettings (organizations:read).
+// The UI shows them to admins and auditors only (auth store canReadPolicies).
 const POLICY_READABLE_RPCS: ReadonlySet<string> = new Set([
     'assignment.list',
     'assignment.listforresource',
@@ -147,6 +145,8 @@ const POLICY_READABLE_RPCS: ReadonlySet<string> = new Set([
     'User.ListServiceUsers',
     'User.ListPATs',
     'User.ListScopedPATs',
+    'User.SimulateV2',
+    'Branding.GetPreview',
     'authz_audit.list'
 ]);
 
@@ -158,17 +158,36 @@ const AUDIT_VIEWABLE_RPCS: ReadonlySet<string> = new Set([
     'audit.get'
 ]);
 
-// Backend: admin OR self — caller may invoke for own userId.
+// Backend canReadEffectivePermissions: hasTenantAdminAuthority (GetMe isAdmin)
+// or the caller's own userId.
 const ADMIN_OR_SELF_RPCS: ReadonlySet<string> = new Set([
     'User.GetEffectivePermissionsV2'
 ]);
 
+const IDENTITY_SETTINGS_READ_RPCS: ReadonlySet<string> = new Set([
+    'login_text.GetText',
+    'login_text.GetDefault'
+]);
+const IDENTITY_SETTINGS_WRITE_RPCS: ReadonlySet<string> = new Set([
+    'login_text.SetText',
+    'login_text.Reset',
+    'domain_policy.SetPolicy',
+    'domain_policy.Reset'
+]);
+
 const RPC_PERMISSION_RULES: readonly RpcPermissionRule[] = [
+    roleRule(
+        IDENTITY_SETTINGS_READ_RPCS,
+        (access) => access.canReadIdentityInstanceSettings === true
+    ),
+    roleRule(
+        IDENTITY_SETTINGS_WRITE_RPCS,
+        (access) => access.canManageIdentityInstanceSettings === true
+    ),
     roleRule(
         PROVIDER_SUPPORT_ONLY_RPCS,
         (access) => access.canAccessPlatformAdmin
     ),
-    roleRule(ADMIN_ONLY_RPCS, (access) => access.isAdmin),
     roleRule(
         ORGANIZATION_SETTINGS_RPCS,
         (access) => access.canManageOrganizationSettings
@@ -250,10 +269,10 @@ function authAccessContext(
         canAccessPlatformAdmin: auth.canAccessPlatformAdmin,
         canReadPolicies: auth.canReadPolicies,
         canViewAuditLog: auth.canViewAuditLog,
-        canManageOrganizationSettings: auth.canPerformComponent(
-            'organizations',
-            'update'
-        ),
+        canManageOrganizationSettings: auth.canManageOrganizationSettings,
+        canReadIdentityInstanceSettings: auth.canReadIdentityInstanceSettings,
+        canManageIdentityInstanceSettings:
+            auth.canManageIdentityInstanceSettings,
         userId: auth.currentUserId ?? undefined
     };
 }

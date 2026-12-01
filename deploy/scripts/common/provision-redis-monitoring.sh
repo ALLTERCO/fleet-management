@@ -34,15 +34,15 @@ source "$DEPLOY_DIR/scripts/common/update.sh"
 source "$DEPLOY_DIR/scripts/common/hostlock.sh"
 
 admin_redis() {
-    docker exec "$REDIS_CONTAINER" redis-cli \
-        -e --user fm-admin --pass "$REDIS_ADMIN_PASSWORD" --no-auth-warning "$@"
+    REDISCLI_AUTH="$REDIS_ADMIN_PASSWORD" docker exec -e REDISCLI_AUTH \
+        "$REDIS_CONTAINER" redis-cli -e --user fm-admin --no-auth-warning "$@"
 }
 
 monitor_redis() {
     local password="$1"
     shift
-    docker exec "$REDIS_CONTAINER" redis-cli \
-        -e --user "$REDIS_MONITOR_USER" --pass "$password" --no-auth-warning "$@"
+    REDISCLI_AUTH="$password" docker exec -e REDISCLI_AUTH \
+        "$REDIS_CONTAINER" redis-cli -e --user "$REDIS_MONITOR_USER" --no-auth-warning "$@"
 }
 
 credential_password() {

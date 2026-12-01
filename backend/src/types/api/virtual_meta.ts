@@ -1,7 +1,8 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
 import {MEASUREMENT_META_SCHEMA, type MeasurementMeta} from './measurement';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID = SHELLY_ID_SCHEMA;
 const PERM_READ = {component: 'devices', operation: 'read' as const};

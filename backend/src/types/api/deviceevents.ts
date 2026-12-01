@@ -5,6 +5,7 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 export const DEVICE_EVENT_KINDS = ['state_change', 'event', 'config'] as const;

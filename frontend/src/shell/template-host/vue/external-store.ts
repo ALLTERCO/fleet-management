@@ -9,6 +9,7 @@ import {
     ref,
     watch
 } from 'vue';
+
 import type {ExternalStore} from '../core/external-store';
 
 export type VueStoreBridge = {

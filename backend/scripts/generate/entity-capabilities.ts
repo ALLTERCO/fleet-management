@@ -10,14 +10,10 @@
  * advertises.
  */
 
-import {
-    actionsForEntityType,
-    shellyMethodForAction
-} from '../../src/model/entity/actionAdapter.js';
-import {
-    ENTITY_TYPE_TO_SHELLY_COMPONENT,
-    listRegisteredEntityTypes
-} from '../../src/model/entity/capabilities.js';
+import {ActionAdapter} from '../../src/modules/devices/application/services/entity/actionAdapter.js';
+import {Capabilities} from '../../src/modules/devices/application/services/entity/capabilities.js';
+import {ComposerRegistry} from '../../src/modules/devices/application/services/entity/composerRegistry.js';
+import {ComposerSeed} from '../../src/modules/devices/application/services/entity/composerSeed.js';
 import {mdCodeInline, provenanceHeader} from './_shared.js';
 
 export interface EntityCapabilityRow {
@@ -35,15 +31,22 @@ export interface EntityCapabilityInventory {
 }
 
 export function generate(): EntityCapabilityInventory {
-    const types = listRegisteredEntityTypes();
+    // This script is its own composition root: no Nest app runs here.
+    const registry = new ComposerRegistry();
+    const capabilities = new Capabilities(registry, new ComposerSeed(registry));
+    const actionAdapter = new ActionAdapter(capabilities);
+    const types = capabilities.listRegisteredEntityTypes();
     const entities: EntityCapabilityRow[] = types.map((type) => {
-        const actions = actionsForEntityType(type).map((action) => ({
-            action,
-            rpc: shellyMethodForAction(type, action) ?? '??'
-        }));
+        const actions = actionAdapter
+            .actionsForEntityType(type)
+            .map((action) => ({
+                action,
+                rpc: actionAdapter.shellyMethodForAction(type, action) ?? '??'
+            }));
         return {
             type,
-            shellyComponent: ENTITY_TYPE_TO_SHELLY_COMPONENT[type] ?? null,
+            shellyComponent:
+                capabilities.ENTITY_TYPE_TO_SHELLY_COMPONENT[type] ?? null,
             actions
         };
     });
@@ -57,8 +60,8 @@ export function generate(): EntityCapabilityInventory {
 
 export function renderMarkdown(inv: EntityCapabilityInventory): string {
     const header = provenanceHeader('Entity Capability Inventory', [
-        'backend/src/model/entity/capabilities.ts',
-        'backend/src/model/entity/actionAdapter.ts'
+        'backend/src/modules/devices/application/services/entity/capabilities.ts',
+        'backend/src/modules/devices/application/services/entity/actionAdapter.ts'
     ]);
 
     const lines: string[] = [

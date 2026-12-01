@@ -1,11 +1,13 @@
-import type {AlertInstance, AlertTransition} from '@api/alert';
 import {computed, type Ref, ref, watch} from 'vue';
+
 import {usePermissions} from '@/composables/usePermissions';
 import {describeSystemHealthCheck} from '@/helpers/systemHealthChecks';
 import {useAlertsStore} from '@/stores/alerts';
 import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';
 import {useNotificationsStore} from '@/stores/notifications';
+
+import type {AlertInstance, AlertTransition} from '@api/alert';
 
 const FAILED_JOB_STATES: ReadonlySet<string> = new Set([
     'failed',

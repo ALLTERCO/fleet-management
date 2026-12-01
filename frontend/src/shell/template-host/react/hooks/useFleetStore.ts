@@ -2,6 +2,7 @@
 // React's own contract for third-party stores and handles tearing.
 
 import {useSyncExternalStore} from 'react';
+
 import type {ExternalStore} from '../../core/external-store';
 
 export function useFleetStore<T>(store: ExternalStore<T>): T {

@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
-import {bthomeObjectInfos} from '../config/BTHomeData';
+
+import {bthomeObjectInfos} from '../modules/devices/application/services/BTHomeData';
 import {
     DEFAULT_POWER_FACTOR,
     EM_PHASES,
@@ -23,6 +24,7 @@ import {
     type ProfileComponents,
     withComponents
 } from './profiles/shared';
+
 import type {
     ColdChainFitment,
     ExpandedDeviceProfile,

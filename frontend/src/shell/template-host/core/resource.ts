@@ -3,8 +3,9 @@
 
 import {toFleetSdkError} from './errors';
 import {createExternalStore, type ExternalStore} from './external-store';
-import type {FleetConnectionState} from './live-events';
 import {createSessionGuard, type FleetSessionIdentity} from './session';
+
+import type {FleetConnectionState} from './live-events';
 import type {FleetFreshness, FleetResourceState, HostLifecycle} from './types';
 
 export type FleetResource<T> = ExternalStore<FleetResourceState<T>> &

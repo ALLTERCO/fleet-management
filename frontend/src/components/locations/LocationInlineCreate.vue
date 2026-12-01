@@ -24,9 +24,11 @@
 
 <script setup lang="ts">
 import {computed, nextTick, onMounted, ref} from 'vue';
-import type {LocationKind} from '@/stores/locations';
+
 import {useLocationsStore} from '@/stores/locations';
 import {trackInteraction} from '@/tools/observability';
+
+import type {LocationKind} from '@/stores/locations';
 
 const props = withDefaults(
     defineProps<{

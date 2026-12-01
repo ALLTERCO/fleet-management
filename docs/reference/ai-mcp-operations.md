@@ -639,6 +639,9 @@ basis. Resource capture failures increment
 `mcp_event_journal_resource_capture_dropped`. Group rows require current
 `Group.Get` access. Deleted-resource history stays stored but becomes hidden
 when its current resource lookup fails. This is not an archive of every event.
+Routine device frames (status, message, presence) and the per-minute EM record
+event are journaled only while the device is in debug (`Device.SetJournalDebug`).
+The EM minute record event is also kept out of `device.event_log` unless the device is in debug.
 Migration 20099 rollback retains group history under unvalidated legacy checks;
 new group writes stop until the migration is reapplied.
 

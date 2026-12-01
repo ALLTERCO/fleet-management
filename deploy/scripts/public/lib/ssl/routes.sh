@@ -1,6 +1,9 @@
 # shellcheck shell=bash
 # Traefik route generation for public TLS modes.
 
+# shellcheck source=deploy/scripts/common/edge-tls.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../../common/edge-tls.sh"
+
 # Emit bot-block router YAML if FM_EDGE_BLOCK_BOT_PROBES=true. Caller passes
 # an optional host prefix (empty for selfsigned, `Host(`domain`)` for LE) and
 # the tls block. The regex pattern comes from FM_EDGE_BLOCK_BOT_PROBES_PATTERNS
@@ -162,7 +165,7 @@ ${bot_block_router}
       priority: 105
       middlewares: [strip-identity, strip-feature-policy]
     zitadel-api:
-      rule: "PathPrefix(\`/.well-known/\`) || PathPrefix(\`/oidc/\`) || PathPrefix(\`/ui/\`) || PathPrefix(\`/debug/\`) || PathPrefix(\`/v2beta/\`) || PathPrefix(\`/v2/\`) || PathPrefix(\`/management/\`) || PathPrefix(\`/admin/v1/\`) || PathPrefix(\`/auth/v1/\`) || PathPrefix(\`/assets/v1/\`) || PathPrefix(\`/zitadel.\`)"
+      rule: "PathPrefix(\`/.well-known/\`) || PathPrefix(\`/oidc/\`) || Path(\`/ui/login\`) || PathPrefix(\`/ui/login/\`) || PathPrefix(\`/v2beta/\`) || PathPrefix(\`/v2/\`) || PathPrefix(\`/management/\`) || PathPrefix(\`/admin/v1/\`) || PathPrefix(\`/auth/v1/\`) || PathPrefix(\`/assets/v1/\`) || PathPrefix(\`/zitadel.\`)"
       entryPoints: [websecure]
       service: zitadel-api
       tls: {}
@@ -216,6 +219,7 @@ ${bot_block_service}
         sourceCriterion:
           ipStrategy:
             depth: 1
+$(edge_tls_options_yaml selfsigned)
 EOF
 
     chmod 0644 "$dyn_dir/routes.yml"
@@ -300,7 +304,7 @@ ${bot_block_router}
       priority: 105
       middlewares: [strip-identity, strip-feature-policy]
     zitadel-api:
-      rule: "Host(\`${domain}\`) && (PathPrefix(\`/.well-known/\`) || PathPrefix(\`/oidc/\`) || PathPrefix(\`/ui/\`) || PathPrefix(\`/debug/\`) || PathPrefix(\`/v2beta/\`) || PathPrefix(\`/v2/\`) || PathPrefix(\`/management/\`) || PathPrefix(\`/admin/v1/\`) || PathPrefix(\`/auth/v1/\`) || PathPrefix(\`/assets/v1/\`) || PathPrefix(\`/zitadel.\`))"
+      rule: "Host(\`${domain}\`) && (PathPrefix(\`/.well-known/\`) || PathPrefix(\`/oidc/\`) || Path(\`/ui/login\`) || PathPrefix(\`/ui/login/\`) || PathPrefix(\`/v2beta/\`) || PathPrefix(\`/v2/\`) || PathPrefix(\`/management/\`) || PathPrefix(\`/admin/v1/\`) || PathPrefix(\`/auth/v1/\`) || PathPrefix(\`/assets/v1/\`) || PathPrefix(\`/zitadel.\`))"
       entryPoints: [websecure]
       service: zitadel-api
       tls:
@@ -356,6 +360,7 @@ ${bot_block_service}
         sourceCriterion:
           ipStrategy:
             depth: 1
+$(edge_tls_options_yaml letsencrypt)
 EOF
 
     chmod 0644 "$dyn_dir/routes.yml"

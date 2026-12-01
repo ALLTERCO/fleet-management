@@ -13,16 +13,18 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted} from 'vue';
-import type {FloorPlanDevice} from '@/components/core/FloorPlanCanvas.vue';
+
 import LocationFloorPlanSection from '@/components/core/LocationFloorPlanSection.vue';
 import {useLocationDeviceScope} from '@/composables/useLocationDeviceScope';
 import {usePermissions} from '@/composables/usePermissions';
 import {DeviceBoard} from '@/helpers/components';
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
-import type {ApiLocation} from '@/stores/locations';
 import {useRightSideMenuStore} from '@/stores/right-side';
 import {trackInteraction} from '@/tools/observability';
+
+import type {FloorPlanDevice} from '@/components/core/FloorPlanCanvas.vue';
+import type {ApiLocation} from '@/stores/locations';
 
 const props = defineProps<{
     location: ApiLocation;

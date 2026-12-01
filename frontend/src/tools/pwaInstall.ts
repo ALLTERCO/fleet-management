@@ -30,7 +30,7 @@ export function initPwaInstall(): void {
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
+        // Keep native install UI available while Fleet has no custom install button.
         deferredPrompt = e as BeforeInstallPromptEvent;
         canInstallPwa.value = true;
     });

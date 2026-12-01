@@ -107,7 +107,9 @@ _seed_scoped_pats() {
         _seed_mint_one_scoped_pat "$uid" "$uname" "$sofia_id" "$out_file" \
             && count=$((count + 1))
     done < <(_seed_service_user_rows)
-    info "  minted $count PAT(s); tokens at $out_file"
+    local expires
+    expires="$(date -u -d '+365 days' +%Y-%m-%d 2>/dev/null || date -u -v+365d +%Y-%m-%d 2>/dev/null || true)"
+    info "  minted $count PAT(s); tokens at $out_file${expires:+ (expire $expires)}"
 }
 
 _seed_mint_one_scoped_pat() {
@@ -129,7 +131,7 @@ _seed_mint_one_scoped_pat() {
     fi
     # Merge into the state file so re-runs accumulate rather than clobber.
     local merged
-    merged=$(jq --arg n "$uname" --arg t "$token" '. + {($n):$t}' "$out_file")
+    merged=$(jq --arg n "$uname" --rawfile t <(printf '%s' "$token") '. + {($n):$t}' "$out_file")
     printf '%s\n' "$merged" >"$out_file"
     chmod 0600 "$out_file"
     info "  $uname"

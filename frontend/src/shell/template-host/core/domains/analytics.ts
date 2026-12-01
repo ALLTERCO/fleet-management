@@ -4,13 +4,14 @@
 // per device. It is a question about a period, not a live reading, so it takes
 // an explicit window and never assumes "now".
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type AnalyticsMethod = Extract<HostMethod, `analytics.${string}`>;
 

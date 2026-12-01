@@ -1,4 +1,5 @@
 import {onScopeDispose, watch} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
 
 // A gateway config write returns the moment the firmware acknowledges it, but

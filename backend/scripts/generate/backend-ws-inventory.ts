@@ -10,9 +10,12 @@
  */
 
 import * as path from 'node:path';
+
 import ts from 'typescript';
+
 import {
     BACKEND_SRC,
+    commonFolder,
     getBackendProgram,
     lineOf,
     nodeText,
@@ -236,18 +239,27 @@ function evalNumeric(
 
 export function generate(): WsInventory {
     const program = getBackendProgram();
-    const controllerPath = path.join(
-        BACKEND_SRC,
-        'modules/web/ws/WebsocketController.ts'
-    );
-    const controller = program.getSourceFile(controllerPath);
+    // Found by their ws/ folder under src/, so a move does not hide them.
+    const wsFolder = (sf: ts.SourceFile): string[] =>
+        sf.fileName.startsWith(BACKEND_SRC + path.sep)
+            ? path
+                  .relative(BACKEND_SRC, sf.fileName)
+                  .split(path.sep)
+                  .slice(0, -1)
+            : [];
+    const controller = program
+        .getSourceFiles()
+        .find(
+            (sf) =>
+                path.basename(sf.fileName) === 'webWebsocketController.service.ts' &&
+                wsFolder(sf).at(-1) === 'ws'
+        );
 
     const paths: WsUpgradePath[] = controller ? scanController(controller) : [];
 
-    const handlerDir = path.join(BACKEND_SRC, 'modules/web/ws/handlers');
     const handlers: WsHandlerInfo[] = [];
     for (const sf of program.getSourceFiles()) {
-        if (!sf.fileName.startsWith(handlerDir + path.sep)) continue;
+        if (wsFolder(sf).slice(-2).join('/') !== 'ws/handlers') continue;
         const h = scanHandler(sf);
         if (h) handlers.push(h);
     }
@@ -268,8 +280,11 @@ export function generate(): WsInventory {
 }
 
 export function renderMarkdown(inv: WsInventory): string {
+    const sourceFiles = [...inv.paths, ...inv.handlers].map(
+        (s) => s.sourceFile
+    );
     const header = provenanceHeader('Backend WebSocket Inventory', [
-        'backend/src/modules/web/ws/**/*.ts'
+        `${commonFolder(sourceFiles)}/**/*.ts`
     ]);
 
     const summary = [

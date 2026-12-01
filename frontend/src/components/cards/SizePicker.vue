@@ -21,6 +21,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import type {CardSize} from '@/helpers/widgetCatalog';
 
 const props = defineProps<{

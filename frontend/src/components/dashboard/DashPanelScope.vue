@@ -111,11 +111,13 @@
 
 <script setup lang="ts">
 import {computed, ref, useId} from 'vue';
+
 import {useFocusTrap} from '@/composables/useFocusTrap';
 import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';
 import {useLocationsStore} from '@/stores/locations';
 import {useTagsStore} from '@/stores/tags';
+
 import type {PanelScope} from '@/types/dashboard-components';
 
 const TYPE_LABELS: Record<string, string> = {

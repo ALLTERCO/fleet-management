@@ -1,7 +1,9 @@
-import type {Location as ApiLocation} from '@api/location';
 import {computed} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
 import {useLocationsStore} from '@/stores/locations';
+
+import type {Location as ApiLocation} from '@api/location';
 
 export type LocationStatus = 'on' | 'warn' | 'off' | 'unknown';
 
@@ -27,11 +29,21 @@ function isLive(device: DeviceLike): boolean {
     return device.online === true || device.sleeping === true;
 }
 
-function statusFromCounts(counts: DirectCount): LocationStatus {
+export function statusFromCounts(counts: DirectCount): LocationStatus {
     if (counts.total === 0) return 'unknown';
     if (counts.online === counts.total) return 'on';
     if (counts.online === 0) return 'off';
     return 'warn';
+}
+
+// Health of one device set, with the same live rule as location health.
+export function healthOfDevices(devices: Iterable<DeviceLike>): LocationHealth {
+    const counts: DirectCount = {total: 0, online: 0};
+    for (const device of devices) {
+        counts.total++;
+        if (isLive(device)) counts.online++;
+    }
+    return {...counts, status: statusFromCounts(counts)};
 }
 
 function emptyDirectMap(

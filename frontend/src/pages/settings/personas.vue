@@ -325,12 +325,6 @@
 
 <script setup lang="ts">
 import {
-    AUTHZ_ACTION_SUGGESTIONS,
-    AUTHZ_RESOURCE_SUGGESTIONS,
-    AUTHZ_RESOURCE_TYPES,
-    AUTHZ_VERBS
-} from '@api/authzCatalog';
-import {
     type ComponentPublicInstance,
     type ComputedRef,
     computed,
@@ -339,6 +333,11 @@ import {
     reactive,
     ref
 } from 'vue';
+
+import {
+    AUTHZ_ACTION_SUGGESTIONS,
+    AUTHZ_RESOURCE_SUGGESTIONS
+} from '@api/authzCatalog';
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import ChipInput from '@/components/core/ChipInput.vue';
@@ -349,6 +348,7 @@ import Input from '@/components/core/Input.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 import Modal from '@/components/modals/Modal.vue';
+import {isValidAction, isValidResourceType} from '@/helpers/personaPolicy';
 import {useRpcPermissions} from '@/helpers/rpcPermissions';
 import {
     type PersonaResponse,
@@ -356,6 +356,7 @@ import {
     usePersonasStore
 } from '@/stores/personas';
 import {useToastStore} from '@/stores/toast';
+
 import type {RouteTab} from '@/types/page-template';
 
 const tabs = inject<ComputedRef<RouteTab[]>>(
@@ -532,23 +533,6 @@ function fromIso(iso?: string): string {
     if (Number.isNaN(d.getTime())) return '';
     const tzOffset = d.getTimezoneOffset() * 60_000;
     return new Date(d.getTime() - tzOffset).toISOString().slice(0, 16);
-}
-
-function isValidAction(a: string): boolean {
-    if (a === '*') return true;
-    const colonIdx = a.indexOf(':');
-    if (colonIdx <= 0) return false;
-    const resource = a.slice(0, colonIdx);
-    const verb = a.slice(colonIdx + 1);
-    const resourceOk = resource === '*' ||
-        (AUTHZ_RESOURCE_TYPES as readonly string[]).includes(resource);
-    const verbOk = (AUTHZ_VERBS as readonly string[]).includes(verb);
-    return resourceOk && verbOk;
-}
-
-function isValidResourceType(r: string): boolean {
-    return r === '*' ||
-        (AUTHZ_RESOURCE_TYPES as readonly string[]).includes(r);
 }
 
 function validate(): PersonaStatement[] | null {

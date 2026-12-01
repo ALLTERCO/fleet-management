@@ -9,12 +9,14 @@ import {
     whenConnected
 } from '@/tools/websocket';
 import {WS_SUBSCRIBED_EVENTS} from '@/tools/wsEvents';
+
+import {fleetRpcTransport} from './fleet-rpc';
+
 import type {
     FleetEvent,
     FleetSubscriptionRequest,
     FleetTransport
 } from '../core/transport';
-import {fleetRpcTransport} from './fleet-rpc';
 
 type SubscriptionHandle = {
     temporary: TemporarySubscription | null;

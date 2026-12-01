@@ -67,10 +67,12 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Modal from '@/components/modals/Modal.vue';
 import {getEnabledBackupContentLabels} from '@/helpers/backupContents';
 import {formatBytes} from '@/helpers/format';
+
 import type {BackupMetadata} from '@/stores/backups';
 
 const props = defineProps<{

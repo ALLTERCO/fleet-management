@@ -5,13 +5,14 @@
 // the backend filters by what the caller may see, and sums three-phase meters
 // correctly, which a client-side sum does not.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type FleetsummaryMethod = Extract<
     HostMethod,

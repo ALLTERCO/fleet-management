@@ -108,11 +108,14 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+
 import {formatRelative} from '@/helpers/format';
 import {useDevicesStore} from '@/stores/devices';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
+
+import type {entity_t} from '@/types';
 
 // Read-only monitor for a physical BLU remote. The backend computes press
 // attribution and the per-button flash on the component `overview` status;

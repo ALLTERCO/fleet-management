@@ -39,26 +39,6 @@ resolve_domain_ips() {
     return 1
 }
 
-write_traefik_tls_config() {
-    local dyn_dir="$STATE_DIR/tls/dynamic"
-    mkdir -p "$dyn_dir"
-
-    cat > "$dyn_dir/tls.yml" <<'EOF'
-tls:
-  certificates:
-    - certFile: /etc/traefik/certs/server.crt
-      keyFile: /etc/traefik/certs/server.key
-  stores:
-    default:
-      defaultCertificate:
-        certFile: /etc/traefik/certs/server.crt
-        keyFile: /etc/traefik/certs/server.key
-EOF
-
-    chmod 0644 "$dyn_dir/tls.yml"
-    ok "Traefik TLS config written"
-}
-
 install_custom_cert() {
     local tls_dir="$STATE_DIR/tls"
 
@@ -68,7 +48,7 @@ install_custom_cert() {
     chmod 0644 "$tls_dir/server.crt"
     public_tls_key_group_readable
 
-    write_traefik_tls_config
+    write_traefik_tls_config "$tls_dir/dynamic"
     ok "Custom TLS certificate installed"
 }
 

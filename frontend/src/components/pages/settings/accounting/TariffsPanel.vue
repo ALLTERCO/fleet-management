@@ -7,6 +7,7 @@
 
 <script setup lang="ts">
 import {ref} from 'vue';
+
 import TariffAssignmentsPanel from './TariffAssignmentsPanel.vue';
 import TariffLibraryPanel from './TariffLibraryPanel.vue';
 

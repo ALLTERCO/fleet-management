@@ -29,8 +29,14 @@
 </template>
 
 <script setup lang="ts">
+import {defineAsyncComponent} from 'vue';
+
 import type {Location as ApiLocation} from '@api/location';
-import LocationBuildingFloorStack from '@/components/locations/LocationBuildingFloorStack.vue';
+
+// three.js loads only when a building is opened.
+const LocationBuildingFloorStack = defineAsyncComponent(
+    () => import('@/components/locations/LocationBuildingFloorStack.vue')
+);
 
 defineProps<{location: ApiLocation | null}>();
 const emit = defineEmits<{

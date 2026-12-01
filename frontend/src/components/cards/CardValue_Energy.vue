@@ -156,6 +156,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {
     formatApparentPower,
     formatApparentPowerGroup,
@@ -172,9 +173,11 @@ import {
     metricText
 } from '@/helpers/powerMetrics';
 import {useDevicesStore} from '@/stores/devices';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
+
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

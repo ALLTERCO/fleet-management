@@ -1,5 +1,6 @@
-import type {McpRoleKey} from '@api/authzCatalog';
 import {buildScope, type ScopeSelection} from './scopeDimensions';
+
+import type {McpRoleKey} from '@api/authzCatalog';
 
 // The picked boundary is any subset of the contract's scope dimensions —
 // one shared type, defined in scopeDimensions.

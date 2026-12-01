@@ -2,6 +2,24 @@
 # common/args.sh — public deploy CLI flag parsing.
 # shellcheck disable=SC2034 # Parsed flag globals are consumed after this file is sourced.
 
+# A dev run rewrites the saved deploy state, so it must not start on a host
+# that already holds another kind of install. This sees only an install that
+# has saved state here; a fresh host passes.
+public_refuse_dev_on_installed_host() {
+    [ "${DEPLOY_ENV:-}" = "dev" ] || return 0
+    [ "${FM_ALLOW_DEV_ON_INSTALLED_HOST:-false}" = "true" ] && return 0
+    local saved=""
+    if [ -f "${DEPLOY_META_FILE:-}" ]; then
+        saved="$(sed -n 's/^DEPLOY_ENV=//p' "$DEPLOY_META_FILE" | tail -n 1)"
+    fi
+    if [ -n "$saved" ] && [ "$saved" != "dev" ]; then
+        error "This host already has a '$saved' install; --env dev would overwrite its saved state."
+        error "Set FM_ALLOW_DEV_ON_INSTALLED_HOST=true only if that is what you want."
+        return 1
+    fi
+    return 0
+}
+
 parse_runtime_flags() {
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -114,6 +132,7 @@ parse_runtime_flags() {
             error "--env dev is incompatible with --nodered (no Zitadel for its service account)"
             return 1
         fi
+        public_refuse_dev_on_installed_host || return 1
     fi
 
     # Note: env-file loading is the caller's responsibility. `up.sh` calls

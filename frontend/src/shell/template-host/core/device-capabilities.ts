@@ -1,5 +1,6 @@
 import {componentActivePower} from '@api/componentPower';
-import type {DeviceCapabilities, HostDeviceComponent} from './types';
+
+import type {DeviceCapabilities, HostDeviceComponent} from './device-types';
 
 const ENERGY_COMPONENTS = {
     em: /^em:\d+$/,

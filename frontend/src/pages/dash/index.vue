@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import {onMounted, ref, watch} from 'vue';
 import {useRouter} from 'vue-router';
+
 import {type Dashboard, useDashboardsStore} from '@/stores/dashboards';
 import {DOMAIN_TYPES} from '@/types/dashboard';
 

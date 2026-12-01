@@ -7,6 +7,7 @@ import {
     triggerRef,
     watch
 } from 'vue';
+
 import {
     approveDeviceIngressEntry,
     type PendingDevice
@@ -30,11 +31,15 @@ import {useToastStore} from '@/stores/toast';
 import {createTrailingCoalescer} from '@/tools/coalesce';
 import {deferWhileHidden} from '@/tools/hiddenTabDeferral';
 import * as ws from '@/tools/websocket';
+
 import {
     reconcileAcceptedDevices,
     removeWaitingRoomEntries,
-    shouldPublishPendingCount
+    shouldPublishPendingCount,
+    type WaitingRoomMode
 } from './waitingRoomLocalState';
+
+export type {WaitingRoomMode};
 
 /**
  * Shared state and behaviour for the Waiting Room Pending and Denied views.
@@ -42,8 +47,6 @@ import {
  * filter/search/pagination state, table model, and accept/reject actions
  * are kept in one place.
  */
-
-export type WaitingRoomMode = 'pending' | 'denied';
 
 // SSOT in @/api/waitingRoomRpc; re-exported for existing imports.
 export type {PendingDevice};
@@ -1034,9 +1037,5 @@ export function useWaitingRoomList(mode: WaitingRoomMode) {
         handleReject
     };
 }
-
-export type WaitingRoomTableRow = ReturnType<
-    typeof useWaitingRoomList
->['tableRows']['value'][number];
 
 export type WaitingRoomListState = ReturnType<typeof useWaitingRoomList>;

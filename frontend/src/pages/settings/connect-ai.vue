@@ -155,6 +155,13 @@
             >
                 <ConnectAiApprovals />
             </SectionCard>
+
+            <SectionCard
+                title="Routine mode"
+                hint="Let one AI key make small changes without asking, for a short time."
+            >
+                <ConnectAiRoutineMode />
+            </SectionCard>
         </div>
     </PageTemplate>
 </template>
@@ -162,17 +169,20 @@
 <script setup lang="ts">
 import {type ComputedRef, computed, inject} from 'vue';
 import {RouterLink} from 'vue-router';
+
 import CopyButton from '@/components/core/CopyButton.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import SectionCard from '@/components/core/SectionCard.vue';
 import ConnectAiApprovals from '@/components/pages/settings/ConnectAiApprovals.vue';
 import ConnectAiClientSetup from '@/components/pages/settings/ConnectAiClientSetup.vue';
+import ConnectAiRoutineMode from '@/components/pages/settings/ConnectAiRoutineMode.vue';
 import {
     FLEET_MANAGER_HTTP,
     MCP_OAUTH_CLIENTS,
     type McpOAuthLevel
 } from '@/constants';
 import {useRpcPermissions} from '@/helpers/rpcPermissions';
+
 import type {McpKeyLevel} from '@/helpers/scopedPatCreate';
 import type {RouteTab} from '@/types/page-template';
 

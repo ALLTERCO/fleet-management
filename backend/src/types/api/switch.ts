@@ -4,8 +4,9 @@ import {
     type MetricDescriptor
 } from './_describe';
 import {electrical, sensor} from './_metricBuilders';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const CHANNEL_ID: JsonSchema = {type: 'integer', minimum: 0};
 

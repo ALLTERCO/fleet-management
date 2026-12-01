@@ -5,6 +5,7 @@
 // entities, so this stays a pure, testable unit.
 
 import {computed, type MaybeRefOrGetter, toValue} from 'vue';
+
 import {
     componentsForEntity,
     type EntityLike

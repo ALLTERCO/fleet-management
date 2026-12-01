@@ -21,7 +21,7 @@
 --
 -- `active_since` is not reset: it is documented as the first activation.
 --
--- Decision: docs/internal/decisions/alert-change-is-state-not-value.md.
+-- Decision record: alert-change-is-state-not-value (maintainers).
 --------------UP
 SET search_path TO notifications, public;
 

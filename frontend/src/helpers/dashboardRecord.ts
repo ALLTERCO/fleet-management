@@ -1,10 +1,11 @@
-import type {Dashboard} from '@api/dashboard';
-import type {DashboardScope as ApiDashboardScope} from '@api/fleet';
 import {
-    fromApiDashboardScope,
-    type DashboardScope
+    type DashboardScope, 
+    fromApiDashboardScope
 } from '@/composables/useDashboardScope';
 import * as ws from '@/tools/websocket';
+
+import type {Dashboard} from '@api/dashboard';
+import type {DashboardScope as ApiDashboardScope} from '@api/fleet';
 
 export interface DashboardRecordSummary {
     name: string | null;

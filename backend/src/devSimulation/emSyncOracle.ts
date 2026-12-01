@@ -1,4 +1,5 @@
 import {createHash, type Hash} from 'node:crypto';
+
 import type {SimulatedShellyDevice} from './SimulatedShellyDevice';
 
 export interface SimulatedEmDataBlock {

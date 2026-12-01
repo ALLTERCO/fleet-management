@@ -182,14 +182,9 @@
 </template>
 
 <script setup lang="ts">
-import type {ChannelProvider} from '@api/channel';
-import type {
-    DestinationGroup,
-    DestinationMemberRef,
-    DestinationMemberType
-} from '@api/notification';
 import {computed, onMounted, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import Button from '@/components/core/Button.vue';
 import DetailPageLayout from '@/components/core/DetailPageLayout.vue';
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
@@ -198,8 +193,15 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 import EditDestinationModal from '@/components/modals/EditDestinationModal.vue';
 import Modal from '@/components/modals/Modal.vue';
 import {usePermissions} from '@/composables/usePermissions';
-import {useDestinationsStore} from '@/stores/destinations';
 import {useChannelsStore} from '@/stores/channels';
+import {useDestinationsStore} from '@/stores/destinations';
+
+import type {ChannelProvider} from '@api/channel';
+import type {
+    DestinationGroup,
+    DestinationMemberRef,
+    DestinationMemberType
+} from '@api/notification';
 
 const destStore = useDestinationsStore();
 const channelsStore = useChannelsStore();

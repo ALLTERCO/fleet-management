@@ -1,6 +1,7 @@
 // Identity admin RPCs — signing-key rotation, IdPs, SCIM, JWT IdP intent.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const ID_STR: JsonSchema = {type: 'string', minLength: 1, maxLength: 64};

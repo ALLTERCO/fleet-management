@@ -4,8 +4,10 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
 import {readGeneratedJson} from './_inventories.js';
 import {FRONTEND_SRC, formatWithBiome, REPO_ROOT, relPath} from './_shared.js';
+
 import type {ApiCatalog} from './api-catalog.js';
 
 const OUT_FILE = path.join(

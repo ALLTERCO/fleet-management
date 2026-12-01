@@ -1,3 +1,13 @@
+import {defineStore} from 'pinia';
+import {ref} from 'vue';
+
+import {toastRpcError} from '@/helpers/domainErrors';
+import {type PagedEnvelope, paginate} from '@/helpers/pagination';
+import {createStaleGuard} from '@/stores/staleGuard';
+
+import * as ws from '../tools/websocket';
+import {useToastStore} from './toast';
+
 import type {
     Channel,
     ChannelListItem,
@@ -5,13 +15,6 @@ import type {
     ChannelProviderDescriptor,
     ChannelTestResult
 } from '@api/channel';
-import {defineStore} from 'pinia';
-import {ref} from 'vue';
-import {toastRpcError} from '@/helpers/domainErrors';
-import {type PagedEnvelope, paginate} from '@/helpers/pagination';
-import {createStaleGuard} from '@/stores/staleGuard';
-import * as ws from '../tools/websocket';
-import {useToastStore} from './toast';
 
 export type {
     Channel,

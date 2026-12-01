@@ -26,6 +26,7 @@
 
 <script setup lang="ts">
 import {ref} from 'vue';
+
 import BluAssistConnectionsPanel from './BluAssistConnectionsPanel.vue';
 import BluAssistScanPanel from './BluAssistScanPanel.vue';
 

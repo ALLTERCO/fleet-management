@@ -106,9 +106,11 @@
 
 <script setup lang="ts">
 import {computed, reactive, ref} from 'vue';
+
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import Button from './Button.vue';
 import Dropdown from './Dropdown.vue';
 

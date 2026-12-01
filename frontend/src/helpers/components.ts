@@ -15,6 +15,9 @@ export const UserBoard = createDynamicComponent(
 export const GroupBoard = createDynamicComponent(
     () => import('@/components/boards/GroupBoard.vue')
 );
+export const BleDeviceBoard = createDynamicComponent(
+    () => import('@/components/boards/BleDeviceBoard.vue')
+);
 
 export function createDynamicComponent(loader: AsyncComponentLoader) {
     return defineAsyncComponent(loader);

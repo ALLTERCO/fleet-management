@@ -2,6 +2,7 @@
 // notification system). Single field today: passwordChange (notify user
 // when their password is changed).
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const ORG_ID: JsonSchema = {type: 'string', minLength: 1, maxLength: 64};

@@ -19,14 +19,13 @@
  *     npx tsx scripts/migrate-secrets-v4-aad.ts [--dry-run]
  */
 
+import {NestFactory} from '@nestjs/core';
 import {Client} from 'pg';
-import {configRc} from '../src/config';
-import {
-    decryptJsonSecret,
-    decryptStringSecret,
-    encryptJsonSecret,
-    encryptStringSecret
-} from '../src/modules/secretCrypto';
+
+import {configRc} from '../src/platform/config';
+import {SecretCrypto} from '../src/platform/shared/secretCrypto';
+
+class SecretCryptoCliModule {}
 
 interface Stats {
     rewrapped: number;
@@ -43,6 +42,7 @@ function isV4(payload: string | null | undefined): boolean {
 }
 
 async function rewrapStringColumn(
+    secretCrypto: SecretCrypto,
     client: Client,
     table: string,
     keyColumn: string,
@@ -74,8 +74,10 @@ async function rewrapStringColumn(
         }
         try {
             const aad = aadFor(table, row);
-            const plaintext = decryptStringSecret(ct);
-            const next = encryptStringSecret(plaintext, {additionalData: aad});
+            const plaintext = secretCrypto.decryptStringSecret(ct);
+            const next = secretCrypto.encryptStringSecret(plaintext, {
+                additionalData: aad
+            });
             if (dryRun) {
                 console.log(
                     `[dry-run] would rewrap ${table} ${pkColumn}=${pk}`
@@ -97,7 +99,10 @@ async function rewrapStringColumn(
     }
 }
 
-async function rewrapIntegrationEndpointSecrets(client: Client): Promise<void> {
+async function rewrapIntegrationEndpointSecrets(
+    secretCrypto: SecretCrypto,
+    client: Client
+): Promise<void> {
     const table = 'notifications.integration_endpoint_secrets';
     const {rows} = await client.query<{
         endpoint_id: number;
@@ -115,8 +120,10 @@ async function rewrapIntegrationEndpointSecrets(client: Client): Promise<void> {
         }
         try {
             const aad = `integration_endpoint_secrets:endpoint:${row.endpoint_id}`;
-            const decoded = decryptJsonSecret(ct);
-            const next = encryptJsonSecret(decoded, {additionalData: aad});
+            const decoded = secretCrypto.decryptJsonSecret(ct);
+            const next = secretCrypto.encryptJsonSecret(decoded, {
+                additionalData: aad
+            });
             if (dryRun) {
                 console.log(
                     `[dry-run] would rewrap ${table} endpoint_id=${row.endpoint_id}`
@@ -154,10 +161,16 @@ function aadFor(table: string, row: Record<string, string | null>): string {
 async function main(): Promise<void> {
     const conn = configRc.internalStorage?.connection;
     if (!conn) throw new Error('Postgres connection config missing');
+    const cryptoContext = await NestFactory.createApplicationContext(
+        {module: SecretCryptoCliModule, providers: [SecretCrypto]},
+        {logger: false}
+    );
+    const secretCrypto = cryptoContext.get(SecretCrypto);
     const client = new Client(conn);
     await client.connect();
     try {
         await rewrapStringColumn(
+            secretCrypto,
             client,
             'organization.certificates',
             'private_key_encrypted',
@@ -165,6 +178,7 @@ async function main(): Promise<void> {
             'id'
         );
         await rewrapStringColumn(
+            secretCrypto,
             client,
             'organization.device_credentials',
             'password_encrypted',
@@ -172,15 +186,17 @@ async function main(): Promise<void> {
             'id'
         );
         await rewrapStringColumn(
+            secretCrypto,
             client,
             'organization.credential_pushes',
             'password_encrypted',
             ['tenant_id', 'device_id'],
             'id'
         );
-        await rewrapIntegrationEndpointSecrets(client);
+        await rewrapIntegrationEndpointSecrets(secretCrypto, client);
     } finally {
         await client.end();
+        await cryptoContext.close();
     }
     console.log(
         `\nDone. rewrapped=${stats.rewrapped} skipped=${stats.skipped} failed=${stats.failed}${

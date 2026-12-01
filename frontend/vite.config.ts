@@ -37,6 +37,8 @@ function includesAny(id: string, packageNames: readonly string[]): boolean {
     return packageNames.some((name) => id.includes(name));
 }
 
+const VUE_CORE = /node_modules[\\/](vue|@vue|@vueuse|pinia|vue-router)[\\/]/;
+
 function manualVendorChunk(id: string): string | undefined {
     if (!id.includes('node_modules')) return undefined;
     if (includesAny(id, ['@codemirror', '@lezer', 'style-mod', 'w3c-keyname']))
@@ -48,11 +50,24 @@ function manualVendorChunk(id: string): string | undefined {
     if (id.includes('zrender')) return 'echarts-zrender-vendor';
     if (id.includes('echarts')) return 'echarts-vendor';
     if (id.includes('vue-json-pretty')) return 'json-pretty-vendor';
-    if (includesAny(id, ['vue', '@vue', '@vueuse', 'pinia']))
-        return 'vue-vendor';
+    // Exact package names: a plain 'vue' substring also caught vue-datepicker
+    // and other lazy vue-* libraries and loaded them on every first page.
+    if (VUE_CORE.test(id)) return 'vue-vendor';
     if (includesAny(id, ['maplibre-gl', '@maplibre', '@mapbox']))
         return 'maplibre-vendor';
-    if (id.includes('@deck.gl')) return 'deckgl-vendor';
+    // deck.gl's own libraries go with it; in the catch-all vendor chunk they
+    // made the first load import the whole deck.gl chunk.
+    if (
+        includesAny(id, [
+            '@deck.gl',
+            '@luma.gl',
+            '@math.gl',
+            '@loaders.gl',
+            '@probe.gl',
+            'mjolnir.js'
+        ])
+    )
+        return 'deckgl-vendor';
     if (includesAny(id, ['pixi.js', 'pixi-viewport'])) return 'pixi-vendor';
     if (id.includes('cytoscape')) return 'cytoscape-vendor';
     if (id.includes('oidc-client-ts')) return 'oidc-vendor';
@@ -218,6 +233,8 @@ export default defineConfig(({mode}) => {
                     // in dev; runtime caching rules below still apply.
                     globPatterns: mode === 'development' ? [] : undefined,
                     cleanupOutdatedCaches: true,
+                    // Template bundles load all template code up front, above the 2 MiB default.
+                    maximumFileSizeToCacheInBytes: 2.5 * 1024 * 1024,
                     // Disable navigateFallback (it requires index.html in precache).
                     // Navigation is handled by the NetworkFirst runtime rule below.
                     navigateFallback: null,
@@ -230,7 +247,11 @@ export default defineConfig(({mode}) => {
                             handler: 'NetworkFirst',
                             options: {
                                 cacheName: 'html-navigation',
-                                networkTimeoutSeconds: 3
+                                networkTimeoutSeconds: 3,
+                                expiration: {
+                                    maxEntries: 50,
+                                    maxAgeSeconds: 86400
+                                }
                             }
                         },
                         {
@@ -328,6 +349,9 @@ export default defineConfig(({mode}) => {
             // chunk for analytics/dashboard pages. Heavy visualization vendors
             // stay below the PWA precache limit; 850 kB is the FM chunk budget.
             chunkSizeWarningLimit: 850,
+            // scripts/measure-bundle.mjs reads it to check page budgets. Static
+            // serving ignores dot folders, so it is not published.
+            manifest: true,
             rolldownOptions: {
                 // Vue and CSS are required transform stages in this SPA. Their
                 // timing ratio can cross Rolldown's heuristic on otherwise
@@ -339,7 +363,22 @@ export default defineConfig(({mode}) => {
                     warn(warning);
                 },
                 output: {
-                    manualChunks: manualVendorChunk
+                    codeSplitting: {
+                        groups: [
+                            // Every lazy import() calls this helper. Left to
+                            // the bundler it lands inside a vendor group and
+                            // drags that whole group into the first load.
+                            {
+                                name: 'preload-helper',
+                                test: /vite[\\/]preload-helper/,
+                                priority: 100
+                            },
+                            // Ahead of the other groups, so no lazy library's
+                            // group pulls the Vue runtime in as its dependency.
+                            {name: 'vue-vendor', test: VUE_CORE, priority: 50},
+                            {name: (id) => manualVendorChunk(id) ?? null}
+                        ]
+                    }
                 }
             }
         },

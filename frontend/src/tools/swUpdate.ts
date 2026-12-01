@@ -1,6 +1,8 @@
 import {registerSW} from 'virtual:pwa-register';
+
 import {SW_UPDATE_POLL_INTERVAL_MS} from '@/constants';
 import {isRoutePath, isUnderRoutePath} from '@/helpers/appPath';
+
 import {debug} from './debug';
 
 let updatePending = false;

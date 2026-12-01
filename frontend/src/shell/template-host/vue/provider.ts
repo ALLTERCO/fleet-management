@@ -2,6 +2,7 @@
 // Templates ask for the SDK; they never build a context or a transport.
 
 import {type InjectionKey, inject, provide} from 'vue';
+
 import type {FleetSdk, TemplateRuntimeContext} from '../core/types';
 
 const FLEET_RUNTIME_KEY: InjectionKey<TemplateRuntimeContext> = Symbol(

@@ -189,8 +189,8 @@
 <script setup lang="ts">
 import {
     Map as MapLibreMap,
-    Marker,
-    type MapMouseEvent
+    type MapMouseEvent, 
+    Marker
 } from 'maplibre-gl';
 import {
     computed,
@@ -200,18 +200,14 @@ import {
     ref,
     watch
 } from 'vue';
+
 import Input from '@/components/core/Input.vue';
 import PlaceSearchField from '@/components/core/PlaceSearchField.vue';
-import type {
-    GeoPrecision,
-    GeoState
-} from '@/helpers/location-drawer-steps';
 import {
     isPossibleWhat3Words,
     isValidLatitude,
     isValidLongitude
 } from '@/helpers/location-drawer-steps';
-import type {PlaceCandidate} from '@/helpers/placeSearch';
 import {
     MAP_FLY_DURATION_MANUAL_MS,
     MAP_FLY_DURATION_MS,
@@ -221,6 +217,12 @@ import {
 import {getMapStyleUrl} from '@/helpers/map-style';
 import {applyAppleMapsTint} from '@/helpers/map-tint';
 import {configureMapLibreWorker} from '@/helpers/maplibre';
+
+import type {
+    GeoPrecision,
+    GeoState
+} from '@/helpers/location-drawer-steps';
+import type {PlaceCandidate} from '@/helpers/placeSearch';
 
 const PRECISION_LABELS: Record<GeoPrecision, string> = {
     geocoded: 'Geocoded',

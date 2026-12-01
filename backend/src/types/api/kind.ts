@@ -2,8 +2,9 @@
 // (groupKindCatalog.ts) plus per-org custom kinds (organization.custom_kinds).
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {DELETED_RESPONSE_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 export type KindAppliesTo = 'device' | 'group' | 'both';
 

@@ -13,6 +13,7 @@
 //   useFocusTrap(panelRef, visible, () => emit('close'));
 
 import {nextTick, onBeforeUnmount, onMounted, type Ref, watch} from 'vue';
+
 import {lockBodyScroll, unlockBodyScroll} from '@/helpers/modalStack';
 
 const FOCUSABLE_SELECTOR =

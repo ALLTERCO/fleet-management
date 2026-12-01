@@ -300,6 +300,72 @@ interface DiscoveryDone extends Basic {
 
 ### Console.Log
 
+Server log lines are platform lines by default. A line reaches a tenant only
+when the server wrote it for that tenant to read, as a tenant-safe line. Any
+other line is platform-wide, even one written while the server works for a
+tenant: its text can hold request params, error text or internal state. The
+server sets the tenant of a line from what it already knows (the caller of an
+RPC, the tenant a background job runs for, the owner of a device). It never
+reads the tenant from the message text.
+
+Tenant-safe lines hold a fixed name, a stable code and, for a device, the
+device id. They never hold error text, params or SQL:
+
+- A failed RPC, over HTTP or WebSocket: `RPC failed method:[...] code:[...]`.
+  The method is the registered name the call resolved to, or `unknown`. The
+  code is the one the caller already received.
+- Failed background work for a tenant: `event:[...] code:[...]`, and
+  `device:[...]` when it is about one device. Events: `alert_sweep_failed`,
+  `alert_evaluation_failed`, `alert_state_load_failed`,
+  `baseline_rebuild_failed`, `device_access_recheck_failed`,
+  `device_message_failed`, `outbox_task_failed`. The code is an RPC code, a
+  database code (SQLSTATE) or a system code, else `none`.
+- Lines lost when the buffer is full: `event:[log_lines_dropped] count:[...]`,
+  once per flush for each tenant that lost lines.
+
+The detailed line for the same failure is written too. It names the caller's
+tenant, so the platform admin of that tenant finds it, but it is never
+tenant-safe. A caller who may cross tenants, or one with no known tenant, gets
+only the detailed line.
+
+Who receives a line (one rule, used for delivery and for `canViewServerLogs`):
+
+- Trusted internal listeners and platform admins who may cross tenants: every
+  line.
+- A platform admin pinned to one tenant: every line of that tenant, and every
+  line with no tenant. An install that serves one client organization pins
+  every platform admin to it, and that admin operates the install.
+- A tenant admin with full tenant authority: the safe lines of its own tenant.
+- A session that reads some devices: the safe lines of the devices it can read.
+- Any other session: no line.
+- On a one-organization install, or in dev mode, the tenant admin is the
+  operator: it gets every line of its own tenant and every line with no tenant.
+  It never gets another tenant's lines. Once a dev install holds a second
+  tenant, no tenant admin gets the lines with no tenant any more, since such a
+  line could be about either. Fleet refuses to start in dev mode in SaaS mode,
+  or when `FM_PLATFORM_ORG_ID` and `FM_CLIENT_ORG_ID` name different
+  organizations.
+
+Support activity is visible to the customer. When a pinned platform admin's
+own call fails in a tenant, that tenant's admin gets the safe line (method and
+code) like for any other caller in the tenant. It does not say who made the
+call.
+
+Each Fleet process delivers its own lines to its sockets, and publishes them
+once per flush to the other processes over Redis. Every process routes them
+with the same rule, so an admin sees the lines of every process. This is best
+effort: a process that is disconnected from Redis misses the lines published
+meanwhile. stdout and the audit log are the durable record.
+
+A grant change (role, persona, assignment, credential) ends the user's resume
+window. The browser then resyncs instead of replaying lines that were routed
+under the old grant.
+
+The payload carries no tenant or device id. Secrets are masked and CR and LF
+are encoded in the text before the line is sent. `User.GetMe` returns
+`canViewServerLogs`, true when the session can receive any line; the UI shows a
+no-access state when it is false.
+
 Single-entry type definition:
 
 ```typescript

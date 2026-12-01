@@ -4,8 +4,9 @@ import {
     type MetricDescriptor
 } from './_describe';
 import {sensor, state} from './_metricBuilders';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID = SHELLY_ID_SCHEMA;
 const P_SHELLY_ONLY: JsonSchema = {

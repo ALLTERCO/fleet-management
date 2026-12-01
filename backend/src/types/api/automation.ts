@@ -26,6 +26,7 @@
 // flow; Graph.Update can still replace its complete graph explicitly.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 // Node-RED assigns flow ids; it is the validator of their format.

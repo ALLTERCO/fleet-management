@@ -10,8 +10,9 @@
  * to suppress the click affordance.
  */
 
-import type {ResolverContext} from '@/composables/useDashboardEntryRenderer';
 import {UI_WIDGET_META} from '@/helpers/widgetSamples';
+
+import type {ResolverContext} from '@/composables/useDashboardEntryRenderer';
 import type {entity_t} from '@/types';
 import type {DashboardEntry, UiWidgetId} from '@/types/dashboard-entry';
 

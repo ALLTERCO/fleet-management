@@ -12,6 +12,7 @@
 
 <script setup lang="ts">
 import {computed, toRefs} from 'vue';
+
 import HorizontalSlider from '@/components/core/HorizontalSlider.vue';
 
 const props = defineProps<{

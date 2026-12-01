@@ -1,12 +1,14 @@
-import type {AlertInstance} from '@api/alert';
-import type {Location as ApiLocation} from '@api/location';
 import {computed} from 'vue';
-import type {LocationHealth} from '@/composables/useLocationStatus';
-import {useLocationStatus} from '@/composables/useLocationStatus';
+
+import {siteRoots, useSiteRootHealth} from '@/composables/useSiteLocations';
 import {sumDevicePower} from '@/helpers/locationRollups';
 import {useAlertsStore} from '@/stores/alerts';
 import {useDevicesStore} from '@/stores/devices';
 import {useLocationsStore} from '@/stores/locations';
+
+import type {AlertInstance} from '@api/alert';
+import type {Location as ApiLocation} from '@api/location';
+import type {LocationHealth} from '@/composables/useLocationStatus';
 
 export interface FleetPulse {
     sitesOnline: number;
@@ -18,16 +20,11 @@ export interface FleetPulse {
     loadKW: number;
 }
 
-const SITE_KINDS = new Set(['site', 'building']);
 const OPEN_ALERT_STATES = new Set(['active', 'acknowledged', 'cleared_unack']);
 
 interface SiteTotals {
     online: number;
     total: number;
-}
-
-function isSiteLike(location: ApiLocation): boolean {
-    return SITE_KINDS.has(location.kind);
 }
 
 function siteHealth(
@@ -43,8 +40,7 @@ function countSiteTotals(
 ): SiteTotals {
     let online = 0;
     let total = 0;
-    for (const location of locations) {
-        if (!isSiteLike(location)) continue;
+    for (const location of siteRoots(locations)) {
         total++;
         if (siteHealth(location, health)?.status === 'on') online++;
     }
@@ -60,7 +56,6 @@ function countOpenAlerts(instances: AlertInstance[]): number {
 }
 
 export const __testing = {
-    isSiteLike,
     countSiteTotals,
     countOpenAlerts
 };
@@ -69,7 +64,11 @@ export function useFleetPulse() {
     const locationsStore = useLocationsStore();
     const devicesStore = useDevicesStore();
     const alertsStore = useAlertsStore();
-    const {health} = useLocationStatus();
+    const {health, status} = useSiteRootHealth();
+    // Site health is unknown, not 0, until the scope and first device list loaded.
+    const sitesKnown = computed(
+        () => status.value === 'complete' && devicesStore.initialLoadComplete
+    );
 
     const pulse = computed<FleetPulse>(() => {
         const sites = countSiteTotals(
@@ -88,5 +87,5 @@ export function useFleetPulse() {
         };
     });
 
-    return {pulse};
+    return {pulse, sitesKnown};
 }

@@ -269,6 +269,7 @@
 
 <script setup lang="ts">
 import {computed, onUnmounted, ref, watch} from 'vue';
+
 import PresenceRadarMap from '@/components/core/PresenceRadarMap.vue';
 import {useDevicesStore} from '@/stores/devices';
 import {
@@ -276,9 +277,11 @@ import {
     type PresenceTrackObject,
     sendRPC
 } from '@/tools/websocket';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
+
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

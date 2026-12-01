@@ -5,8 +5,9 @@
 </template>
 
 <script setup lang="ts">
-import type {ChannelProvider} from '@api/channel';
 import {computed} from 'vue';
+
+import type {ChannelProvider} from '@api/channel';
 
 // Backend owns the enum; this only maps each value to a UI icon + tint.
 // Brand icons are deliberate brand reproductions — scoped to this

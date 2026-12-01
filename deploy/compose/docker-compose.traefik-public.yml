@@ -15,13 +15,13 @@
 
 services:
   traefik:
-    image: traefik:${TRAEFIK_VERSION:-v3.7.13}
+    image: traefik:${TRAEFIK_VERSION:-v3.7.17}
     labels:
       fleet.managed_by: "${FM_MANAGED_BY:-fleet-manager}"
       fleet.client: "${FM_CLIENT_ID:-shared}"
       fleet.environment: "${FM_ENVIRONMENT_ID:-unknown}"
       fleet.mode: "${FM_TOPOLOGY_MODE:-single-tenant}"
-      fleet.version: "${TRAEFIK_VERSION:-v3.7.13}"
+      fleet.version: "${TRAEFIK_VERSION:-v3.7.17}"
       fleet.commit: "${FM_BUILD_COMMIT:-unknown}"
       fleet.compose_project: "${FM_COMPOSE_PROJECT_NAME:-unknown}"
       fleet.service: "traefik"

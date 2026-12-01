@@ -62,6 +62,7 @@
 
 <script setup lang="ts">
 import {computed, toRef} from 'vue';
+
 import AddressGeoBadge from '@/components/locations/overview/AddressGeoBadge.vue';
 import OverviewChildGrid from '@/components/locations/overview/OverviewChildGrid.vue';
 import OverviewComplianceChips from '@/components/locations/overview/OverviewComplianceChips.vue';
@@ -79,6 +80,7 @@ import {
     readNumber,
     readString
 } from '@/helpers/location-field-format';
+
 import type {ApiLocation} from '@/stores/locations';
 
 const props = defineProps<{location: ApiLocation}>();

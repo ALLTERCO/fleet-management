@@ -138,15 +138,18 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import BreakerGlyph from '@/components/cards/BreakerGlyph.vue';
 import CardToggle from '@/components/cards/CardToggle.vue';
 import {useCardRpc} from '@/composables/useCardRpc';
 import {formatVoltage, hasMetric} from '@/helpers/powerMetrics';
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
+
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{

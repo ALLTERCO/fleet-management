@@ -71,17 +71,20 @@
 </template>
 
 <script setup lang="ts">
+import {computed, ref, watch} from 'vue';
+
 import {bluetoothDevices} from '@host/bluetoothDevices';
 import {virtualDevices} from '@host/virtualDevices';
-import {computed, ref, watch} from 'vue';
-import type {AssetUploadTicket} from '@/api/assetRpc';
 import Button from '@/components/core/Button.vue';
 import AssetPickerModal from '@/components/modals/AssetPickerModal.vue';
 import {useDecorationDraft} from '@/composables/useDecorationDraft';
 import {resolveDeviceLogo} from '@/helpers/deviceLogo';
 import {rpcErrorMessage} from '@/helpers/rpcError';
-import type {shelly_device_t} from '@/types';
+
 import Modal from './Modal.vue';
+
+import type {AssetUploadTicket} from '@/api/assetRpc';
+import type {shelly_device_t} from '@/types';
 
 const props = defineProps<{
     visible: boolean;

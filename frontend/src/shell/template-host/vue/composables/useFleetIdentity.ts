@@ -2,10 +2,12 @@
 // from Fleet's own user computed, so this is a source change, not a shape one.
 
 import {type ComputedRef, computed, type Ref} from 'vue';
-import type {FleetSessionIdentity} from '../../core/session';
-import type {FleetUser} from '../../core/types';
+
 import {useExternalStore} from '../external-store';
 import {useFleetRuntime} from '../provider';
+
+import type {FleetSessionIdentity} from '../../core/session';
+import type {FleetUser} from '../../core/types';
 
 // Signed out is a state, not a missing user, so the ref is never null.
 const SIGNED_OUT: FleetUser = {

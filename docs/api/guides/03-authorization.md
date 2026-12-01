@@ -28,8 +28,13 @@ Permissions follow an IAM-style model:
 - An **assignment** attaches a persona to a user or user group, optionally
   narrowed by a **scope**.
 
-Your effective permissions are the union of the personas from your built-in
-roles plus any direct and group assignments, inherited up the group tree.
+Your permissions are your assignments, direct or through a group, inherited
+up the group tree. Signing in gives no permissions by itself, and a role in
+the identity provider gives none, with one exception: a platform administrator
+(provider support) is admitted with full tenant rights unless a Deny applies.
+That access is recorded in the audit log and shown there as "Support". A Deny
+removes only what it names. With no assignment you can sign in but see
+nothing.
 
 There are eight built-in system personas: `admin`, `manager`, `editor`,
 `installer`, `operator`, `automation_admin`, `auditor`, and `viewer`. A
@@ -41,12 +46,15 @@ An assignment can be limited to a subset of the fleet: all, or specific
 `device_ids`, `location_ids`, `device_group_ids`, `device_tags`,
 `dashboard_ids`, `plugin_keys`, `waiting_room_ids`, `configuration_keys`,
 `report_ids`, `organization_ids`, `alert_ids`, `notification_ids`,
-`integration_keys`, or `automation_ids`. An explicit `Deny` always wins over an
-`Allow`. An org-wide (`all`) grant of the `admin` or `manager` persona needs a
+`integration_keys`, or `automation_ids`. An explicit `Deny` wins over an
+`Allow` for the actions it names. An org-wide (`all`) grant of the `admin` or `manager` persona needs a
 reason. When the subject is a service user, it also needs an expiry.
 
 ### Scoped tokens
 
 A scoped token carries a permission boundary that can only *narrow* what its
-owner may do: it can never grant more. See [Authentication](#authentication)
+owner may do: it can never grant more. The token also keeps every `Deny` its
+owner has, on any scope: the boundary never removes or edits a `Deny`. If the
+boundary leaves no `Allow`, the token has no access. A token can therefore be
+weaker than its owner, never stronger. See [Authentication](#authentication)
 for creating and using tokens.

@@ -2,7 +2,9 @@
 // factory namespaces, wrapper-to-RPC mapping. One parser for all gates.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
 import ts from 'typescript';
+
 import {REPO_ROOT, walkFiles} from './_shared.js';
 
 export const HOST_DIR = path.join(

@@ -3,8 +3,9 @@
  *  on time-series + heatmap charts. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {DASHBOARD_SCOPE_SCHEMA, type DashboardScope} from './fleet';
+
+import type {JsonSchema} from './_schema';
 
 export const ATTRIBUTE_METRICS = [
     'consumption',

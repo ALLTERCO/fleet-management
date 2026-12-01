@@ -36,6 +36,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Spinner from '@/components/core/Spinner.vue';
 
 const props = withDefaults(

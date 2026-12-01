@@ -4,6 +4,7 @@
 
 import {HOST_METHOD_METADATA} from '../generated/method-metadata';
 import {checkHostVersionFloor, hostVersionNumber} from './host-version';
+
 import type {FleetHost, FleetSdk} from './types';
 
 const RPC_PREFIX = 'rpc:';

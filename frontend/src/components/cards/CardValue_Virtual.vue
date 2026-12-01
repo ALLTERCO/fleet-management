@@ -165,9 +165,15 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref} from 'vue';
+
 import {useCardRpc} from '@/composables/useCardRpc';
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
+
+import CardBadges from './CardBadges.vue';
+import CardShell from './CardShell.vue';
+import CardToggle from './CardToggle.vue';
+
 import type {
     entity_t,
     virtual_boolean_entity,
@@ -175,9 +181,6 @@ import type {
     virtual_enum_entity,
     virtual_number_entity
 } from '@/types';
-import CardBadges from './CardBadges.vue';
-import CardShell from './CardShell.vue';
-import CardToggle from './CardToggle.vue';
 
 const props = withDefaults(
     defineProps<{

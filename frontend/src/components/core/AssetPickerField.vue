@@ -20,9 +20,12 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
-import type {VisualAsset} from '@/api/assetRpc';
+
 import AssetPickerModal from '@/components/modals/AssetPickerModal.vue';
+
 import Button from './Button.vue';
+
+import type {VisualAsset} from '@/api/assetRpc';
 
 const props = defineProps<{
     modelValue: string | null;

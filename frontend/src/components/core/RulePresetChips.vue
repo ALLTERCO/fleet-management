@@ -25,8 +25,8 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertRuleKind, AlertRuleTemplate} from '@api/alert';
 import {computed, onMounted, ref} from 'vue';
+
 import {
     groupPresets,
     isPresetActive,
@@ -34,6 +34,8 @@ import {
     presetsForKind
 } from '@/helpers/rulePresets';
 import {useAlertsStore} from '@/stores/alerts';
+
+import type {AlertRuleKind, AlertRuleTemplate} from '@api/alert';
 
 // Both refinements are optional: the chips work from the kind alone, and a
 // caller that knows nothing about scope or condition still gets a usable row.

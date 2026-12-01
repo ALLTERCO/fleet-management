@@ -66,7 +66,7 @@
                     @click.stop="toggleSizePicker"
                 >{{ size }}</button>
                 <!-- Resize grip (bottom-right) -->
-                <div v-if="canResize" class="card-grip" @pointerdown.stop.prevent="startResize" @dragstart.stop.prevent />
+                <div v-if="canResize && !gridManaged" class="card-grip" @pointerdown.stop.prevent="startResize" @dragstart.stop.prevent />
             </div>
         </template>
 
@@ -102,7 +102,9 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {computed, inject, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
+import {DASHBOARD_GRID_MANAGED} from '@/composables/useDashboardGrid';
 import {normalizeCardType} from '@/helpers/card-accents';
 import {getObsLevel, trackInteraction} from '@/tools/observability';
 
@@ -147,6 +149,8 @@ const props = withDefaults(
         clickable: true
     }
 );
+
+const gridManaged = inject(DASHBOARD_GRID_MANAGED, false);
 
 const emit = defineEmits<{
     'open-detail': [];
@@ -323,6 +327,7 @@ function startResize(e: PointerEvent) {
     let lastPreview = currentSize;
 
     function onMove(ev: PointerEvent) {
+        if (ev.pointerId !== e.pointerId) return;
         ev.preventDefault();
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
@@ -340,11 +345,18 @@ function startResize(e: PointerEvent) {
         ghost?.remove();
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onCancel);
+        el.removeEventListener('lostpointercapture', onCancel);
+        if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
         resizeCleanup = undefined;
     }
 
+    function onCancel(ev: PointerEvent) {
+        if (ev.pointerId === e.pointerId) cleanup();
+    }
+
     function onUp(ev: PointerEvent) {
-        el.releasePointerCapture(ev.pointerId);
+        if (ev.pointerId !== e.pointerId) return;
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
         const newSize = calcResizeTarget(dx, dy, currentSize);
@@ -356,6 +368,8 @@ function startResize(e: PointerEvent) {
 
     document.addEventListener('pointermove', onMove, {passive: false});
     document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onCancel);
+    el.addEventListener('lostpointercapture', onCancel);
     resizeCleanup = cleanup;
 }
 

@@ -80,8 +80,10 @@
 
 <script setup lang="ts">
 import {computed, nextTick, ref} from 'vue';
+
 import MenuPopover from '@/components/core/MenuPopover.vue';
 import {useFuzzySearch} from '@/composables/useFuzzySearch';
+
 import type {ContextVariable} from '@/helpers/templateContext';
 
 const props = defineProps<{

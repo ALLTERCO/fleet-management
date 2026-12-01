@@ -72,7 +72,7 @@
                         class="cfs__input"
                     />
                     <p v-if="storedPassword" class="cfs__hint">
-                        Stored: {{ storedPassword }} — leave blank to keep it
+                        Stored. Leave blank to keep it.
                     </p>
                 </FormField>
             </div>
@@ -82,7 +82,9 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import FormField from '@/components/core/FormField.vue';
+
 import type {ErrorMap} from '@/helpers/channelValidators';
 import type {EmailChannelConfigForm} from '@/helpers/notificationEmailConfig';
 
@@ -93,8 +95,7 @@ const props = defineProps<{
     maskedFields?: Record<string, string>;
 }>();
 
-// Shows which password is stored without revealing it, so an operator can tell
-// a current credential from a stale one without sending a test.
+// The API sends a constant mask; only its presence tells that a password is stored.
 const storedPassword = computed(() => props.maskedFields?.['auth.pass'] ?? '');
 const passwordPlaceholder = computed(() =>
     storedPassword.value ? 'Unchanged' : 'Gmail: use an App Password'

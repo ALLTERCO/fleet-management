@@ -23,7 +23,7 @@
                 </span>
             </template>
             <template #cell-devices="{row}">
-                <span class="ops-job__count">{{ jobTotal(row) }}</span>
+                <span class="ops-job__count">{{ jobType(row) === 'report' ? '—' : jobTotal(row) }}</span>
             </template>
             <template #cell-progress="{row}">
                 <div v-if="isActiveJob(row)" class="ops-job__progress">
@@ -31,7 +31,8 @@
                         <div class="ops-job__bar" :style="{width: `${progressPct(row)}%`}" />
                     </div>
                     <span class="ops-job__counts">
-                        {{ row.doneCount }} / {{ jobTotal(row) }}
+                        <template v-if="jobType(row) === 'report'">{{ row.doneCount }}%</template>
+                        <template v-else>{{ row.doneCount }} / {{ jobTotal(row) }}</template>
                         <span v-if="row.failCount > 0" class="ops-job__fail">
                             · {{ row.failCount }} failed
                         </span>
@@ -62,6 +63,7 @@
 <script setup lang="ts">
 import {useNow} from '@vueuse/core';
 import {type ComputedRef, computed, inject} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
@@ -78,6 +80,7 @@ import {
     type BackendJobRecord,
     useJobsStore
 } from '@/stores/jobs';
+
 import type {RouteTab} from '@/types/page-template';
 
 type OperationsJob = BackendJobRecord | JobRecord;
@@ -89,7 +92,8 @@ const JOB_TYPE_ROUTE: Record<BackendJobKind | JobType, string> = {
     firmware: '/operations/firmware',
     backup: '/operations/backups',
     certificate: '/settings/security/certificates',
-    credential: '/settings/security/credentials'
+    credential: '/settings/security/credentials',
+    report: '/dash'
 };
 
 const opsStore = useBackgroundOpsStore();
@@ -133,12 +137,12 @@ function progressPct(job: OperationsJob): number {
 }
 
 function canAbortJob(job: OperationsJob): boolean {
-    return isActiveJob(job) && !('kind' in job);
+    return isActiveJob(job) && (!('kind' in job) || job.kind === 'report');
 }
 
 function abortJob(job: OperationsJob): void {
-    if ('kind' in job) return;
-    opsStore.abortJob(job.id);
+    if (!('kind' in job)) opsStore.abortJob(job.id);
+    else if (job.kind === 'report') void jobsStore.cancelReportJob(job.id);
 }
 
 const columns: DataColumn<OperationsJob>[] = [

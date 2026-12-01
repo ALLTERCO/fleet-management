@@ -1,7 +1,7 @@
 import {onUnmounted, type Ref, ref, watch} from 'vue';
+
 import {formatRpcError} from '@/helpers/domainErrors';
 import {useDeviceEventsStore} from '@/stores/deviceEvents';
-import type {DeviceChange} from '@/tools/deviceEventFormat';
 import {
     addTemporarySubscription,
     type NamespacedEvent,
@@ -9,6 +9,8 @@ import {
     type TemporarySubscription
 } from '@/tools/websocket';
 import {DEVICE_CHANGE_EVENT} from '@/tools/wsEvents';
+
+import type {DeviceChange} from '@/tools/deviceEventFormat';
 
 // Live wiring for the troubleshooting console. Subscribes DeviceEvent.Change
 // scoped to the watched devices (server-side filter, so the browser only

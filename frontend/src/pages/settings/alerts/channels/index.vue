@@ -122,7 +122,6 @@
 </template>
 
 <script setup lang="ts">
-import type {Channel, ChannelListItem, ChannelProvider} from '@api/channel';
 import {
     type ComputedRef,
     computed,
@@ -131,6 +130,7 @@ import {
     reactive,
     ref
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import ChannelStatusBadge from '@/components/core/ChannelStatusBadge.vue';
 import FilterModal from '@/components/core/FilterModal.vue';
@@ -154,6 +154,8 @@ import {countByKey} from '@/helpers/filter-sections';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useChannelsStore} from '@/stores/channels';
 import {useToastStore} from '@/stores/toast';
+
+import type {Channel, ChannelListItem, ChannelProvider} from '@api/channel';
 import type {RouteTab, StatItem} from '@/types/page-template';
 
 type SearchItem = Channel;

@@ -26,6 +26,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {shouldShowBatteryBadge} from '@/helpers/device';
 import {useDevicesStore} from '@/stores/devices';
 

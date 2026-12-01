@@ -108,6 +108,10 @@ FM_PLATFORM_ADMIN_PASSWORD="${FM_PLATFORM_ADMIN_PASSWORD:?FM_PLATFORM_ADMIN_PASS
 FM_PLATFORM_ADMIN_ROLE="${FM_PLATFORM_ADMIN_ROLE:-IAM_OWNER}"
 FM_PLATFORM_SUPPORT_READ_ROLE="${FM_PLATFORM_SUPPORT_READ_ROLE:-IAM_OWNER_VIEWER}"
 FM_ZITADEL_SERVICE_INSTANCE_ROLE="${FM_ZITADEL_SERVICE_INSTANCE_ROLE:-IAM_OWNER}"
+case "${FM_DEPLOYMENT_MODE:-oss}" in
+    oss|shared_saas|dedicated_saas) ;;
+    *) echo "ERROR: Invalid deployment mode for identity provisioning" >&2; exit 1 ;;
+esac
 FM_PLATFORM_ORG_NAME="${FM_PLATFORM_ORG_NAME:?FM_PLATFORM_ORG_NAME is required}"
 FM_CLIENT_ORG_NAME="${FM_CLIENT_ORG_NAME:?FM_CLIENT_ORG_NAME is required}"
 
@@ -151,6 +155,8 @@ source "$SCRIPT_DIR/zitadel/apps.sh"
 MCP_APP_NAME_PREFIX="$(mcp_app_name_prefix "$PROJECT_NAME")"
 # shellcheck source=deploy/scripts/common/zitadel/policies.sh
 source "$SCRIPT_DIR/zitadel/policies.sh"
+# shellcheck source=deploy/scripts/common/zitadel/login-return.sh
+source "$SCRIPT_DIR/zitadel/login-return.sh"
 # shellcheck source=deploy/scripts/common/zitadel/roles.sh
 source "$SCRIPT_DIR/zitadel/roles.sh"
 # shellcheck source=deploy/scripts/common/zitadel/users.sh
@@ -191,6 +197,9 @@ configure_login_policy_from_env
 
 # --- Step 3: Project + scoped policies + roles ---
 ensure_project
+if [ -n "$CLIENT_ID" ]; then
+    configure_organization_login_return "$ORGANIZATION_ID" "${FM_BASE_URL}/"
+fi
 configure_label_policy
 configure_privacy_policy
 ensure_system_persona_roles

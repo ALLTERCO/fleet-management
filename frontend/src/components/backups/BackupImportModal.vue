@@ -43,6 +43,7 @@
 
 <script setup lang="ts">
 import {ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import FileUploadField from '@/components/core/FileUploadField.vue';
 import HorizontalProgress from '@/components/core/HorizontalProgress.vue';

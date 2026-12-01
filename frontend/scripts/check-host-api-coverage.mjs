@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = path.resolve(ROOT, '..');
-const GOLDEN_DIR = path.join(REPO_ROOT, 'backend/test/fixtures/golden');
+const CATALOG = path.join(REPO_ROOT, 'docs/generated/api-catalog.json');
 const API_SOURCE = path.join(ROOT, 'src/shell/template-host/api.ts');
 const HOST_DIR = path.join(ROOT, 'src/shell/template-host');
 const FRONTEND_SRC = path.join(ROOT, 'src');
@@ -143,9 +143,6 @@ function checkProtectedRawRpcCalls() {
     }
 }
 
-if (!fs.existsSync(GOLDEN_DIR)) {
-    fail('backend Describe golden directory is missing');
-}
 if (!fs.existsSync(API_SOURCE)) {
     fail('frontend/src/shell/template-host/api.ts is missing');
 }
@@ -167,32 +164,32 @@ for (const requiredExport of ['api', 'call', 'listAll', 'toRpcMethod']) {
     }
 }
 
-const files = fs
-    .readdirSync(GOLDEN_DIR)
-    .filter((file) => file.endsWith('.Describe.golden.json'))
-    .sort();
+// The generated catalog carries Describe schemas without private test fixtures.
+const catalog = readJson(CATALOG);
+if (!Array.isArray(catalog?.methods) || catalog.methods.length === 0) {
+    fail('generated API catalog has no methods');
+}
 
 const publicMethods = [];
-for (const file of files) {
-    const describe = readJson(path.join(GOLDEN_DIR, file));
-    if (!describe.namespace || typeof describe.namespace !== 'string') {
-        fail(`${file} has no namespace`);
+for (const descriptor of catalog.methods) {
+    if (
+        typeof descriptor?.namespace !== 'string' ||
+        !descriptor.namespace.trim() ||
+        typeof descriptor.method !== 'string' ||
+        !descriptor.method.trim()
+    ) {
+        fail('generated API catalog method has no namespace or method name');
     }
-    if (!describe.methods || typeof describe.methods !== 'object') {
-        fail(`${file} has no methods object`);
+    if (
+        !descriptor.paramsSchema ||
+        !descriptor.responseSchema ||
+        !descriptor.permission
+    ) {
+        fail(
+            `${descriptor.namespace}.${descriptor.method} has incomplete descriptor`
+        );
     }
-    for (const [methodName, descriptor] of Object.entries(describe.methods)) {
-        if (
-            !descriptor?.params ||
-            !descriptor?.response ||
-            !descriptor?.permission
-        ) {
-            fail(
-                `${describe.namespace}.${methodName} has incomplete descriptor`
-            );
-        }
-        publicMethods.push(rpcMethod(describe.namespace, methodName));
-    }
+    publicMethods.push(rpcMethod(descriptor.namespace, descriptor.method));
 }
 
 const unique = new Set(publicMethods);

@@ -81,12 +81,14 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {getEntityIcon} from '@/config/entity-registry';
 import {
     getDeviceName,
     getLogo,
     handleDeviceImgError
 } from '@/helpers/device';
+
 import type {entity_t, shelly_device_t} from '@/types';
 
 const props = defineProps<{

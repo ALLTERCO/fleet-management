@@ -126,6 +126,7 @@
 <script setup lang="ts">
 import cytoscape, {type Core, type ElementDefinition} from 'cytoscape';
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import {toCytoscapeColor} from '@/helpers/cytoscapeColor';
 import {
     gridPositions,
@@ -140,9 +141,11 @@ import {
     type TopologyIncidentHint
 } from '@/helpers/topologyIncidentHints';
 import {useTopologyStore} from '@/stores/topology';
-import type {ModuleStatus, TopologyFlowId} from '@/types/topology';
+
 import NodeDrilldown from './NodeDrilldown.vue';
 import TopologyInspector from './TopologyInspector.vue';
+
+import type {ModuleStatus, TopologyFlowId} from '@/types/topology';
 
 const store = useTopologyStore();
 const containerRef = ref<HTMLElement | null>(null);
@@ -332,8 +335,6 @@ function buildStyle(): cytoscape.StylesheetStyle[] {
                 'text-wrap': 'wrap',
                 'text-max-width': '108px',
                 'line-height': 1.3,
-                width: 'label',
-                height: 'label',
                 padding: '14px'
             }
         },
@@ -435,9 +436,24 @@ function buildStyle(): cytoscape.StylesheetStyle[] {
     ];
 }
 
+function updateNodeSizes(): void {
+    if (!cy || cy.destroyed()) return;
+    cy.nodes().not('[isZone]').forEach((node) => {
+        const bounds = node.boundingBox({
+            includeNodes: false,
+            includeEdges: false,
+            includeLabels: true,
+            includeOverlays: false,
+            includeUnderlays: false
+        });
+        node.style({width: bounds.w, height: bounds.h});
+    });
+}
+
 // Snap nodes to their grid positions (preset is synchronous), then frame.
 function runLayout(): void {
     if (!cy || cy.destroyed()) return;
+    updateNodeSizes();
     cy.layout({name: 'preset', positions: nodePositions()} as cytoscape.LayoutOptions).run();
     frameView();
 }
@@ -548,6 +564,7 @@ function applyData(relayout: boolean): void {
             if (item.empty()) continue;
             item.data(el.data);
         }
+        updateNodeSizes();
         applyFocus();
         return;
     }

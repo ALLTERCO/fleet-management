@@ -2,40 +2,6 @@
 // resource hook, and the domain hooks a template needs.
 
 export {type DeviceKeyInput, deviceKey} from '../core/device-key';
-export type {FleetAlertDomain} from '../core/domains/alerts';
-export type {FleetBluetoothDeviceDomain} from '../core/domains/bluetooth-devices';
-export type {HostBrandingRead} from '../core/domains/branding';
-export type {
-    FleetCarbonDomain,
-    HostCarbonBreakdownParams,
-    HostCarbonBreakdownResult
-} from '../core/domains/carbon';
-export type {FleetCredentialDomain} from '../core/domains/credentials';
-export type {FleetDeviceDomain} from '../core/domains/devices';
-export type {FleetFirmwareDomain} from '../core/domains/firmware';
-export type {
-    FleetFleetMapDomain,
-    HostFleetMapAlertSnapshot,
-    HostFleetMapEnergySnapshot,
-    HostFleetMapSignalSnapshot,
-    HostFleetMapSnapshotParams
-} from '../core/domains/fleetmap';
-export type {FleetGroupDomain} from '../core/domains/groups';
-export type {FleetLocationDomain} from '../core/domains/locations';
-export type {
-    FleetTariffDomain,
-    HostTariffBillingPeriodAt,
-    HostTariffBillingPeriodAtParams
-} from '../core/domains/tariffs';
-export type {
-    HostOrganizationUser,
-    HostOrganizationUserCreateInput,
-    HostOrganizationUserDirectory,
-    HostOrganizationUserStatus,
-    HostOrganizationUserUpdateInput
-} from '../core/domains/users';
-export type {FleetVirtualDeviceDomain} from '../core/domains/virtual-devices';
-export type {FleetWaitingRoomDomain} from '../core/domains/waiting-room';
 export {type FleetSdkError, fleetSdkFieldErrors} from '../core/errors';
 export {
     FLEET_LIVE_EVENT,
@@ -45,11 +11,6 @@ export {
     type FleetLiveEventName,
     type FleetLiveRequest
 } from '../core/live-events';
-export type {
-    LiveMetricOptions,
-    MetricHistoryOptions
-} from '../core/live-metric';
-export type {OperationalBindings} from '../core/operational-bindings';
 export {
     matchSearch,
     rankSearchMatches,
@@ -57,32 +18,8 @@ export {
     type SearchHit,
     type SearchRange
 } from '../core/search-match';
-export type {FleetSessionIdentity} from '../core/session';
-export type {
-    DeviceCapabilities,
-    DeviceControlCapabilities,
-    DeviceControlRequest,
-    DeviceLeakCapability,
-    DeviceSmokeCapability,
-    FleetCommandState,
-    FleetCommandStatus,
-    FleetFormat,
-    FleetFormatDateOptions,
-    FleetFormatNumberOptions,
-    FleetFreshness,
-    FleetHost,
-    FleetOrganizationProfile,
-    FleetPermissions,
-    FleetResourceState,
-    FleetSdk,
-    FleetUser,
-    HostDevice,
-    HostDeviceComponent,
-    TemplateCustomization,
-    TemplateRuntimeContext
-} from '../core/types';
 export {signOut} from '../currentUser';
-export type * from '../shared-contract-types';
+export * from '../shared-contract-types';
 export {
     FleetProvider,
     type FleetProviderProps,
@@ -186,3 +123,67 @@ export {
     useMetric,
     useMetricHistory
 } from './hooks/useMetric';
+
+export type {FleetAlertDomain} from '../core/domains/alerts';
+export type {FleetBluetoothDeviceDomain} from '../core/domains/bluetooth-devices';
+export type {HostBrandingRead} from '../core/domains/branding';
+export type {
+    FleetCarbonDomain,
+    HostCarbonBreakdownParams,
+    HostCarbonBreakdownResult
+} from '../core/domains/carbon';
+export type {FleetCredentialDomain} from '../core/domains/credentials';
+export type {FleetDeviceDomain} from '../core/domains/devices';
+export type {FleetFirmwareDomain} from '../core/domains/firmware';
+export type {
+    FleetFleetMapDomain,
+    HostFleetMapAlertSnapshot,
+    HostFleetMapEnergySnapshot,
+    HostFleetMapSignalSnapshot,
+    HostFleetMapSnapshotParams
+} from '../core/domains/fleetmap';
+export type {FleetGroupDomain} from '../core/domains/groups';
+export type {FleetLocationDomain} from '../core/domains/locations';
+export type {
+    FleetTariffDomain,
+    HostTariffBillingPeriodAt,
+    HostTariffBillingPeriodAtParams
+} from '../core/domains/tariffs';
+export type {
+    HostOrganizationUser,
+    HostOrganizationUserCreateInput,
+    HostOrganizationUserDirectory,
+    HostOrganizationUserStatus,
+    HostOrganizationUserUpdateInput
+} from '../core/domains/users';
+export type {FleetVirtualDeviceDomain} from '../core/domains/virtual-devices';
+export type {FleetWaitingRoomDomain} from '../core/domains/waiting-room';
+export type {
+    LiveMetricOptions,
+    MetricHistoryOptions
+} from '../core/live-metric';
+export type {OperationalBindings} from '../core/operational-bindings';
+export type {FleetSessionIdentity} from '../core/session';
+export type {
+    DeviceCapabilities,
+    DeviceControlCapabilities,
+    DeviceControlRequest,
+    DeviceLeakCapability,
+    DeviceSmokeCapability,
+    FleetCommandState,
+    FleetCommandStatus,
+    FleetFormat,
+    FleetFormatDateOptions,
+    FleetFormatNumberOptions,
+    FleetFreshness,
+    FleetHost,
+    FleetOrganizationProfile,
+    FleetPermissions,
+    FleetResourceState,
+    FleetSdk,
+    FleetUser,
+    HostDevice,
+    HostDeviceComponent,
+    TemplateCustomization,
+    TemplateRuntimeContext
+} from '../core/types';

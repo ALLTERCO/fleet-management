@@ -3,6 +3,103 @@
 
 Upgrade steps are in the release notes of each version.
 
+## [1.93.0] 2026-12-01
+
+### Added
+
+- Organizations: Add owner data export and automatic closure; closure needs
+  a separate deletion journal
+- Organizations: Save the country and review regional changes
+- Energy: Store hourly, daily and monthly energy and sensor totals
+- Billing: Take bill energy totals from the meter counter
+- Devices: Add a component profile editor and check native profile commands
+- Cameras: Add native settings, stream checks and play sound
+- Dashboards: Refuse a dashboard save made from an old copy
+- MCP: Need a person for critical writes, and add a routine mode
+- Monitoring: Show page load times, browser resources and memory per
+  WebSocket connection
+- Logs: Show server logs to the administrator of a self-hosted install
+- AI tools: Serve one public `llms.txt` on every server
+
+### Changed
+
+- Server: Reorganize the server code into 17 business areas on a shared
+  platform layer, each with one public entry point; behavior stays the same
+- Server: Start on the NestJS framework; the entry file is now `dist/main.js`
+  (was `dist/app.js`) **BREAKING CHANGE** for hand-made container setups
+- Access: Rights come only from Fleet assignments; Zitadel project roles no
+  longer give rights **BREAKING CHANGE**
+- API: Remove `permission.GetRoles`, `GrantRoles` and `RevokeRoles`
+  **BREAKING CHANGE**
+- API: `user.SimulateV2` no longer accepts `builtInRoles` **BREAKING CHANGE**
+- Devices: A new device on an organization-wide token waits for approval;
+  at most 1000 new devices per token per hour **BREAKING CHANGE**
+- Node-RED: Flows can no longer call `http.*` or `notification.*` methods
+  **BREAKING CHANGE**
+- Node-RED: Runs on its own Docker network; flows can no longer reach the
+  database, Redis or Zitadel by name **BREAKING CHANGE**
+- Sign-in: MFA is on by default (`ZITADEL_FORCE_MFA=true`)
+  **BREAKING CHANGE**
+- Installer: `upgrade` checks the image signature when `COSIGN_PUBLIC_KEY`
+  is set; without it, it warns and uses the version tag
+- Status: Status timeline and history no longer return sensor fields; use
+  `sensor.Query` **BREAKING CHANGE**
+- Sensors: The smallest sensor bucket is 15 minutes **BREAKING CHANGE**
+- Tariffs: New tariff windows start and end on 15-minute steps
+- Installer: Rollback restores the image with its own settings and the
+  matching database backup
+- Installer: Refuse rollback to v1.92.0
+- Database: Migrations wait less for locks and keep data and table changes
+  apart
+- Performance: Faster meter history sync, energy reports, cost reads and
+  first page load
+- Monitoring: `/metrics` accepts the server-health right; server health is
+  for operators only
+- Bundled versions: Zitadel v4.20.0, TimescaleDB 2.31.0, Traefik v3.7.17,
+  Redis 7.4.12, Node-RED 5.0.10, Dozzle v11.4.0, Node.js 24.22.2
+
+### Fixed
+
+- Devices: Reconnect devices added with a one-time link after a restart or
+  firmware update
+- Devices: Show Bluetooth TRV controls in its panel
+- Devices: Keep a sleeping device's last state when it reconnects
+- Maps: Load map tiles and keep the map tooltip and energy totals in step
+- Reports: Use the report day's time zone and count coverage from the first
+  whole 15-minute block
+- Dashboards: Give map dashboards their full height, keep data table groups
+  and sort, and keep reflowed layouts
+- Energy: Report open meter gaps in every energy read
+- Notifications: Create contact point delivery jobs and keep routing rules in
+  the caller's scope
+- Status: Keep saving device status while Redis is down
+- Firmware: Stop rewriting firmware settings at startup
+- Jobs: Save the real reason a firmware or backup job failed
+- Installer: Keep the saved sign-in address on upgrade
+
+### Removed
+
+- Settings: Remove `FM_UI_REPLAY_TRAIL_LENGTH_SEC`,
+  `FM_EMSYNC_PULL_PAGES_PER_CONNECTION` and `FM_BLU_TELEMETRY_FAILOVER_MS`;
+  they are ignored if set
+
+### Security
+
+- Access: Keep moves, lists, events, variables, server logs and backups inside
+  their organization
+- Access: A deny always wins, also over admin shortcuts
+- Sign-in: End old support and service sessions, and audit support access
+- Devices: Need TLS before older devices are admitted, and encrypt stored
+  device credential digests
+- Web: Send CSP and origin checks on every browser response
+- Notifications: Check every webhook address and drop secrets when a channel
+  changes
+- Backups: Need update rights to download or restore backups
+- Audit: Redact secrets and record firmware uploads
+- Installer: Keep secrets off the command line
+- Node-RED: Update the bundled image to 5.0.10 to fix a critical OpenSSH
+  flaw (CVE-2026-123158)
+
 ## [1.92.0] 2026-10-08
 
 ### Added
@@ -94,4 +191,5 @@ Upgrade steps are in the release notes of each version.
 - Dependencies: Update `proxy-addr`, `js-yaml`, `fast-uri`, `undici`, `jspdf`
   and `maplibre-gl`
 
+[1.93.0]: https://github.com/ALLTERCO/fleet-management/compare/v1.92.0...v1.93.0
 [1.92.0]: https://github.com/ALLTERCO/fleet-management/compare/v1.91.0...v1.92.0

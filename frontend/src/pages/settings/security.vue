@@ -8,6 +8,7 @@
 
 <script setup lang="ts">
 import {computed, provide} from 'vue';
+
 import type {RouteTab} from '@/types/page-template';
 
 // One security area: token bookkeeping, device credentials, PKI. The

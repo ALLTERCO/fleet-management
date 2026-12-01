@@ -50,6 +50,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {getBThomeBinaryStateWords} from '@/config/bthome-presentation';
 
 const props = defineProps<{

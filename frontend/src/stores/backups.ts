@@ -1,5 +1,6 @@
 import {defineStore} from 'pinia';
 import {computed, reactive, ref} from 'vue';
+
 import {useDeviceSelection} from '@/composables/useDeviceSelection';
 import apiClient from '@/helpers/axios';
 import {
@@ -8,10 +9,11 @@ import {
     summarizeBackupContents
 } from '@/helpers/backupContents';
 import {getDeviceName} from '@/helpers/device';
-import {toastRpcError} from '@/helpers/domainErrors';
+import {domainErrorReason, toastRpcError} from '@/helpers/domainErrors';
 import {triggerDownload} from '@/helpers/download';
 import {clearObject} from '@/helpers/objects';
 import {trackInteraction} from '@/tools/observability';
+
 import * as ws from '../tools/websocket';
 import {JOB_EVENT} from '../tools/wsEvents';
 import {useDevicesStore} from './devices';
@@ -78,8 +80,24 @@ function newBackupJobIdempotencyKey(): string {
 const IMPORT_REJECT_MESSAGES: Record<string, string> = {
     not_a_shelly_backup: 'This file is not a valid Shelly backup.',
     unknown_device_model: 'This backup is for an unrecognized device model.',
-    backup_too_large: 'This backup file is too large to import.'
+    backup_too_large: 'This backup file is too large to import.',
+    device_not_in_scope:
+        'This backup is for a device you are not allowed to manage.'
 };
+
+// Stable server values: metadata.link_state and the restore refusal reason.
+const LINK_STATE_NOT_LINKED_YET = 'not_linked_yet';
+const LINK_STATE_UNCONFIRMED = 'linked_unconfirmed';
+const REASON_LINK_UNCONFIRMED = 'backup_link_unconfirmed';
+
+export function isBackupNotLinkedYet(
+    backup: Pick<BackupMetadata, 'metadata'> | null | undefined
+): boolean {
+    return backup?.metadata?.link_state === LINK_STATE_NOT_LINKED_YET;
+}
+
+/** Asks the person; true only when they confirm restoring to this device. */
+export type LinkConfirmAsk = (targetShellyID: string) => Promise<boolean>;
 
 function importErrorMessage(error: unknown): string {
     const data = (error as {response?: {data?: unknown}})?.response?.data as
@@ -90,6 +108,24 @@ function importErrorMessage(error: unknown): string {
     }
     if (typeof data?.error === 'string' && data.error) return data.error;
     return 'Failed to import backup.';
+}
+
+// Keeps the wire reason on the error in the RPC error shape, so callers
+// match the code with domainErrorReason instead of the message.
+function importError(error: unknown): Error {
+    const res = (
+        error as {
+            response?: {
+                status?: number;
+                data?: {code?: number; reason?: string};
+            };
+        }
+    )?.response;
+    const reason = res?.data?.reason;
+    return Object.assign(new Error(importErrorMessage(error)), {
+        code: res?.data?.code ?? res?.status ?? 0,
+        data: reason ? {details: {reason}} : undefined
+    });
 }
 
 function normalizeBackupMetadata(backup: BackupMetadata): BackupMetadata {
@@ -428,7 +464,7 @@ export const useBackupsStore = defineStore('backups', () => {
             applyBackupMutation(imported as BackupMutationResult);
             return normalizeBackupMetadata(imported);
         } catch (error) {
-            throw new Error(importErrorMessage(error));
+            throw importError(error);
         }
     }
 
@@ -574,20 +610,48 @@ export const useBackupsStore = defineStore('backups', () => {
     async function restoreBackup(
         backupId: string,
         targetShellyID: string,
-        contentFilter?: Record<string, boolean>
-    ): Promise<BackupJobResponse> {
+        contentFilter?: Record<string, boolean>,
+        askLinkConfirm?: LinkConfirmAsk
+    ): Promise<BackupJobResponse | null> {
         trackInteraction('backups', 'restore', targetShellyID);
 
-        const response = await ws.sendRPC<BackupJobResponse>(
-            'FLEET_MANAGER',
-            'Backup.StartRestoreJob',
-            {
-                id: backupId,
-                shellyID: targetShellyID,
-                restore: filterEnabledBackupContents(contentFilter),
-                idempotencyKey: newBackupJobIdempotencyKey()
+        const sendRestore = (confirmLinkedDevice: boolean) =>
+            ws.sendRPC<BackupJobResponse>(
+                'FLEET_MANAGER',
+                'Backup.StartRestoreJob',
+                {
+                    id: backupId,
+                    shellyID: targetShellyID,
+                    restore: filterEnabledBackupContents(contentFilter),
+                    ...(confirmLinkedDevice ? {confirmLinkedDevice: true} : {}),
+                    idempotencyKey: newBackupJobIdempotencyKey()
+                }
+            );
+
+        // The job path refuses late, so a record the server marks unconfirmed
+        // is asked about before the first send.
+        let confirmed = false;
+        if (
+            askLinkConfirm &&
+            backups[backupId]?.metadata?.link_state === LINK_STATE_UNCONFIRMED
+        ) {
+            if (!(await askLinkConfirm(targetShellyID))) return null;
+            confirmed = true;
+        }
+        let response: BackupJobResponse;
+        try {
+            response = await sendRestore(confirmed);
+        } catch (error) {
+            if (
+                confirmed ||
+                !askLinkConfirm ||
+                domainErrorReason(error) !== REASON_LINK_UNCONFIRMED
+            ) {
+                throw error;
             }
-        );
+            if (!(await askLinkConfirm(targetShellyID))) return null;
+            response = await sendRestore(true);
+        }
         jobsStore.track({
             jobId: response.jobId,
             kind: 'backup',

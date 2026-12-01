@@ -45,6 +45,26 @@ cmd_install() {
     fi
 }
 
+# Docker's apt signing key (primary fingerprint). Source: the key published at
+# https://download.docker.com/linux/<distro>/gpg, listed in the install guide of
+# https://github.com/docker/docs (engine/install/debian.md). FM_DOCKER_APT_KEY_FPR
+# overrides it for a key rotation.
+DOCKER_APT_KEY_FPR_DEFAULT="9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+
+# docker_key_matches <key file> <fingerprint>: exactly one primary key whose
+# fingerprint matches. gpg runs in a throwaway home so no keyring is left behind.
+docker_key_matches() {
+    local file="$1" want="$2" home listing pubs got
+    home="$(mktemp -d)" || return 1
+    listing="$(GNUPGHOME="$home" gpg --batch --show-keys --with-colons "$file" 2>/dev/null)" || {
+        rm -rf "$home"; return 1; }
+    rm -rf "$home"
+    pubs="$(printf '%s\n' "$listing" | grep -c '^pub:')"
+    [ "$pubs" = "1" ] || return 1
+    got="$(printf '%s\n' "$listing" | awk -F: '$1=="pub"{p=1;next} p&&$1=="fpr"{print $10; exit}')"
+    [ -n "$got" ] && [ "$got" = "$(printf '%s' "$want" | tr -d ' ' | tr 'a-f' 'A-F')" ]
+}
+
 install_debian() {
     info "Installing for Debian/Ubuntu..."
     local os_id os_codename
@@ -62,8 +82,18 @@ install_debian() {
         info "Installing Docker and Docker Compose..."
         # Add Docker GPG key
         run_quiet "Preparing Docker apt keyring" run_privileged install -m 0755 -d /etc/apt/keyrings
-        curl -fsSL "https://download.docker.com/linux/${os_id}/gpg" \
-            | run_privileged gpg --dearmor -o /etc/apt/keyrings/docker.gpg 2>/dev/null
+        local key_tmp
+        key_tmp="$(mktemp)" || exit 1
+        curl -fsSL "https://download.docker.com/linux/${os_id}/gpg" -o "$key_tmp" \
+            || { rm -f "$key_tmp"; error "Could not download the Docker apt key"; exit 1; }
+        if ! docker_key_matches "$key_tmp" "${FM_DOCKER_APT_KEY_FPR:-$DOCKER_APT_KEY_FPR_DEFAULT}"; then
+            rm -f "$key_tmp"
+            error "The downloaded Docker apt key does not match the pinned fingerprint. Nothing was installed."
+            error "If Docker rotated its key, set FM_DOCKER_APT_KEY_FPR to the new fingerprint from Docker's install guide."
+            exit 1
+        fi
+        run_privileged gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg "$key_tmp" 2>/dev/null
+        rm -f "$key_tmp"
         run_privileged chmod a+r /etc/apt/keyrings/docker.gpg
 
         # Add Docker repo

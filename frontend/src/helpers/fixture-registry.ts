@@ -7,7 +7,6 @@
 
 import {
     BoxGeometry,
-    BufferGeometry,
     Color,
     CylinderGeometry,
     Group,
@@ -18,6 +17,7 @@ import {
     TorusGeometry
 } from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+
 import type {FixtureCategory, FixtureKind} from '@/types/floor-plan';
 
 export interface FixtureSpec {
@@ -1425,9 +1425,4 @@ function tagGlbIndicators(root: Object3D, color: number): void {
             emissiveIntensity: 0
         });
     });
-}
-
-// Geometry-only export for InstancedMesh integration (Phase E).
-export function buildFixtureGeometry(_kind: FixtureKind): BufferGeometry {
-    return new BufferGeometry();
 }

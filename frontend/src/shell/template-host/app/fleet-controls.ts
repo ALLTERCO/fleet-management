@@ -1,8 +1,9 @@
 // The only raw device-method table behind the semantic control surface.
 
+import {fleetRpcTransport} from './fleet-rpc';
+
 import type {DeviceControlSubmitter} from '../core/controls';
 import type {DeviceControlRequest} from '../core/types';
-import {fleetRpcTransport} from './fleet-rpc';
 
 function wireCommand(request: DeviceControlRequest): {
     method: string;

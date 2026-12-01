@@ -21,8 +21,10 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
-import type {FlowStatus} from '@/stores/monitoring';
+
 import HealthDot from './HealthDot.vue';
+
+import type {FlowStatus} from '@/stores/monitoring';
 
 const props = defineProps<{
     title: string;
@@ -37,8 +39,11 @@ const statusLabel = computed(() => {
             return 'Critical';
         case 'warning':
             return 'Warning';
-        default:
+        case 'healthy':
             return 'Healthy';
+        // 'unknown': missing data must never read as healthy.
+        default:
+            return 'Unknown';
     }
 });
 </script>

@@ -92,13 +92,14 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
-import type {HostResult} from '@/shell/template-host/generated/contract';
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
 import {useLocationsStore} from '@/stores/locations';
 import {sendRPC} from '@/tools/websocket';
+
 import TariffAssignmentEditor from './TariffAssignmentEditor.vue';
 import TariffAssignmentList from './TariffAssignmentList.vue';
 import TariffAssignmentRemoval from './TariffAssignmentRemoval.vue';
@@ -112,6 +113,8 @@ import {
     type Tariff,
     titleCase
 } from './tariffAssignmentView';
+
+import type {HostResult} from '@/shell/template-host/generated/contract';
 
 // biome-ignore lint/correctness/useHookAtTopLevel: Vue script setup is component setup.
 const auth = useAuthStore();

@@ -38,6 +38,7 @@
 
 <script setup lang="ts">
 import {computed, inject} from 'vue';
+
 import MissingCard from '@/components/dashboard/MissingCard.vue';
 import {
     ACTIONS_LIST_KEY,
@@ -48,6 +49,7 @@ import {UI_WIDGET_META} from '@/helpers/widgetSamples';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useGroupsStore} from '@/stores/groups';
+
 import type {
     DashboardEntry,
     UiWidgetId

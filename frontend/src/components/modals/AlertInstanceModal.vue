@@ -211,6 +211,7 @@
 
 <script setup lang="ts">
 import {toRef} from 'vue';
+
 import CardValue_Group from '@/components/cards/CardValue_Group.vue';
 import DeliveryJobCard from '@/components/cards/DeliveryJobCard.vue';
 import DeviceFleetCard from '@/components/cards/DeviceFleetCard.vue';
@@ -221,6 +222,7 @@ import EmptyBlock from '@/components/core/EmptyBlock.vue';
 import TransitionTimeline from '@/components/core/TransitionTimeline.vue';
 import {useAlertInstance} from '@/composables/useAlertInstance';
 import {labelForRuleKind} from '@/helpers/ruleKinds';
+
 import Modal from './Modal.vue';
 import SilenceModal from './SilenceModal.vue';
 

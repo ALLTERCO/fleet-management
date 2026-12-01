@@ -5,8 +5,16 @@
 // Honesty over fabrication: fields the live layer genuinely does not expose yet
 // (per-utility, tenant allocation, EN 50160, anomalies) are returned empty, which
 // the component renders as a real "nothing here" state — never a placeholder number.
-import type {TariffTaxSpec} from '@api/tariff';
+
 import {currencyFractionDigits} from '@api/_currency';
+
+import {
+    compareRecordedBill,
+    type RecordedBillLookup
+} from './billReconciliation';
+import {calculateTariffTaxes} from './tariffTaxes';
+
+import type {TariffTaxSpec} from '@api/tariff';
 import type {
     AlertRow,
     BreakdownRow,
@@ -17,11 +25,6 @@ import type {
     PhaseLine,
     UtilityRow
 } from './energyDashboard.types';
-import {
-    compareRecordedBill,
-    type RecordedBillLookup
-} from './billReconciliation';
-import {calculateTariffTaxes} from './tariffTaxes';
 
 /** A bucketed series point as produced by energy.query on the frontend. */
 interface TimePoint {
@@ -42,8 +45,9 @@ interface ScopedRow {
 /** Everything the mapper needs, grouped so the call site passes one idea. */
 export interface EnergyDashboardInputs {
     rangeLabel: string;
-    deviceCount: number;
-    onlineCount: number;
+    /** Null until the device list has loaded; the KPI then reads unknown. */
+    deviceCount: number | null;
+    onlineCount: number | null;
     currency: string;
     currencyCode: string | null;
     tariffConfigured: boolean;
@@ -343,6 +347,8 @@ function buildAnomalies(
 function buildRecommendations(input: EnergyDashboardInputs): AlertRow[] {
     const rows: AlertRow[] = [];
     const offlinePct =
+        input.deviceCount !== null &&
+        input.onlineCount !== null &&
         input.deviceCount > 0
             ? ((input.deviceCount - input.onlineCount) / input.deviceCount) *
               100
@@ -421,9 +427,11 @@ export function buildEnergyDashboardData(
     // Share of devices online right now. This is uptime, not data quality —
     // real bucket coverage is a report-side measure (report/dataQuality.ts).
     const devicesOnlinePct =
-        input.deviceCount > 0
-            ? r2((input.onlineCount / input.deviceCount) * 100)
-            : 0;
+        input.deviceCount === null || input.onlineCount === null
+            ? null
+            : input.deviceCount > 0
+              ? r2((input.onlineCount / input.deviceCount) * 100)
+              : 0;
     const base = alwaysOn(input.powerSeriesKw, input.rangeDays);
     const pq = reactiveApparent(
         input.totalConsumptionKwh,
@@ -591,8 +599,7 @@ export function buildEnergyDashboardData(
         },
         power: {
             liveKw: r2(input.livePowerKw),
-            liveNote:
-                input.onlineCount > 0 ? `${input.onlineCount} online` : '',
+            liveNote: input.onlineCount ? `${input.onlineCount} online` : '',
             peakKw: r2(input.peakKw),
             billedKw: r2(input.peakKw),
             loadFactor: r2(

@@ -2,12 +2,8 @@
 // (in-memory now) and energy.query (pre-aggregated history). The polling and
 // the query defaults live in core/live-metric; this file is only the Vue skin.
 
-import type {
-    EnergyCurrentResponse,
-    EnergyQueryResponse,
-    EnergyQueryRow
-} from '@api/energy';
 import {type ComputedRef, computed, onScopeDispose, type Ref, ref} from 'vue';
+
 import {hostRpcAccess} from './api';
 import {createEnergyDomain} from './core/domains/energy';
 import {
@@ -16,6 +12,12 @@ import {
     type LiveMetricOptions,
     type MetricHistoryOptions
 } from './core/live-metric';
+
+import type {
+    EnergyCurrentResponse,
+    EnergyQueryResponse,
+    EnergyQueryRow
+} from '@api/energy';
 import type {HostLoadState} from './types';
 
 export type {LiveMetricOptions, MetricHistoryOptions};

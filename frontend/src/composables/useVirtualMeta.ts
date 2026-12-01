@@ -1,4 +1,5 @@
 import {onMounted, ref, watch} from 'vue';
+
 import {uploadAsset} from '@/api/assetRpc';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useToastStore} from '@/stores/toast';

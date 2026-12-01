@@ -61,6 +61,12 @@
                     </div>
                 </template>
 
+                <template v-if="action.createdBy || action.changedBy">
+                    <h2 class="action-board__label"><i class="fas fa-user-pen action-board__label-icon" /> History</h2>
+                    <div v-if="action.createdBy" class="action-board__summary-text">Created by {{ actorLabel(action.createdBy) }}</div>
+                    <div v-if="action.changedBy" class="action-board__summary-text">Last changed by {{ actorLabel(action.changedBy) }}</div>
+                </template>
+
                 <div class="action-board__footer">
                     <Button type="blue" class="w-full" :loading="waitingForResponse" :disabled="waitingForResponse" @click="run">
                         <i class="fas fa-play mr-2"></i> Run Action
@@ -73,6 +79,7 @@
 
 <script setup lang="ts">
 import {computed, ref, toRef, watch} from 'vue';
+
 import BoardTabs from '@/components/boards/BoardTabs.vue';
 import Button from '@/components/core/Button.vue';
 import Collapse from '@/components/core/Collapse.vue';
@@ -83,7 +90,8 @@ import {toastRpcError} from '@/helpers/domainErrors';
 import {useRightSideMenuStore} from '@/stores/right-side';
 import {useToastStore} from '@/stores/toast';
 import * as ws from '@/tools/websocket';
-import type {action_t} from '@/types';
+
+import type {action_actor_t, action_t } from '@/types';
 
 const props = defineProps<{actionID: string}>();
 
@@ -103,6 +111,13 @@ const fulfilledPromises = computed(() =>
         0
     )
 );
+
+function actorLabel(actor: action_actor_t): string {
+    const when = new Date(actor.at).toLocaleString();
+    if (actor.kind === 'person') return `user ${actor.id} on ${when}`;
+    const flow = actor.flowName || actor.flowId;
+    return `Node-RED${flow ? ` flow ${flow} (as stated by the flow)` : ''} on ${when}`;
+}
 
 function stripDst(item: Record<string, any>): Record<string, unknown> {
     const {dst, ...rest} = item;

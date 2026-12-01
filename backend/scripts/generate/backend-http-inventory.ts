@@ -9,24 +9,44 @@
  * Mount prefixes are resolved by following `app.use('/prefix', subRouter)` calls
  * and matching them against the module that exports the sub-router.
  *
+ * A Nest `@Controller('prefix')` class adds one route per `@Get/@Post/...('path')`
+ * method; its middleware chain is what its module's `configure(consumer)` applies
+ * with `consumer.apply(...).forRoutes(ThisController)`.
+ *
  * Output: docs/generated/backend-http-inventory.{json,md}
  */
 
+import * as fs from 'node:fs';
 import * as path from 'node:path';
+
 import ts from 'typescript';
+
 import {
+    BACKEND_SRC,
+    commonFolder,
     getBackendProgram,
     getBackendSourceFiles,
     lineOf,
     mdEscape,
     nodeText,
     provenanceHeader,
+    REPO_ROOT,
     readStringArg,
     relPath,
     writeOutputs
 } from './_shared.js';
 
 const VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all', 'use']);
+const CONTROLLER_VERBS = new Set([
+    'Get',
+    'Post',
+    'Put',
+    'Patch',
+    'Delete',
+    'All',
+    'Options',
+    'Head'
+]);
 
 export interface HttpRoute {
     method: string;
@@ -39,6 +59,7 @@ export interface HttpRoute {
         | 'isLoggedIn'
         | 'requiresAdmin'
         | 'requiresPlatformAdmin'
+        | 'requiresServerHealth'
         | 'requiresPermission'
         | 'requiresAuditView'
         | 'requiresObservabilityAuth'
@@ -67,10 +88,23 @@ export interface HttpInventory {
     routes: HttpRoute[];
 }
 
-/** Read first argument expression (path string) */
-function routePath(args: readonly ts.Expression[]): string | undefined {
+/** Read first argument expression (path string, or a const holding one) */
+function routePath(
+    args: readonly ts.Expression[],
+    source: ts.SourceFile
+): string | undefined {
     if (args.length === 0) return undefined;
-    return readStringArg(args[0]);
+    const [first] = args;
+    if (!ts.isIdentifier(first)) return readStringArg(first);
+    for (const statement of source.statements) {
+        if (!ts.isVariableStatement(statement)) continue;
+        for (const decl of statement.declarationList.declarations) {
+            if (ts.isIdentifier(decl.name) && decl.name.text === first.text) {
+                return readStringArg(decl.initializer);
+            }
+        }
+    }
+    return undefined;
 }
 
 /** Render middleware chain between path and the final handler */
@@ -85,6 +119,168 @@ function middlewareOf(
     return between.map((a) =>
         nodeText(a, source).replace(/\s+/g, ' ').slice(0, 60)
     );
+}
+
+// The repo file and export a router (or router factory) named `name` is
+// imported from.
+function importedModuleOf(
+    source: ts.SourceFile,
+    name: string
+): {file: string; exported: string} | undefined {
+    for (const statement of source.statements) {
+        if (
+            !ts.isImportDeclaration(statement) ||
+            !ts.isStringLiteral(statement.moduleSpecifier)
+        ) {
+            continue;
+        }
+        const clause = statement.importClause;
+        const bindings = clause?.namedBindings;
+        const named =
+            bindings && ts.isNamedImports(bindings)
+                ? bindings.elements.find(
+                      (element) => element.name.text === name
+                  )
+                : undefined;
+        const isDefault = clause?.name?.text === name;
+        if (!isDefault && !named) continue;
+        const file = moduleFile(
+            source.fileName,
+            statement.moduleSpecifier.text
+        );
+        if (!file) return undefined;
+        const exported = isDefault
+            ? 'default'
+            : (named?.propertyName ?? named?.name)?.text;
+        return exported ? followReExport(file, exported) : undefined;
+    }
+    return undefined;
+}
+
+// The source file a relative import specifier points at.
+function moduleFile(fromFile: string, spec: string): string | undefined {
+    if (!spec.startsWith('.')) return undefined;
+    const base = path.resolve(path.dirname(fromFile), spec);
+    return [`${base}.ts`, path.join(base, 'index.ts')].find((f) =>
+        fs.existsSync(f)
+    );
+}
+
+// A name a module entry only re-exports (`export {x} from './y'`) lives in the file that defines it.
+function followReExport(
+    file: string,
+    exported: string
+): {file: string; exported: string} {
+    const source = getBackendProgram().getSourceFile(file);
+    for (const statement of source?.statements ?? []) {
+        if (
+            !ts.isExportDeclaration(statement) ||
+            !statement.moduleSpecifier ||
+            !ts.isStringLiteral(statement.moduleSpecifier) ||
+            !statement.exportClause ||
+            !ts.isNamedExports(statement.exportClause)
+        )
+            continue;
+        const element = statement.exportClause.elements.find(
+            (e) => e.name.text === exported
+        );
+        const next =
+            element && moduleFile(file, statement.moduleSpecifier.text);
+        if (next)
+            return followReExport(
+                next,
+                (element.propertyName ?? element.name).text
+            );
+    }
+    return {file: relPath(file), exported};
+}
+
+// The local variable a module exports under `exported`.
+function exportedLocalName(source: ts.SourceFile, exported: string): string {
+    if (exported !== 'default') return namedExportLocal(source, exported);
+    for (const statement of source.statements) {
+        if (
+            ts.isExportAssignment(statement) &&
+            ts.isIdentifier(statement.expression)
+        ) {
+            return statement.expression.text;
+        }
+    }
+    return exported;
+}
+
+// `export const <exported> = <local>` names the router variable its routes use.
+function namedExportLocal(source: ts.SourceFile, exported: string): string {
+    for (const statement of source.statements) {
+        if (!ts.isVariableStatement(statement)) continue;
+        for (const decl of statement.declarationList.declarations) {
+            if (
+                ts.isIdentifier(decl.name) &&
+                decl.name.text === exported &&
+                decl.initializer &&
+                ts.isIdentifier(decl.initializer)
+            )
+                return decl.initializer.text;
+        }
+    }
+    return exported;
+}
+
+// The router mounted by app.use(prefix, ...middleware, router | buildRouter()).
+function mountedRouterName(arg: ts.Expression): string | undefined {
+    if (ts.isIdentifier(arg)) return arg.text;
+    if (ts.isCallExpression(arg) && ts.isIdentifier(arg.expression)) {
+        return arg.expression.text;
+    }
+    return undefined;
+}
+
+// The route class mounted by app.use(prefix, ...middleware,
+// this.<field>.router | this.<field>.<method>()): the type of the enclosing
+// class's constructor parameter named <field>.
+function injectedRouteClassName(
+    arg: ts.Expression,
+    source: ts.SourceFile
+): string | undefined {
+    const access = ts.isCallExpression(arg) ? arg.expression : arg;
+    if (
+        !ts.isPropertyAccessExpression(access) ||
+        !ts.isPropertyAccessExpression(access.expression) ||
+        access.expression.expression.kind !== ts.SyntaxKind.ThisKeyword
+    ) {
+        return undefined;
+    }
+    if (!ts.isCallExpression(arg) && access.name.text !== 'router') {
+        return undefined;
+    }
+    const field = access.expression.name.text;
+    // By position: the program's files carry no parent links.
+    const owner = source.statements.find(
+        (s): s is ts.ClassDeclaration =>
+            ts.isClassDeclaration(s) && s.pos <= arg.pos && arg.end <= s.end
+    );
+    const ctor = owner?.members.find(ts.isConstructorDeclaration);
+    const parameter = ctor?.parameters.find(
+        (p) => ts.isIdentifier(p.name) && p.name.text === field
+    );
+    const type = parameter?.type;
+    return type &&
+        ts.isTypeReferenceNode(type) &&
+        ts.isIdentifier(type.typeName)
+        ? type.typeName.text
+        : undefined;
+}
+
+// A function that declares it returns a request handler is middleware, not a router factory.
+function returnsRequestHandler(file: string, exported: string): boolean {
+    const source = getBackendProgram().getSourceFile(
+        path.join(REPO_ROOT, file)
+    );
+    const declaration = source?.statements.find(
+        (s): s is ts.FunctionDeclaration =>
+            ts.isFunctionDeclaration(s) && s.name?.text === exported
+    );
+    return /RequestHandler$/.test(declaration?.type?.getText(source) ?? '');
 }
 
 function isAuthNeutralMiddleware(middleware: string): boolean {
@@ -110,6 +306,7 @@ function authModelFromMiddleware(chain: string[]): HttpRoute['authModel'] {
         joined.includes('requiresAnyPermission(')
     )
         return 'requiresPermission';
+    if (joined.includes('requiresServerHealth')) return 'requiresServerHealth';
     if (joined.includes('requiresAdmin')) return 'requiresAdmin';
     if (joined.includes('requiresAuditView')) return 'requiresAuditView';
     if (joined.includes('requireObsAuth')) return 'requiresObservabilityAuth';
@@ -125,23 +322,138 @@ function authModelFromMiddleware(chain: string[]): HttpRoute['authModel'] {
         return 'isLoggedIn';
     if (
         joined.includes('hasApiPermission') ||
+        joined.includes('requireDeletionReceiptIdentity') ||
         joined.includes('validateDeviceAccess')
     )
         return 'route-permission';
     return authChain.length === 0 ? 'public' : 'unknown';
 }
 
+// The middleware each controller class runs behind: every
+// `consumer.apply(a, b).forRoutes(Controller)` in the module files.
+function controllerMiddleware(program: ts.Program): Map<string, string[]> {
+    const byController = new Map<string, string[]>();
+    for (const sf of getBackendSourceFiles(program)) {
+        if (!sf.fileName.endsWith('.module.ts')) continue;
+        const visit = (node: ts.Node): void => {
+            if (
+                ts.isCallExpression(node) &&
+                ts.isPropertyAccessExpression(node.expression) &&
+                node.expression.name.text === 'forRoutes' &&
+                ts.isCallExpression(node.expression.expression) &&
+                ts.isPropertyAccessExpression(
+                    node.expression.expression.expression
+                ) &&
+                node.expression.expression.expression.name.text === 'apply'
+            ) {
+                const chain = node.expression.expression.arguments.map((a) =>
+                    nodeText(a, sf).replace(/\s+/g, ' ').slice(0, 60)
+                );
+                for (const target of node.arguments) {
+                    if (ts.isIdentifier(target))
+                        byController.set(target.text, chain);
+                }
+            }
+            ts.forEachChild(node, visit);
+        };
+        ts.forEachChild(sf, visit);
+    }
+    return byController;
+}
+
+// The first string argument of a decorator call, or '' for none.
+function decoratorPath(decorator: ts.Decorator): string | undefined {
+    const call = decorator.expression;
+    if (!ts.isCallExpression(call)) return undefined;
+    return call.arguments.length === 0 ? '' : readStringArg(call.arguments[0]);
+}
+
+function decoratorName(decorator: ts.Decorator): string | undefined {
+    const call = decorator.expression;
+    return ts.isCallExpression(call) && ts.isIdentifier(call.expression)
+        ? call.expression.text
+        : undefined;
+}
+
+// The routes of the Nest controller classes in one file.
+function controllerRoutesOf(
+    source: ts.SourceFile,
+    sourceFile: string,
+    middlewareOf: Map<string, string[]>
+): HttpRoute[] {
+    const routes: HttpRoute[] = [];
+    for (const statement of source.statements) {
+        if (!ts.isClassDeclaration(statement) || !statement.name) continue;
+        const prefix = ts
+            .getDecorators(statement)
+            ?.find((d) => decoratorName(d) === 'Controller');
+        if (!prefix) continue;
+        const base = decoratorPath(prefix) ?? '';
+        const chain = middlewareOf.get(statement.name.text) ?? [];
+        for (const member of statement.members) {
+            if (!ts.isMethodDeclaration(member)) continue;
+            for (const decorator of ts.getDecorators(member) ?? []) {
+                const name = decoratorName(decorator);
+                if (!name || !CONTROLLER_VERBS.has(name)) continue;
+                const sub = decoratorPath(decorator) ?? '';
+                routes.push({
+                    method: name.toUpperCase(),
+                    path: `/${[base, sub]
+                        .map((part) => part.replace(/^\/+|\/+$/g, ''))
+                        .filter(Boolean)
+                        .join('/')}`,
+                    middleware: chain,
+                    sourceFile,
+                    sourceLine: lineOf(decorator, source),
+                    authModel: authModelFromMiddleware(chain)
+                });
+            }
+        }
+    }
+    return routes;
+}
+
 export function generate(): HttpInventory {
     const program = getBackendProgram();
-    const sources = getBackendSourceFiles(program).filter((sf) =>
-        sf.fileName.includes(path.join('modules', 'web'))
-    );
+    // Any web folder under src/ (the platform server and module routes), module
+    // controllers, and the app's wiring files (its ordered web route list).
+    const sources = getBackendSourceFiles(program).filter((sf) => {
+        const segments = path
+            .relative(BACKEND_SRC, sf.fileName)
+            .split(path.sep);
+        const folders = segments.slice(0, -1);
+        return (
+            sf.fileName.endsWith('.controller.ts') ||
+            folders.includes('web') ||
+            (folders.join('/') === 'app/wiring' &&
+                sf.fileName.endsWith('.wiring.ts'))
+        );
+    });
 
     const routes: HttpRoute[] = [];
     const mounts: HttpInventory['mounts'] = [];
+    // Read from the app.use calls themselves, so a new router file cannot be
+    // missed the way a hand-kept list was.
+    const routerMounts = new Map<
+        string,
+        Array<{
+            prefix: string;
+            middleware: string[];
+            // The router variable, or undefined for a factory's whole file.
+            routerName: string | undefined;
+        }>
+    >();
+    const routerNames = new Map<HttpRoute, string>();
+    const sourceByFile = new Map(
+        sources.map((sf) => [relPath(sf.fileName), sf])
+    );
 
+    const moduleMiddleware = controllerMiddleware(program);
     for (const source of sources) {
         const sourceFile = relPath(source.fileName);
+        routes.push(
+            ...controllerRoutesOf(source, sourceFile, moduleMiddleware)
+        );
         const visit = (node: ts.Node): void => {
             if (
                 ts.isCallExpression(node) &&
@@ -169,7 +481,7 @@ export function generate(): HttpInventory {
                     return;
                 }
 
-                const pathArg = routePath(node.arguments);
+                const pathArg = routePath(node.arguments, source);
                 if (pathArg === undefined) {
                     // app.use without path, or non-string path — skip
                     ts.forEachChild(node, visit);
@@ -191,81 +503,75 @@ export function generate(): HttpInventory {
                             sourceFile,
                             sourceLine: lineOf(node, source)
                         });
+                        const last = node.arguments[node.arguments.length - 1];
+                        const name =
+                            injectedRouteClassName(last, source) ??
+                            mountedRouterName(last);
+                        const target = name && importedModuleOf(source, name);
+                        if (
+                            target &&
+                            !returnsRequestHandler(target.file, target.exported)
+                        ) {
+                            const routerSource = sourceByFile.get(target.file);
+                            routerMounts.set(target.file, [
+                                ...(routerMounts.get(target.file) ?? []),
+                                {
+                                    prefix: pathArg,
+                                    middleware: chain,
+                                    // Undefined (whole file) for a factory call or a route class.
+                                    routerName:
+                                        ts.isIdentifier(last) && routerSource
+                                            ? exportedLocalName(
+                                                  routerSource,
+                                                  target.exported
+                                              )
+                                            : undefined
+                                }
+                            ]);
+                        }
                     }
                     ts.forEachChild(node, visit);
                     return;
                 }
 
-                routes.push({
+                const route: HttpRoute = {
                     method: verb.toUpperCase(),
                     path: pathArg,
                     middleware: chain,
                     sourceFile,
                     sourceLine: lineOf(node, source),
                     authModel: authModelFromMiddleware(chain)
-                });
+                };
+                routes.push(route);
+                routerNames.set(route, targetText);
             }
             ts.forEachChild(node, visit);
         };
         ts.forEachChild(source, visit);
     }
 
-    // Attach mount prefixes to routes declared in sub-router files
-    // Hand-edit map: which files define which routers → which prefix they mount to
-    // (derived from app.use('/prefix', importedRouter) in web/index.ts)
-    const SUBROUTER_MOUNTS: Record<
-        string,
-        {prefix: string; middleware: string[]}
-    > = {
-        'backend/src/modules/web/routes/api.ts': {
-            prefix: '/api',
-            middleware: []
-        },
-        'backend/src/modules/web/routes/automationHooks.ts': {
-            prefix: '/automation-hooks',
-            middleware: []
-        },
-        'backend/src/modules/web/routes/auditDownload.ts': {
-            prefix: '/api',
-            middleware: []
-        },
-        'backend/src/modules/web/routes/device-proxy.ts': {
-            prefix: '/api/device-proxy',
-            middleware: []
-        },
-        'backend/src/modules/web/routes/emailAssets.ts': {
-            prefix: '/api/notifications',
-            middleware: ['isLoggedIn']
-        },
-        'backend/src/modules/web/routes/firmwareUpload.ts': {
-            prefix: '/media',
-            middleware: []
-        },
-        'backend/src/modules/web/routes/floorPlanUpload.ts': {
-            prefix: '/api/uploads',
-            middleware: ['isLoggedIn']
-        },
-        'backend/src/modules/web/routes/grafana.ts': {
-            prefix: '/grafana',
-            middleware: ['isLoggedIn', 'requireGrafanaPermission']
-        },
-        'backend/src/modules/web/routes/media.ts': {
-            prefix: '/media',
-            middleware: []
-        },
-        'backend/src/modules/web/routes/oauthEmail.ts': {
-            prefix: '/api/oauth',
-            middleware: []
-        }
-    };
-    for (const r of routes) {
-        const mount = SUBROUTER_MOUNTS[r.sourceFile];
-        if (mount) {
-            r.mount = mount.prefix;
-            r.middleware = [...mount.middleware, ...r.middleware];
-            r.authModel = authModelFromMiddleware(r.middleware);
-        }
-    }
+    // A router mounted twice serves its routes under both prefixes.
+    const mounted: HttpRoute[] = routes.flatMap((r) => {
+        const found = routerMounts
+            .get(r.sourceFile)
+            ?.filter(
+                (mount) =>
+                    mount.routerName === undefined ||
+                    mount.routerName === routerNames.get(r)
+            );
+        if (!found?.length) return [r];
+        return found.map((mount) => {
+            const middleware = [...mount.middleware, ...r.middleware];
+            return {
+                ...r,
+                mount: mount.prefix,
+                middleware,
+                authModel: authModelFromMiddleware(middleware)
+            };
+        });
+    });
+    routes.length = 0;
+    routes.push(...mounted);
 
     routes.sort((a, b) => {
         const ap = (a.mount ?? '') + a.path;
@@ -294,8 +600,9 @@ export function generate(): HttpInventory {
 }
 
 export function renderMarkdown(inv: HttpInventory): string {
+    const sourceFiles = [...inv.routes, ...inv.mounts].map((r) => r.sourceFile);
     const header = provenanceHeader('Backend HTTP Inventory', [
-        'backend/src/modules/web/**/*.ts'
+        `${commonFolder(sourceFiles)}/**/*.ts`
     ]);
     const totals = inv.totals;
     const summary = [

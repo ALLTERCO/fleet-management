@@ -1,13 +1,14 @@
 // Gas billing conversion configuration. No client-side conversion lives here:
 // the backend resolves effective profiles and calorific-value revisions.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type GasConversionMethod = Extract<HostMethod, `gasconversion.${string}`>;
 

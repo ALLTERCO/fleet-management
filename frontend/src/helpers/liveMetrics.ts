@@ -1,7 +1,7 @@
 import {
     AC_ACTIVE_POWER_COMPONENTS,
-    componentActivePower,
     CONSUMED_ENERGY_PATH,
+    componentActivePower,
     devicePhaseChannels,
     emPhaseChannels,
     RETURNED_ENERGY_PATH,
@@ -226,7 +226,7 @@ const ENERGY_SOURCES: readonly {
     }
 ];
 
-type EnvMetricKey = 'temperature' | 'humidity' | 'luminance';
+type EnvMetricKey = 'temperature' | 'humidity' | 'illuminance';
 
 const ENV_SOURCES: readonly {
     prefix: string;
@@ -235,7 +235,7 @@ const ENV_SOURCES: readonly {
 }[] = [
     {prefix: 'temperature:', metric: 'temperature', path: 'tC'},
     {prefix: 'humidity:', metric: 'humidity', path: 'rh'},
-    {prefix: 'illuminance:', metric: 'luminance', path: 'lux'}
+    {prefix: 'illuminance:', metric: 'illuminance', path: 'lux'}
 ];
 
 function readNumber(obj: any, path: string): number | null {
@@ -283,7 +283,7 @@ export function buildLiveMetricsFromDevices(deviceMap: Record<string, any>) {
     const returnedEnergyValues: {deviceId: number; value: number}[] = [];
     const temperatureValues: {deviceId: number; value: number}[] = [];
     const humidityValues: {deviceId: number; value: number}[] = [];
-    const luminanceValues: {deviceId: number; value: number}[] = [];
+    const illuminanceValues: {deviceId: number; value: number}[] = [];
 
     const envArrays: Record<
         EnvMetricKey,
@@ -291,7 +291,7 @@ export function buildLiveMetricsFromDevices(deviceMap: Record<string, any>) {
     > = {
         temperature: temperatureValues,
         humidity: humidityValues,
-        luminance: luminanceValues
+        illuminance: illuminanceValues
     };
 
     for (const dev of devices) {
@@ -433,7 +433,10 @@ export function buildLiveMetricsFromDevices(deviceMap: Record<string, any>) {
                 values: temperatureValues
             },
             humidity: {...calcStats(humidityValues), values: humidityValues},
-            luminance: {...calcStats(luminanceValues), values: luminanceValues}
+            illuminance: {
+                ...calcStats(illuminanceValues),
+                values: illuminanceValues
+            }
         }
     };
 }

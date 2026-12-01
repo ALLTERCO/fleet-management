@@ -474,6 +474,20 @@ export const DOMAIN_ERRORS = {
         message: 'A user with this email address already exists',
         httpStatus: 409,
         category: 'conflict'
+    },
+
+    // --- assignment.* (3700-3799) ----------------------------------------
+    AssignmentPersonaScopeNotAllowed: {
+        code: 3700,
+        message: 'This persona cannot be assigned on that scope type',
+        httpStatus: 400,
+        category: 'validation'
+    },
+    AssignmentLastTenantAdmin: {
+        code: 3701,
+        message: 'The organization must keep at least one administrator',
+        httpStatus: 409,
+        category: 'conflict'
     }
 
     // Report / dashboard / plugin / notification / audit / backup /
@@ -496,9 +510,6 @@ export interface FieldError {
 export const IDENTITY_FIELD_ERROR_CODES = {
     UsernameAlreadyExists: 'UsernameAlreadyExists'
 } as const;
-
-export type IdentityFieldErrorCode =
-    (typeof IDENTITY_FIELD_ERROR_CODES)[keyof typeof IDENTITY_FIELD_ERROR_CODES];
 
 /** Unified error payload — every RPC error response uses this shape. */
 export interface RpcErrorPayload {
@@ -637,23 +648,6 @@ export function isResourceNotFound(
     if (err?.code !== DOMAIN_ERRORS.ResourceNotFound.code) return false;
     if (resourceType === undefined) return true;
     return err.data?.details?.resourceType === resourceType;
-}
-
-/** True when `err` is an OperationFailed matching the given operation label. */
-export function isOperationFailed(
-    err: RpcCallError | null | undefined,
-    operation?: string
-): boolean {
-    if (err?.code !== DOMAIN_ERRORS.OperationFailed.code) return false;
-    if (operation === undefined) return true;
-    return err.data?.details?.operation === operation;
-}
-
-/** True when `err` is a DeviceOperationFailed. */
-export function isDeviceOperationFailed(
-    err: RpcCallError | null | undefined
-): boolean {
-    return err?.code === DOMAIN_ERRORS.DeviceOperationFailed.code;
 }
 
 /** True when `err` is a ServiceUnavailable for the given service name. */

@@ -1,4 +1,5 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const ORG_ID: JsonSchema = {type: 'string', minLength: 1, maxLength: 64};
@@ -52,7 +53,9 @@ export const LOGIN_TEXT_SET_SCHEMA: JsonSchema = {
     }
 };
 
-const PERM = {note: 'admin-only — proxies Zitadel /text/login/<lang>'};
+const PERM = {
+    note: 'SaaS: use Zitadel Console; OSS: organization settings permission'
+};
 const b = new DescribeBuilder('login_text', {
     kind: 'fleet-manager',
     description:

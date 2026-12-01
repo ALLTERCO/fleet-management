@@ -1,13 +1,16 @@
-import type {Tag as ApiTag, TagAssignmentRef, TagSubjectType} from '@api/tag';
 import {defineStore} from 'pinia';
 import {ref} from 'vue';
+
 import {toastRpcError} from '@/helpers/domainErrors';
 import {type PagedEnvelope, paginate} from '@/helpers/pagination';
 import {subjectRefKey} from '@/helpers/subjectRefs';
 import {runOptimisticMutation} from '@/stores/optimisticMutation';
 import {createStaleGuard} from '@/stores/staleGuard';
+
 import * as ws from '../tools/websocket';
 import {useToastStore} from './toast';
+
+import type {Tag as ApiTag, TagAssignmentRef, TagSubjectType} from '@api/tag';
 
 export type {ApiTag, TagAssignmentRef, TagSubjectType};
 

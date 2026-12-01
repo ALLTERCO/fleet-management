@@ -47,12 +47,15 @@
 
 <script setup lang="ts">
 import {computed, nextTick, onUnmounted, ref, watch} from 'vue';
+
 import Spinner from '@/components/core/Spinner.vue';
 import {useDashboardContext} from '@/composables/useDashboardContext';
-import type {TimelineRange} from '@/composables/useStatusTimeline';
 import {useStatusTimeline} from '@/composables/useStatusTimeline';
 import {chartColors} from '@/helpers/chartUtils';
+
 import CardShell from './CardShell.vue';
+
+import type {TimelineRange} from '@/composables/useStatusTimeline';
 
 export interface StateTimelineEntity {
     shellyId: string;

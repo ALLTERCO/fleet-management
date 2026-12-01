@@ -3,8 +3,9 @@ import {
     type FleetCommand,
     type FleetCommandOptions
 } from '../../core/command';
-import type {DeviceControlRequest} from '../../core/types';
 import {useFleet} from '../provider';
+
+import type {DeviceControlRequest} from '../../core/types';
 
 export type UseDeviceControlOptions<T> = Omit<
     FleetCommandOptions<T>,

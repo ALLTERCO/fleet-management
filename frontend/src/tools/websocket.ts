@@ -1,17 +1,11 @@
+import {readDevModeToken} from '@/helpers/devModeToken';
+import {
+    isOrganizationReceiptContext,
+    recoverOrganizationReceiptAfterTenantRefusal
+} from '@/helpers/organizationReceiptRecovery';
 import {getZitadelAuth} from '@/helpers/zitadelAuth';
-import type {AlertInstanceEvent} from '@/stores/alerts';
-import type {useLogStore} from '@/stores/console';
-// Lazy-imported inside connect()/onConnect() to break circular dependency:
-// websocket → stores/devices → stores/entities → websocket
-import type {useDevicesStore} from '@/stores/devices';
-import type {useEntityStore} from '@/stores/entities';
 import {applyPatch} from '@/tools/patch';
-import type {
-    entity_t,
-    json_rpc_event,
-    ShellyDeviceExternal,
-    ShellyEvent
-} from '@/types';
+
 import {WS_URL} from '../constants';
 import {createBatchCoalescer, createTrailingCoalescer} from './coalesce';
 import {debug} from './debug';
@@ -59,6 +53,20 @@ import {
     WS_SUBSCRIBED_EVENTS
 } from './wsEvents';
 import {isRecoverableReconnectError} from './wsReconnectErrors';
+
+import type {
+    entity_t,
+    json_rpc_event,
+    ShellyDeviceExternal,
+    ShellyEvent
+} from '@/types';
+import type {
+    AlertInstanceEvent,
+    DevicesPort,
+    EntitiesPort,
+    LogPort,
+    WebsocketStores
+} from './websocketStorePort';
 
 let connected = false;
 let connecting = false;
@@ -166,7 +174,7 @@ const componentEventListeners = new Map<string, Set<() => void>>();
 // `Device.Event.`). One listener bucket per `<component>:<event>` pair.
 // Frontend code that wants to react to firmware-emitted events without a
 // dedicated handler registers here.
-// Mirrors backend src/model/deviceEventCatalog.ts EventAttribute. Keep the
+// Mirrors backend src/modules/devices/utils/deviceEventCatalog.ts EventAttribute. Keep the
 // type union in sync if the catalog adds new attribute kinds.
 export type DeviceEventAttrType = 'boolean' | 'number' | 'string';
 export interface DeviceEventAttribute {
@@ -914,7 +922,7 @@ function scheduleAnimationFrame(callback: () => void): void {
     pendingAnimationFrames.add(frame);
 }
 
-function schedulePatchFlush(devicesStore: ReturnType<typeof useDevicesStore>) {
+function schedulePatchFlush(devicesStore: DevicesPort) {
     if (rafScheduled) return;
     rafScheduled = true;
 
@@ -973,7 +981,7 @@ function schedulePatchFlush(devicesStore: ReturnType<typeof useDevicesStore>) {
 /** B3: wraps applyPatchBatch with performance.now() timing when ws telemetry is on */
 function timedApplyPatchBatch(
     entries: PatchEntry[],
-    devicesStore: ReturnType<typeof useDevicesStore>
+    devicesStore: DevicesPort
 ) {
     if (isWsTelemetryEnabled()) {
         const t0 = performance.now();
@@ -984,10 +992,7 @@ function timedApplyPatchBatch(
     }
 }
 
-function applyPatchBatch(
-    entries: PatchEntry[],
-    devicesStore: ReturnType<typeof useDevicesStore>
-) {
+function applyPatchBatch(entries: PatchEntry[], devicesStore: DevicesPort) {
     devicesStore.beginBatch();
     try {
         for (const entry of entries) {
@@ -1031,10 +1036,7 @@ function applyPatchBatch(
     }
 }
 
-function handleShellyEvents(
-    event: json_rpc_event,
-    devicesStore: ReturnType<typeof useDevicesStore>
-) {
+function handleShellyEvents(event: json_rpc_event, devicesStore: DevicesPort) {
     const shellyID = event.params.shellyID;
     const method = event.method;
     if (typeof shellyID !== 'string') {
@@ -1164,10 +1166,7 @@ function handleShellyEvents(
     }
 }
 
-function handleConsoleEvents(
-    event: json_rpc_event,
-    logStore: ReturnType<typeof useLogStore>
-) {
+function handleConsoleEvents(event: json_rpc_event, logStore: LogPort) {
     const method = event.method;
 
     switch (method) {
@@ -1200,7 +1199,7 @@ function handleConsoleEvents(
 
 function handleEntityEvents(
     event: json_rpc_event,
-    entitiesStore: ReturnType<typeof useEntityStore>
+    entitiesStore: EntitiesPort
 ) {
     const method = event.method;
     const entityId = event.params.entityId;
@@ -1253,17 +1252,18 @@ function handleEntityEvents(
     }
 }
 
-// Single-flight loader — concurrent events must share one module load.
-let websocketStoresLoad:
-    | Promise<typeof import('./websocketStores')>
-    | undefined;
-function loadWebsocketStores(): Promise<typeof import('./websocketStores')> {
-    // A failed chunk load must not stay cached: the next call retries.
-    websocketStoresLoad ??= import('./websocketStores').catch((error) => {
-        websocketStoresLoad = undefined;
-        throw error;
-    });
-    return websocketStoresLoad;
+// main.ts plugs the stores in at boot, so the socket never imports the stores
+// that import it.
+let websocketStores: WebsocketStores | undefined;
+
+export function connectWebsocketStores(stores: WebsocketStores): void {
+    websocketStores = stores;
+}
+
+function loadWebsocketStores(): Promise<WebsocketStores> {
+    return websocketStores
+        ? Promise.resolve(websocketStores)
+        : Promise.reject(new Error('Websocket stores are not connected'));
 }
 
 // Burst-prone events (per-mutation emission under bulk ops / alert sweeps)
@@ -1844,26 +1844,21 @@ function recordEventStreamOffset(event: json_rpc_event): void {
     persistLastSeenStreamId(streamId);
 }
 
-// Dev mode token storage key (same as in auth store)
-const DEV_MODE_TOKEN_KEY = 'dev_mode_token';
-
 // Cheap synchronous check used by the WS sendRPC fallback to avoid making
 // anonymous HTTP RPCs that will just 401. Reads storage only — does not
 // fall through to mgr.getUser() because that would force an async boundary
 // in the hot path.
 function hasAnyToken(): boolean {
-    return (
-        !!localStorage.getItem(DEV_MODE_TOKEN_KEY) ||
-        !!sessionStorage.getItem('access_token')
-    );
+    return !!readDevModeToken() || !!sessionStorage.getItem('access_token');
 }
 
 export async function connect(): Promise<void> {
+    if (isOrganizationReceiptContext()) return;
     if (connected || connecting) return;
     setConnecting(true);
 
     // Check for dev mode token first
-    let token = localStorage.getItem(DEV_MODE_TOKEN_KEY);
+    let token = readDevModeToken();
 
     // If no dev mode token, try Zitadel
     if (!token) {
@@ -1894,10 +1889,10 @@ export async function connect(): Promise<void> {
         return;
     }
 
-    // A failed dynamic import (e.g. a stale chunk 404 after a deploy) must also
-    // reset `connecting`; otherwise reconnection wedges until a page reload.
+    // Missing store wiring must also reset `connecting`; otherwise
+    // reconnection wedges until a page reload.
     const stores = await loadWebsocketStores().catch((err) => {
-        console.error('[WS] websocketStores import failed:', err);
+        console.error('[WS] websocket stores unavailable:', err);
         return null;
     });
     if (!stores) {
@@ -1950,6 +1945,13 @@ export async function connect(): Promise<void> {
                 console.warn(
                     'WebSocket auth rejected (4401) — attempting silent renew'
                 );
+                handleAuthRejection();
+                return;
+            }
+            if (ev.code === 4402) {
+                // Server ended the session (token expired or re-check failed):
+                // renew once, then reconnect with the fresh token.
+                console.warn('WebSocket session ended (4402), renewing');
                 handleAuthRejection();
                 return;
             }
@@ -2290,18 +2292,32 @@ export function getRegistry(name: string) {
                 key
             });
         },
-        setItem: async (key: string, value: any) => {
+        setItem: async (
+            key: string,
+            value: unknown,
+            options: {expectedValue?: unknown} = {}
+        ) => {
             return sendRPC('FLEET_MANAGER', 'Storage.SetItem', {
                 registry: name,
                 key,
-                value
+                value,
+                ...(Object.hasOwn(options, 'expectedValue')
+                    ? {expectedValue: options.expectedValue}
+                    : {})
             });
         },
-        removeItem: async (key: string, value?: any) => {
+        removeItem: async (
+            key: string,
+            value?: unknown,
+            options: {expectedValue?: unknown} = {}
+        ) => {
             return sendRPC('FLEET_MANAGER', 'Storage.RemoveItem', {
                 registry: name,
                 key,
-                value
+                value,
+                ...(Object.hasOwn(options, 'expectedValue')
+                    ? {expectedValue: options.expectedValue}
+                    : {})
             });
         },
         keys: async () => {
@@ -2764,6 +2780,11 @@ async function handleAuthRejection() {
         for (const [, entry] of stale) {
             entry.reject(new Error('WebSocket auth rejected'));
         }
+    }
+
+    if (recoverOrganizationReceiptAfterTenantRefusal()) {
+        close();
+        return;
     }
 
     if (authRetryCount < MAX_AUTH_RETRIES) {

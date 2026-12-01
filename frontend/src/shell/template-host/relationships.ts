@@ -4,6 +4,7 @@
 
 import {hostRpcAccess} from './api';
 import {createDeviceDomain} from './core/domains/devices';
+
 import type {HostParams, HostResult} from './generated/contract';
 
 export type DeviceRelationshipsGetParams =

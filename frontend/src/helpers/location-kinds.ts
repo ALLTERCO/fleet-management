@@ -1,5 +1,6 @@
-import type {LocationKind} from '@api/location';
 import {type DetailTabKey, isDetailTabKey} from './locationsUrlState';
+
+import type {LocationKind} from '@api/location';
 
 /* ──────────────────────────── Plan-friendly ──────────────────────────── */
 

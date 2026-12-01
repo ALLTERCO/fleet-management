@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import BasicBlock from '../core/BasicBlock.vue';
 import Button from '../core/Button.vue';
 import Input from '../core/Input.vue';
+import ModalFooter from '../core/ModalFooter.vue';
 import Modal from './Modal.vue';
 
 export interface ConfirmOptions {
     title?: string;
     message?: string;
+    details?: Array<{label: string; value: string}>;
     confirmLabel?: string;
     cancelLabel?: string;
     secured?: boolean;
+    intent?: 'danger' | 'confirm' | 'primary' | 'warning';
 }
 
 const {secured: defaultSecured, footer: _footer} = defineProps<{
@@ -24,6 +28,8 @@ const pendingAction = ref<(() => void | Promise<void>) | null>(null);
 const callOpts = ref<ConfirmOptions | null>(null);
 const deletionInput = ref('');
 const executing = ref(false);
+
+const actionType = computed(() => ({danger: 'red', confirm: 'green', primary: 'blue', warning: 'orange'} as const)[callOpts.value?.intent ?? 'danger']);
 
 const effectiveSecured = computed(
     () => callOpts.value?.secured ?? defaultSecured ?? false
@@ -80,19 +86,18 @@ defineExpose({storeAction});
 </script>
 
 <template>
-    <Modal :visible="visible" @close="handleClose">
+    <Modal :visible="visible" :persistent="executing" :compact="!!callOpts?.details" @close="handleClose">
         <template #title>
-            {{ callOpts?.title ?? 'Confirmation' }}
+            <slot name="title">{{ callOpts?.title ?? 'Are you sure?' }}</slot>
         </template>
 
-        <div class="cm">
-            <slot name="title">
-                <h3 v-if="callOpts?.title || callOpts?.message">
-                    {{ callOpts?.title ?? 'Are you sure?' }}
-                </h3>
-                <h3 v-else>Are you sure?</h3>
-            </slot>
-
+        <div v-if="callOpts?.message || callOpts?.details || effectiveSecured || $slots.subText" class="cm">
+            <dl v-if="callOpts?.details" class="cm__details grid">
+                <div v-for="detail in callOpts.details" :key="detail.label" class="cm__detail grid">
+                    <dt>{{ detail.label }}</dt>
+                    <dd>{{ detail.value }}</dd>
+                </div>
+            </dl>
             <p v-if="callOpts?.message" class="cm__message">
                 {{ callOpts.message }}
             </p>
@@ -118,7 +123,8 @@ defineExpose({storeAction});
         </div>
 
         <template #footer>
-            <div class="cm__footer">
+            <ModalFooter>
+                <template #secondary>
                 <Button
                     type="blue-hollow"
                     :disabled="executing"
@@ -126,8 +132,11 @@ defineExpose({storeAction});
                 >
                     {{ callOpts?.cancelLabel ?? 'Cancel' }}
                 </Button>
+                </template>
+                <template #primary>
                 <Button
-                    type="red"
+                    :type="actionType"
+                    :aria-label="callOpts?.confirmLabel ?? 'Confirm'"
                     :disabled="!isDeletionConfirmed || executing"
                     :loading="executing"
                     @click="handleConfirm"
@@ -138,7 +147,8 @@ defineExpose({storeAction});
                             : (callOpts?.confirmLabel ?? 'Confirm')
                     }}
                 </Button>
-            </div>
+                </template>
+            </ModalFooter>
         </template>
     </Modal>
 </template>
@@ -157,6 +167,16 @@ defineExpose({storeAction});
     color: var(--color-text-secondary);
     text-align: center;
 }
+.cm__details {
+    width: 100%;
+    gap: var(--space-3);
+}
+.cm__detail {
+    grid-template-columns: 1fr auto;
+    gap: var(--space-4);
+}
+.cm__detail dt { color: var(--color-text-secondary); }
+.cm__detail dd { color: var(--color-text-primary); margin: 0; }
 .cm__secured {
     width: 100%;
 }
@@ -175,11 +195,5 @@ defineExpose({storeAction});
 .cm__secured-keyword {
     font-weight: var(--font-bold);
     color: var(--color-danger-text);
-}
-.cm__footer {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
 }
 </style>

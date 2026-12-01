@@ -9,13 +9,14 @@
 // fixed, and offering to create on one that is not installed fails after the
 // user has filled in the form.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type AutomationMethod = Extract<HostMethod, `automation.${string}`>;
 

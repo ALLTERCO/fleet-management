@@ -40,12 +40,14 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertRuleKind} from '@api/alert';
 import {computed} from 'vue';
+
 import {
     groupRuleKindsByCategory,
     type RuleKindMeta
 } from '@/helpers/ruleKinds';
+
+import type {AlertRuleKind} from '@api/alert';
 
 // Search text is owned by the parent so one bar drives both pickers.
 const props = withDefaults(defineProps<{query?: string}>(), {query: ''});

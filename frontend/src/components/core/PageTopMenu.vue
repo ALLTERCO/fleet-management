@@ -63,6 +63,7 @@
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue';
 import {useRouter} from 'vue-router';
+
 import MenuPopover from '@/components/core/MenuPopover.vue';
 import {PROFILE_PATH, SETTINGS_PATH} from '@/constants';
 import {getProfilePictureUrl} from '@/helpers/profilePicture';

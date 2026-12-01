@@ -51,6 +51,7 @@
 // more: no global results, no navigation. (The app-wide search was removed
 // on purpose; see git history of UniversalSearch.vue to bring it back.)
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+
 import {registerShortcut} from '@/config/shortcuts';
 
 withDefaults(

@@ -1,5 +1,6 @@
 // Zitadel domain policy: userLoginMustBeDomain, validateOrgDomains, smtpSenderAddressMatchesInstanceDomain.
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const ORG_ID: JsonSchema = {type: 'string', minLength: 1, maxLength: 64};
@@ -64,6 +65,9 @@ const PERM_ORG = {
     note: 'admin-only; tenant-scoped via requireOrganizationId'
 };
 const PERM_INSTANCE = {note: 'provider-support-only — instance-wide'};
+const PERM_WRITE = {
+    note: 'SaaS: use Zitadel Console; OSS: organization settings permission'
+};
 const b = new DescribeBuilder('domain_policy', {
     kind: 'fleet-manager',
     description:
@@ -81,7 +85,7 @@ b.registerMethod('SetPolicy', {
     safety: {operation: 'update'},
     params: DOMAIN_POLICY_SET_SCHEMA,
     response: RESP_OK,
-    permission: PERM_ORG,
+    permission: PERM_WRITE,
     description:
         'domain_policy.SetPolicy — write per-org domain policy override.'
 });
@@ -89,7 +93,7 @@ b.registerMethod('Reset', {
     safety: {operation: 'update'},
     params: DOMAIN_POLICY_SCOPE_SCHEMA,
     response: RESP_OK,
-    permission: PERM_ORG,
+    permission: PERM_WRITE,
     description:
         'domain_policy.Reset — drop org override; instance default applies.'
 });

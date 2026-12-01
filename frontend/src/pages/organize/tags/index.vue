@@ -113,9 +113,9 @@
 </template>
 
 <script setup lang="ts">
-import type {Tag as ApiTag} from '@api/tag';
 import {type ComputedRef, computed, inject, onMounted, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import CardValue_Tag from '@/components/cards/CardValue_Tag.vue';
 import Button from '@/components/core/Button.vue';
 import FilterChips, {type FilterChip} from '@/components/core/FilterChips.vue';
@@ -132,7 +132,6 @@ import {
     deviceTypeOf,
     holdsSelectedClass
 } from '@/helpers/deviceTypeFilter';
-import type {FilterSection} from '@/helpers/filter-modal-types';
 import {
     booleanSection,
     deviceClassSection,
@@ -141,6 +140,9 @@ import {
 import {useDevicesStore} from '@/stores/devices';
 import {useTagsStore} from '@/stores/tags';
 import {useToastStore} from '@/stores/toast';
+
+import type {Tag as ApiTag} from '@api/tag';
+import type {FilterSection} from '@/helpers/filter-modal-types';
 import type {RouteTab, StatItem} from '@/types/page-template';
 
 const store = useTagsStore();

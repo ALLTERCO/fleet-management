@@ -4,8 +4,8 @@
   "summary": {
     "entrypoint": "frontend/src/shell/template-host/index.ts",
     "rule": "Templates and alternate UIs use @host domains before raw RPC.",
-    "moduleCount": 141,
-    "contractMethodCount": 1380
+    "moduleCount": 143,
+    "contractMethodCount": 1395
   },
   "modules": [
     {
@@ -157,7 +157,6 @@
       "usesRawRpc": true,
       "namespaces": [
         "assignment",
-        "permission",
         "persona"
       ],
       "namespaceKinds": [
@@ -342,7 +341,6 @@
         "FLEET_CONTROL_INVALID_REQUEST",
         "FLEET_CONTROL_NOT_PERMITTED",
         "FLEET_CONTROL_NOT_SUPPORTED",
-        "FleetControls",
         "createControlDomain"
       ],
       "usesGeneratedContract": false,
@@ -491,6 +489,32 @@
       "namespaceKinds": []
     },
     {
+      "name": "device-types",
+      "path": "frontend/src/shell/template-host/core/device-types.ts",
+      "exports": [
+        "DeviceCapabilities",
+        "DeviceControlCapabilities",
+        "DeviceDoorCapability",
+        "DeviceEnergyCapability",
+        "DeviceLeakCapability",
+        "DeviceMotionCapability",
+        "DeviceOccupancyCapability",
+        "DeviceRelayCapability",
+        "DeviceSmokeCapability",
+        "DeviceTemperatureCapability",
+        "HostDevice",
+        "HostDeviceBattery",
+        "HostDeviceComponent",
+        "HostDeviceFirmwareUpdate",
+        "HostDeviceLogo",
+        "HostDeviceSignal"
+      ],
+      "usesGeneratedContract": false,
+      "usesRawRpc": false,
+      "namespaces": [],
+      "namespaceKinds": []
+    },
+    {
       "name": "alerts",
       "path": "frontend/src/shell/template-host/core/domains/alerts.ts",
       "exports": [
@@ -552,7 +576,6 @@
       "usesRawRpc": false,
       "namespaces": [
         "assignment",
-        "permission",
         "persona"
       ],
       "namespaceKinds": [
@@ -1505,6 +1528,7 @@
         "CursorPage",
         "CursorPass",
         "DEFAULT_PAGE_SIZE",
+        "HostPagedEnvelope",
         "ListAll",
         "MAX_PAGES",
         "createListAll",
@@ -1538,6 +1562,22 @@
       "usesRawRpc": false,
       "namespaces": [],
       "namespaceKinds": []
+    },
+    {
+      "name": "rpc-access",
+      "path": "frontend/src/shell/template-host/core/rpc-access.ts",
+      "exports": [
+        "FleetRpcAccess"
+      ],
+      "usesGeneratedContract": false,
+      "usesRawRpc": false,
+      "namespaces": [
+        "alert",
+        "device"
+      ],
+      "namespaceKinds": [
+        "fleet-manager"
+      ]
     },
     {
       "name": "rpc-client",
@@ -1607,17 +1647,7 @@
       "name": "types",
       "path": "frontend/src/shell/template-host/core/types.ts",
       "exports": [
-        "DeviceCapabilities",
-        "DeviceControlCapabilities",
         "DeviceControlRequest",
-        "DeviceDoorCapability",
-        "DeviceEnergyCapability",
-        "DeviceLeakCapability",
-        "DeviceMotionCapability",
-        "DeviceOccupancyCapability",
-        "DeviceRelayCapability",
-        "DeviceSmokeCapability",
-        "DeviceTemperatureCapability",
         "FleetAlerts",
         "FleetAudit",
         "FleetCommandState",
@@ -1648,22 +1678,14 @@
         "FleetResourceState",
         "FleetRouteLocation",
         "FleetRpc",
-        "FleetRpcAccess",
         "FleetSdk",
         "FleetSensors",
         "FleetUser",
         "FleetUsers",
         "FleetVirtualDevices",
-        "HostDevice",
-        "HostDeviceBattery",
-        "HostDeviceComponent",
-        "HostDeviceFirmwareUpdate",
-        "HostDeviceLogo",
-        "HostDeviceSignal",
         "HostError",
         "HostLifecycle",
         "HostLoadState",
-        "HostPagedEnvelope",
         "MountTemplate",
         "MountedTemplate",
         "TemplateCustomization",
@@ -1671,13 +1693,8 @@
       ],
       "usesGeneratedContract": false,
       "usesRawRpc": false,
-      "namespaces": [
-        "alert",
-        "device"
-      ],
-      "namespaceKinds": [
-        "fleet-manager"
-      ]
+      "namespaces": [],
+      "namespaceKinds": []
     },
     {
       "name": "visual",
@@ -2480,13 +2497,8 @@
       ],
       "usesGeneratedContract": false,
       "usesRawRpc": false,
-      "namespaces": [
-        "alert",
-        "device"
-      ],
-      "namespaceKinds": [
-        "fleet-manager"
-      ]
+      "namespaces": [],
+      "namespaceKinds": []
     },
     {
       "name": "users",

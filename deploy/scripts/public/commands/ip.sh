@@ -49,7 +49,7 @@ cmd_ip() {
         local hostname="${SSL_DOMAIN:-${DEPLOY_HOSTNAME:-$ip}}"
         echo "  Fleet Manager:   ${CYAN}https://${hostname}${RESET}"
         [ "$FM_DEV_MODE" != "true" ] && \
-            echo "  Zitadel Console: ${CYAN}https://${hostname}/ui/console${RESET}"
+            echo "  Zitadel Console: private administrative access only"
         echo ""
         echo "${BOLD}Device WebSocket:${RESET}"
         echo "  wss://${hostname}/shelly"
@@ -76,7 +76,7 @@ print_summary() {
         scheme="https"
         ws_scheme="wss"
         fm_url="${scheme}://${hostname}"
-        zitadel_url="${scheme}://${hostname}/ui/console"
+        zitadel_url="private administrative access only"
         ws_url="${ws_scheme}://${hostname}/shelly"
     else
         fm_url="${scheme}://${hostname}:${FLEET_MANAGER_PORT}"

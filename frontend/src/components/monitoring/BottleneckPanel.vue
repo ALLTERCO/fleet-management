@@ -72,12 +72,14 @@
 
 <script setup lang="ts">
 import {computed, reactive} from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import MonitoringSectionHeader from '@/components/monitoring/MonitoringSectionHeader.vue';
 import {
     type BottleneckSeverity,
     useBottleneckAnalysis
 } from '@/composables/useBottleneckAnalysis';
+
 import type {FlowStatus} from '@/stores/monitoring';
 
 const {bottlenecks, worstSeverity} = useBottleneckAnalysis();

@@ -5,8 +5,8 @@
 // condition. The decisions below are pure so they can be trusted without a
 // component; the composable at the bottom is only the wiring around them.
 
-import type {AlertComponentPath, AlertRuleKind} from '@api/alert';
 import {computed, type MaybeRefOrGetter, type Ref, ref, toValue, watch} from 'vue';
+
 import {
     describeSignalSource,
     explainNoSignals,
@@ -19,6 +19,8 @@ import {
 import {getDeviceName} from '@/helpers/device';
 import {useAlertsStore} from '@/stores/alerts';
 import {useDevicesStore} from '@/stores/devices';
+
+import type {AlertComponentPath, AlertRuleKind} from '@api/alert';
 
 /** Signal shape a rule kind watches. */
 export type SignalKind = 'metric' | 'state';

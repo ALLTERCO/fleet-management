@@ -742,9 +742,9 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
     },
     'backup.getfile': {
         namespaceKind: 'fleet-manager',
-        readOnly: true,
-        destructive: false,
-        consequential: false,
+        readOnly: false,
+        destructive: true,
+        consequential: true,
         requiresOnlineDevice: false
     },
     'backup.list': {
@@ -1483,6 +1483,20 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         consequential: false,
         requiresOnlineDevice: true
     },
+    'camera.playsound': {
+        namespaceKind: 'device',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
+        requiresOnlineDevice: true
+    },
+    'camera.set': {
+        namespaceKind: 'device',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
+        requiresOnlineDevice: true
+    },
     'camera.setconfig': {
         namespaceKind: 'device',
         readOnly: false,
@@ -1554,6 +1568,13 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         requiresOnlineDevice: true
     },
     'camera.streamer.answer': {
+        namespaceKind: 'device',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
+        requiresOnlineDevice: true
+    },
+    'camera.streamer.getanswer': {
         namespaceKind: 'device',
         readOnly: false,
         destructive: true,
@@ -2654,6 +2675,13 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         requiresOnlineDevice: false,
         wrapper: 'host.devices.get'
     },
+    'device.getconfigurationcatalog': {
+        namespaceKind: 'fleet-manager',
+        readOnly: true,
+        destructive: false,
+        consequential: false,
+        requiresOnlineDevice: false
+    },
     'device.getdevicechannels': {
         namespaceKind: 'fleet-manager',
         readOnly: true,
@@ -2811,6 +2839,13 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         requiresOnlineDevice: false,
         wrapper: 'host.devices.topology'
     },
+    'device.validateconfiguration': {
+        namespaceKind: 'fleet-manager',
+        readOnly: true,
+        destructive: false,
+        consequential: false,
+        requiresOnlineDevice: false
+    },
     'deviceevents.describe': {
         namespaceKind: 'fleet-manager',
         readOnly: true,
@@ -2839,6 +2874,13 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         consequential: true,
         requiresOnlineDevice: false
     },
+    'deviceingress.connection.disconnectsession': {
+        namespaceKind: 'fleet-manager',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
+        requiresOnlineDevice: false
+    },
     'deviceingress.connection.get': {
         namespaceKind: 'fleet-manager',
         readOnly: true,
@@ -2851,6 +2893,13 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         readOnly: true,
         destructive: false,
         consequential: false,
+        requiresOnlineDevice: false
+    },
+    'deviceingress.connection.releasecontestedid': {
+        namespaceKind: 'fleet-manager',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
         requiresOnlineDevice: false
     },
     'deviceingress.credential.cancelrotation': {
@@ -5348,6 +5397,13 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         consequential: false,
         requiresOnlineDevice: false
     },
+    'mcp_approval.getroutinemode': {
+        namespaceKind: 'fleet-manager',
+        readOnly: true,
+        destructive: false,
+        consequential: false,
+        requiresOnlineDevice: false
+    },
     'mcp_approval.list': {
         namespaceKind: 'fleet-manager',
         readOnly: true,
@@ -5356,6 +5412,13 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         requiresOnlineDevice: false
     },
     'mcp_approval.revoke': {
+        namespaceKind: 'fleet-manager',
+        readOnly: false,
+        destructive: false,
+        consequential: true,
+        requiresOnlineDevice: false
+    },
+    'mcp_approval.setroutinemode': {
         namespaceKind: 'fleet-manager',
         readOnly: false,
         destructive: false,
@@ -6452,6 +6515,20 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         consequential: true,
         requiresOnlineDevice: false
     },
+    'organization.assigndeletionowner': {
+        namespaceKind: 'fleet-manager',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
+        requiresOnlineDevice: false
+    },
+    'organization.canceldeletionrequest': {
+        namespaceKind: 'fleet-manager',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
+        requiresOnlineDevice: false
+    },
     'organization.describe': {
         namespaceKind: 'fleet-manager',
         readOnly: true,
@@ -6460,6 +6537,20 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         requiresOnlineDevice: false
     },
     'organization.getdefaults': {
+        namespaceKind: 'fleet-manager',
+        readOnly: true,
+        destructive: false,
+        consequential: false,
+        requiresOnlineDevice: false
+    },
+    'organization.getdeletioneligibility': {
+        namespaceKind: 'fleet-manager',
+        readOnly: true,
+        destructive: false,
+        consequential: false,
+        requiresOnlineDevice: false
+    },
+    'organization.getexport': {
         namespaceKind: 'fleet-manager',
         readOnly: true,
         destructive: false,
@@ -6480,7 +6571,35 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         consequential: false,
         requiresOnlineDevice: false
     },
+    'organization.listdeletionrequests': {
+        namespaceKind: 'fleet-manager',
+        readOnly: true,
+        destructive: false,
+        consequential: false,
+        requiresOnlineDevice: false
+    },
+    'organization.requestdeletion': {
+        namespaceKind: 'fleet-manager',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
+        requiresOnlineDevice: false
+    },
+    'organization.requestexport': {
+        namespaceKind: 'fleet-manager',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
+        requiresOnlineDevice: false
+    },
     'organization.setprofile': {
+        namespaceKind: 'fleet-manager',
+        readOnly: false,
+        destructive: true,
+        consequential: true,
+        requiresOnlineDevice: false
+    },
+    'organization.transferdeletionowner': {
         namespaceKind: 'fleet-manager',
         readOnly: false,
         destructive: true,
@@ -6557,36 +6676,12 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         consequential: false,
         requiresOnlineDevice: false
     },
-    'permission.getroles': {
-        namespaceKind: 'fleet-manager',
-        readOnly: true,
-        destructive: false,
-        consequential: false,
-        requiresOnlineDevice: false,
-        wrapper: 'host.authorization.roles.get'
-    },
-    'permission.grantroles': {
-        namespaceKind: 'fleet-manager',
-        readOnly: false,
-        destructive: true,
-        consequential: true,
-        requiresOnlineDevice: false,
-        wrapper: 'host.authorization.roles.grant'
-    },
     'permission.listadministrators': {
         namespaceKind: 'fleet-manager',
         readOnly: true,
         destructive: false,
         consequential: false,
         requiresOnlineDevice: false
-    },
-    'permission.revokeroles': {
-        namespaceKind: 'fleet-manager',
-        readOnly: false,
-        destructive: true,
-        consequential: true,
-        requiresOnlineDevice: false,
-        wrapper: 'host.authorization.roles.revoke'
     },
     'persona.create': {
         namespaceKind: 'fleet-manager',
@@ -7929,6 +8024,13 @@ export const HOST_METHOD_METADATA: Record<string, HostMethodMetadata> = {
         requiresOnlineDevice: false
     },
     'system.describe': {
+        namespaceKind: 'fleet-manager',
+        readOnly: true,
+        destructive: false,
+        consequential: false,
+        requiresOnlineDevice: false
+    },
+    'system.getbrowserresources': {
         namespaceKind: 'fleet-manager',
         readOnly: true,
         destructive: false,

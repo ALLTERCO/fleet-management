@@ -4,7 +4,6 @@
  *  modules/location/kindSchemas.ts for the source of truth. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {
     keysetListResponseSchema,
     LIST_CURSOR_SCHEMA,
@@ -19,6 +18,8 @@ import {
     LOCATION_UPLOAD_TICKET_PARAMS_SCHEMA,
     UPLOAD_TICKET_RESPONSE_SCHEMA
 } from './upload';
+
+import type {JsonSchema} from './_schema';
 
 // Sync with CHECK constraint in 2002_locations.sql.
 export type LocationKind =

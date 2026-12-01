@@ -6,13 +6,14 @@
 // `playAlert` and `playRingtone` are separated from `play` because they
 // interrupt whatever is playing and are heard by whoever is in the room.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type MediaMethod = Extract<HostMethod, `media.${string}`>;
 

@@ -159,15 +159,17 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue';
+
 import {useDeviceConfigPanel} from '@/composables/useDeviceConfigPanel';
 import {generateMatterQR} from '@/helpers/matter-qr';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
+import CardToggle from '../cards/CardToggle.vue';
 import Button from './Button.vue';
 import ConfigPanelFooter from './ConfigPanelFooter.vue';
-import CardToggle from '../cards/CardToggle.vue';
 
 interface MatterConfig {
     enable?: boolean;

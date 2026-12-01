@@ -44,8 +44,8 @@
 
 <script setup lang="ts">
 import {computed, onScopeDispose, ref, watch} from 'vue';
+
 import Skeleton from '@/components/core/Skeleton.vue';
-import type {ChartRange} from '@/composables/useChartData';
 import {rangeToParams} from '@/composables/useChartData';
 import {useDashboardContext} from '@/composables/useDashboardContext';
 import {chartColors} from '@/helpers/chartUtils';
@@ -55,8 +55,11 @@ import {
 } from '@/helpers/powerMetrics';
 import {useEntityStore} from '@/stores/entities';
 import * as ws from '@/tools/websocket';
+
 import CardShell from './CardShell.vue';
 import ChartRangeTabs from './ChartRangeTabs.vue';
+
+import type {ChartRange} from '@/composables/useChartData';
 
 export interface TopConsumersWidgetConfig {
     id: 'top_consumers_widget';

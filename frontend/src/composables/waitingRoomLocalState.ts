@@ -1,5 +1,6 @@
 import {debugWarn} from '@/tools/debug';
-import type {WaitingRoomMode} from './useWaitingRoomList';
+
+export type WaitingRoomMode = 'pending' | 'denied';
 
 export type WaitingRoomDeviceMap<Device> = Record<string, Device>;
 

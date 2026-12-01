@@ -6,7 +6,6 @@ import {
     WAITING_ROOM_PATH
 } from '@/constants';
 import {getDeviceName} from '@/helpers/device';
-import type {SearchCandidate} from '@/helpers/searchMatch';
 import {
     SETTINGS_NAV_GROUPS,
     type SettingsNavGroup,
@@ -14,6 +13,8 @@ import {
     settingsNavCandidate,
     settingsPageVisible
 } from '@/helpers/settingsNavigation';
+
+import type {SearchCandidate} from '@/helpers/searchMatch';
 
 /**
  * The one place that turns everything searchable into candidates for

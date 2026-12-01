@@ -6,7 +6,8 @@
 # Requires healthwait.sh, backup.sh, smoke.sh already sourced.
 
 # Single-writer lock so parallel updates can't race.
-UPDATE_LOCK_FILE="${UPDATE_LOCK_FILE:-deploy/state/update.lock}"
+_UPD_DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+UPDATE_LOCK_FILE="${UPDATE_LOCK_FILE:-${STATE_DIR:-$_UPD_DEPLOY_DIR/state}/update.lock}"
 declare -ga UPD_LOCK_FILES_TO_RELEASE=()
 
 _upd_boot_id() {
@@ -24,7 +25,14 @@ upd_acquire_lock() {
         local existing_pid existing_boot existing_ts
         IFS=$'\t' read -r existing_pid existing_boot existing_ts \
             <"$UPDATE_LOCK_FILE" 2>/dev/null || true
-        # Stale = boot changed, age > 1h, or pid dead.
+        local owned_lock
+        if [ "$existing_pid" = "$$" ] && [ "$existing_boot" = "$boot" ]; then
+            for owned_lock in "${UPD_LOCK_FILES_TO_RELEASE[@]}"; do
+                [ "$owned_lock" = "$UPDATE_LOCK_FILE" ] && return 0
+            done
+        fi
+        # Stale = boot changed, age > 1h, or pid dead (or not a number).
+        case "$existing_pid" in '' | *[!0-9]*) existing_pid="" ;; esac
         if [ "$existing_boot" = "$boot" ] \
             && [ -n "$existing_pid" ] \
             && kill -0 "$existing_pid" 2>/dev/null \
@@ -34,7 +42,10 @@ upd_acquire_lock() {
         fi
         rm -f "$UPDATE_LOCK_FILE"
     fi
-    printf '%s\t%s\t%s\n' "$$" "$boot" "$now" >"$UPDATE_LOCK_FILE"
+    # noclobber makes the create atomic: of two racing runs only one wins.
+    if ! ( set -C; printf '%s\t%s\t%s\n' "$$" "$boot" "$now" >"$UPDATE_LOCK_FILE" ) 2>/dev/null; then
+        return 1
+    fi
     upd_register_lock_cleanup "$UPDATE_LOCK_FILE"
 }
 
@@ -88,7 +99,7 @@ upd_log_event() {
     local to_tag="$3"
     local backup_path="${4:-}"
     local client="${UPD_CLIENT_ID:-default}"
-    local log_file="${UPDATE_HISTORY_LOG:-deploy/state/update-history.log}"
+    local log_file="${UPDATE_HISTORY_LOG:-${STATE_DIR:-$_UPD_DEPLOY_DIR/state}/update-history.log}"
     mkdir -p "$(dirname "$log_file")"
     local ts
     ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -125,7 +136,11 @@ upd_run() {
     backup_path="$(_upd_create_pre_update_backup "$from_tag")" || return 1
     if [ -n "$backup_path" ]; then
         export UPD_LAST_BACKUP_PATH="$backup_path"
-        export UPD_LAST_BACKUP_MANIFEST_PATH="$(bk_manifest_path "$backup_path")"
+        UPD_LAST_BACKUP_MANIFEST_PATH="$(bk_manifest_path "$backup_path")" || return 1
+        export UPD_LAST_BACKUP_MANIFEST_PATH
+        if [ -n "${UPDATE_RECOVERY_REF:-}" ]; then
+            recovery_bind_backup fleet_manager "$backup_path" || return 1
+        fi
     fi
 
     _upd_create_pre_update_audit "$from_tag" || return 1
@@ -177,6 +192,13 @@ _upd_create_pre_update_backup() {
     local from_tag="$1"
     local backup_path=""
 
+    if [ -n "${UPD_PRE_UPDATE_BACKUP_PATH:-}" ]; then
+        [ -n "${UPDATE_RECOVERY_REF:-}" ] || return 1
+        recovery_bind_backup fleet_manager "$UPD_PRE_UPDATE_BACKUP_PATH" || return 1
+        printf '%s' "$UPD_PRE_UPDATE_BACKUP_PATH"
+        return 0
+    fi
+
     if [ "${UPD_NO_BACKUP:-}" = "1" ]; then
         echo "[update] skipping backup (UPD_NO_BACKUP=1)" >&2
         printf '%s' ""
@@ -200,7 +222,8 @@ _upd_create_pre_update_backup() {
 
     echo "[update] backup: $backup_path" >&2
     export UPD_LAST_BACKUP_PATH="$backup_path"
-    export UPD_LAST_BACKUP_MANIFEST_PATH="$(bk_manifest_path "$backup_path")"
+    UPD_LAST_BACKUP_MANIFEST_PATH="$(bk_manifest_path "$backup_path")" || return 1
+    export UPD_LAST_BACKUP_MANIFEST_PATH
     printf '%s' "$backup_path"
 }
 
@@ -219,7 +242,7 @@ _upd_apply_or_rollback() {
 _upd_health_or_rollback() {
     local from_tag="$1" backup_path="$2"
     echo "[update] waiting for $FM_SERVICE to become healthy..."
-    if hc_wait_or_dump "$FM_SERVICE" "${FM_STARTUP_TIMEOUT:-180}"; then
+    if hc_wait_or_dump "$FM_SERVICE" "$(fm_startup_timeout)"; then
         return 0
     fi
     echo "[update] health check failed — rolling back" >&2
@@ -266,7 +289,7 @@ _upd_audit_or_rollback() {
     }
     export UPD_LAST_POST_AUDIT_PATH="$post_path"
 
-    report_path="${UPGRADE_AUDIT_DIR:-${STATE_DIR:-deploy/state}/upgrade-audits}/compare-update-${UPD_CLIENT_ID:-default}-$(date -u +%Y%m%dT%H%M%SZ).json"
+    report_path="${UPGRADE_AUDIT_DIR:-${STATE_DIR:-$_UPD_DEPLOY_DIR/state}/upgrade-audits}/compare-update-${UPD_CLIENT_ID:-default}-$(date -u +%Y%m%dT%H%M%SZ).json"
     if ua_compare_snapshots "$UPD_LAST_PRE_AUDIT_PATH" "$post_path" "$report_path"; then
         export UPD_LAST_AUDIT_REPORT_PATH="$report_path"
         local carried_over
@@ -320,38 +343,43 @@ upd_rollback() {
     local original_tag="$1"
     local backup_path="$2"
 
-    # If there's no previous version (fresh install failure), there's
-    # nothing to revert to — just stop FM so operators know it's down.
     if [ -z "$original_tag" ]; then
         echo "[rollback] no previous version to revert to — leaving stopped" >&2
-        return 0
+        docker stop "$(hc_container_name "$FM_SERVICE")" >/dev/null 2>&1
+        return $?
     fi
 
-    echo "[rollback] reverting image tag to $original_tag..."
-    if ! upd_revert_version "$original_tag"; then
-        echo "[rollback] failed to revert image — MANUAL INTERVENTION REQUIRED" >&2
-        return 1
+    if [ -n "${UPDATE_RECOVERY_REF:-}" ]; then
+        recovery_validate fleet_manager "$UPDATE_RECOVERY_REF" || return 1
+        recovery_require_restore_support fleet_manager "$UPDATE_RECOVERY_REF" || return 1
+        if [ -z "$backup_path" ] || [ ! -s "$backup_path" ]; then
+            echo "[rollback] matching database backup missing; manual recovery required" >&2
+            return 1
+        fi
+        recovery_bind_backup fleet_manager "$backup_path" || return 1
     fi
 
-    if [ -n "$backup_path" ] && [ -s "$backup_path" ]; then
+    if [ -n "$backup_path" ]; then
+        [ -s "$backup_path" ] || return 1
         echo "[rollback] stopping FM before DB restore..."
-        docker stop "$(hc_container_name "$FM_SERVICE")" >/dev/null 2>&1 || true
+        if ! docker stop "$(hc_container_name "$FM_SERVICE")" >/dev/null 2>&1; then
+            echo "[rollback] failed to stop Fleet Manager; database left unchanged" >&2
+            return 1
+        fi
         echo "[rollback] restoring DB from $backup_path..."
         if ! bk_restore "$DB_SERVICE" "$DB_NAME" "$DB_USER" "$backup_path"; then
             echo "[rollback] database restore failed — MANUAL INTERVENTION REQUIRED" >&2
             return 1
         fi
-        echo "[rollback] starting FM at $original_tag..."
-        # revert, not apply: the apply hook may rebuild the NEW version, which
-        # would leave new code on the just-restored old schema.
-        if ! upd_revert_version "$original_tag"; then
-            echo "[rollback] failed to start FM at $original_tag — MANUAL INTERVENTION REQUIRED" >&2
-            return 1
-        fi
-        if ! hc_wait_or_dump "$FM_SERVICE" "${FM_STARTUP_TIMEOUT:-180}"; then
-            echo "[rollback] FM unhealthy after restore at $original_tag — MANUAL INTERVENTION REQUIRED" >&2
-            return 1
-        fi
+    fi
+    echo "[rollback] starting FM at $original_tag..."
+    upd_revert_version "$original_tag" || return 1
+    hc_wait_or_dump "$FM_SERVICE" "$(fm_startup_timeout)" || return 1
+    if [ -n "${UPDATE_RECOVERY_REF:-}" ]; then
+        recovery_activate fleet_manager "$UPDATE_RECOVERY_REF" || return 1
+    fi
+    if declare -F upd_rollback_complete >/dev/null; then
+        upd_rollback_complete || return 1
     fi
     echo "[rollback] complete — instance reverted to $original_tag"
 }

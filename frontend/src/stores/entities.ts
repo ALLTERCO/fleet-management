@@ -1,16 +1,19 @@
 import {defineStore} from 'pinia';
 import {computed, ref, shallowRef, triggerRef} from 'vue';
+
 import {
     entityCommandLatestIntentKey,
     predictedStatusPatchFor
 } from '@/helpers/entityCommandCatalog';
+
 import {debugWarn} from '../tools/debug';
 import * as ws from '../tools/websocket';
-import type {entity_t} from '../types';
 import {useDevicesStore} from './devices';
 import {createIdBatchReads} from './idBatchReads';
 import {createRefreshCoordinator} from './refreshCoordinator';
 import {createStaleGuard} from './staleGuard';
+
+import type {entity_t} from '../types';
 
 interface EntityCommand {
     action: string;

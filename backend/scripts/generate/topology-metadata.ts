@@ -1,5 +1,6 @@
 import ts from 'typescript';
-import {inferTopologyFlowsFromText} from '../../src/modules/observability/topologyFlowDefinitions.js';
+
+import {inferTopologyFlowsFromText} from '../../src/platform/observability/utils/topologyFlowDefinitions.js';
 import {
     getBackendProgram,
     getBackendSourceFiles,

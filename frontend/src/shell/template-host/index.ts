@@ -30,18 +30,7 @@ import {waitingRoom} from './waiting-room';
 
 export {useAlerts, useSupervisedAlerts} from './alerts';
 export {api, call, listAll, toRpcMethod} from './api';
-export type {
-    HostUtilityCost,
-    HostUtilityCostParams
-} from './core/data-contract';
 export {type DeviceKeyInput, deviceKey} from './core/device-key';
-export type {HostBrandingRead} from './core/domains/branding';
-export type {
-    HostFleetMapAlertSnapshot,
-    HostFleetMapEnergySnapshot,
-    HostFleetMapSignalSnapshot,
-    HostFleetMapSnapshotParams
-} from './core/domains/fleetmap';
 export {
     FLEET_PERMISSION_DENIED_MESSAGE,
     type FleetSdkError,
@@ -63,22 +52,6 @@ export {
     type SearchHit,
     type SearchRange
 } from './core/search-match';
-export type {FleetSessionIdentity} from './core/session';
-export type {
-    DeviceLeakCapability,
-    DeviceSmokeCapability,
-    FleetFormatDateOptions,
-    FleetFormatNumberOptions,
-    FleetHost,
-    FleetPeriodBaseKey,
-    FleetPeriodBucket,
-    FleetPeriodKey,
-    FleetPeriodOptions,
-    FleetPeriodSelection,
-    FleetPeriods,
-    FleetPeriodWindow,
-    HostDeviceComponent
-} from './core/types';
 export {signOut, useCurrentUser} from './currentUser';
 // Route via the local template-host wrapper, not the raw shell impl, so
 // templates that follow @template-contract get a `Readonly<Ref<…>>` and
@@ -130,24 +103,7 @@ export {
 } from './portalProject';
 export {useTemplateRpc} from './rpc';
 export {usePresentationCustomization, useThemeTokens} from './theme';
-export type {
-    HostContract,
-    HostMethod,
-    HostNamespaceGuide,
-    HostParams,
-    HostResult
-} from './typed';
 export {callMethod, HOST_NAMESPACE_GUIDE} from './typed';
-export type {
-    HostAction,
-    HostAsyncState,
-    HostDevice,
-    HostError,
-    HostLoadState,
-    HostPagedEnvelope,
-    HostResource,
-    HostResourceFreshness
-} from './types';
 export {
     useCarbon,
     useConnection,
@@ -159,6 +115,51 @@ export {
     useUtilityCost
 } from './vue/composables/useFleetData';
 export {useSession} from './vue/composables/useFleetIdentity';
+
+export type {
+    HostUtilityCost,
+    HostUtilityCostParams
+} from './core/data-contract';
+export type {HostBrandingRead} from './core/domains/branding';
+export type {
+    HostFleetMapAlertSnapshot,
+    HostFleetMapEnergySnapshot,
+    HostFleetMapSignalSnapshot,
+    HostFleetMapSnapshotParams
+} from './core/domains/fleetmap';
+export type {FleetSessionIdentity} from './core/session';
+export type {
+    DeviceLeakCapability,
+    DeviceSmokeCapability,
+    FleetFormatDateOptions,
+    FleetFormatNumberOptions,
+    FleetHost,
+    FleetPeriodBaseKey,
+    FleetPeriodBucket,
+    FleetPeriodKey,
+    FleetPeriodOptions,
+    FleetPeriodSelection,
+    FleetPeriods,
+    FleetPeriodWindow,
+    HostDeviceComponent
+} from './core/types';
+export type {
+    HostContract,
+    HostMethod,
+    HostNamespaceGuide,
+    HostParams,
+    HostResult
+} from './typed';
+export type {
+    HostAction,
+    HostAsyncState,
+    HostDevice,
+    HostError,
+    HostLoadState,
+    HostPagedEnvelope,
+    HostResource,
+    HostResourceFreshness
+} from './types';
 export {
     alerts,
     audit,

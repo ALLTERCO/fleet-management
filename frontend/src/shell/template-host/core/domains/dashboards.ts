@@ -11,13 +11,14 @@
 // between installs, which is an operator's job, not a screen's. Still
 // reachable through rpc.call when someone truly means it.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type DashboardMethod = Extract<HostMethod, `dashboard.${string}`>;
 

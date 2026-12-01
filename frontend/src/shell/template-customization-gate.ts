@@ -1,4 +1,5 @@
 import {IS_CLIENT_BUILD} from '@build-mode';
+
 import {findUnsafeCustomizationIssues} from './customization-safety.ts';
 
 export {findUnsafeCustomizationIssues} from './customization-safety.ts';
@@ -28,6 +29,28 @@ const blockValidators = import.meta.glob(
     {eager: true}
 ) as Record<string, BlockValidator>;
 
+const selectedManifests = import.meta.glob('/src/template-active/manifest.ts', {
+    eager: true
+});
+
+type CompositionValidator = {
+    validateCompositionCustomization?: (
+        patch: unknown,
+        manifest: unknown
+    ) => RegistryIssue[];
+};
+const compositionValidators = import.meta.glob(
+    '/src/shared/component-library/registry/composition.ts',
+    {eager: true}
+) as Record<string, CompositionValidator>;
+
+interface TemplateValidationContext {
+    composition?: CompositionValidator;
+    registry?: RegistryValidator;
+    blocks?: BlockValidator;
+    manifest?: unknown;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -39,13 +62,42 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 export function validateTemplateCustomization(
     value: unknown,
-    baseTheme?: unknown
+    baseTheme?: unknown,
+    context?: TemplateValidationContext
 ): string[] {
     const issues = findUnsafeCustomizationIssues(value);
     if (!isRecord(value)) return issues;
 
-    const registry = Object.values(registryValidators)[0];
-    const blocks = Object.values(blockValidators)[0];
+    const registry = context
+        ? context.registry
+        : Object.values(registryValidators)[0];
+    const blocks = context ? context.blocks : Object.values(blockValidators)[0];
+    const composition = context
+        ? context.composition
+        : Object.values(compositionValidators)[0];
+    const manifestModule = Object.values(selectedManifests)[0];
+    const manifest = context
+        ? context.manifest
+        : isRecord(manifestModule)
+          ? manifestModule.default
+          : undefined;
+    if (value.composition !== undefined) {
+        if (
+            !composition?.validateCompositionCustomization ||
+            manifest === undefined
+        ) {
+            issues.push(
+                'selected template did not ship its composition validator and manifest'
+            );
+        } else {
+            for (const issue of composition.validateCompositionCustomization(
+                value,
+                manifest
+            )) {
+                issues.push(`customization.${issue.field}: ${issue.reason}`);
+            }
+        }
+    }
     const needsRegistry =
         value.components !== undefined ||
         value.componentInstances !== undefined ||

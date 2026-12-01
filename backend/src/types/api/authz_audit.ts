@@ -1,8 +1,9 @@
 // API types for authz_audit.* (read-only audit trail).
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {listResponseSchema} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const EMPTY_PARAMS: JsonSchema = {type: 'object', properties: {}};
 
@@ -36,6 +37,7 @@ export const AUTHZ_AUDIT_ACTIONS = [
     'assignment.create',
     'assignment.delete',
     'assignment.reject',
+    'assignment.persona_changed',
     'permission.grant_roles',
     'permission.revoke_roles',
     'certificate.import',

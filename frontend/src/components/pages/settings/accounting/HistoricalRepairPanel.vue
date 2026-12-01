@@ -155,15 +155,17 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import FormField from '@/components/core/FormField.vue';
 import Input from '@/components/core/Input.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
-import type {HostResult} from '@/shell/template-host/generated/contract';
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
+import type {HostResult} from '@/shell/template-host/generated/contract';
 import type {shelly_device_t} from '@/types';
 
 type Commodity = 'electricity' | 'water' | 'gas' | 'heat';

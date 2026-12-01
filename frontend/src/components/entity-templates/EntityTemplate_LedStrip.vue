@@ -29,12 +29,14 @@
 </template>
 
 <script setup lang="ts">
-import type {LedStripCatalogEntry, LedStripUiField} from '@api/ledstrip';
 import {computed, ref} from 'vue';
+
 import LedStripField from '@/components/core/LedStripField.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
+
+import type {LedStripCatalogEntry, LedStripUiField} from '@api/ledstrip';
 
 const props = defineProps<{
     status: Record<string, any> | undefined;

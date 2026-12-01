@@ -1,6 +1,7 @@
 import {canAccessPage, type PageAccessContext} from '@/auth/pageAccess';
 import {ALERTS_PATH, PROFILE_PATH, SETTINGS_PATH} from '@/constants';
 import {MONITORING_CLUSTERS} from '@/helpers/monitoringNavigation';
+
 import type {SearchCandidate} from '@/helpers/searchMatch';
 
 // One sidebar for the whole settings area — the device-settings language
@@ -12,6 +13,8 @@ export interface SettingsNavItem {
     path: string;
     icon: string;
     external?: boolean;
+    product?: string;
+    title?: string;
     /** Words this page also answers to. A name alone is not how people ask. */
     keywords?: readonly string[];
 }
@@ -27,6 +30,7 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
         items: [
             {
                 label: 'General',
+                product: 'Fleet Manager',
                 path: SETTINGS_PATH,
                 icon: 'fas fa-cog',
                 keywords: [
@@ -43,6 +47,32 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
                     'name',
                     'units',
                     'region'
+                ]
+            },
+            {
+                label: 'ZITADEL branding',
+                title: 'ZITADEL sign-in branding',
+                path: '/settings/branding',
+                icon: 'fas fa-palette',
+                keywords: [
+                    'zitadel',
+                    'branding',
+                    'login',
+                    'logo',
+                    'colors',
+                    'email'
+                ]
+            },
+            {
+                label: 'Organization data',
+                path: '/settings/data',
+                icon: 'fas fa-database',
+                keywords: [
+                    'organization',
+                    'data',
+                    'deletion',
+                    'request',
+                    'cancel'
                 ]
             },
             {
@@ -331,6 +361,8 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
             },
             {
                 label: 'Identity policies',
+                product: 'ZITADEL',
+                title: 'ZITADEL identity policies',
                 path: '/settings/identity-policies',
                 icon: 'fas fa-id-card-clip',
                 keywords: [

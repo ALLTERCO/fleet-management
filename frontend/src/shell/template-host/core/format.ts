@@ -9,8 +9,9 @@
 // the caller's zone, else the organization's display clock, else UTC — a
 // billing day still needs the tariff's own zone passed in.
 
-import type {ExternalStore} from './external-store';
 import {canonicalRegion, toMs} from './format-input';
+
+import type {ExternalStore} from './external-store';
 import type {
     FleetFormat,
     FleetFormatDateOptions,

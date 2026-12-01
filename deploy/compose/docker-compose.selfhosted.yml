@@ -12,6 +12,11 @@ services:
       -c effective_cache_size=${PG_EFFECTIVE_CACHE}
       -c work_mem=${PG_WORK_MEM}
       -c maintenance_work_mem=${PG_MAINT_WORK_MEM}
+      -c wal_compression=${PG_WAL_COMPRESSION:-lz4}
+      -c max_wal_size=${PG_MAX_WAL_SIZE:-4GB}
+      -c bgwriter_delay=${PG_BGWRITER_DELAY:-50ms}
+      -c bgwriter_lru_maxpages=${PG_BGWRITER_LRU_MAXPAGES:-1000}
+      -c bgwriter_lru_multiplier=${PG_BGWRITER_LRU_MULTIPLIER:-4}
       -c max_connections=${PG_MAX_CONNECTIONS}
       -c wal_buffers=8MB
       -c checkpoint_completion_target=0.9

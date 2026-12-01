@@ -1,4 +1,3 @@
-import type {DeviceProfile} from '../types';
 import {bluChildProfileComponents} from './blu';
 import {
     bulbComponents,
@@ -15,6 +14,8 @@ import {
     relayComponents,
     uiComponents
 } from './shared';
+
+import type {DeviceProfile} from '../types';
 
 const DOC_ROOT = 'https://shelly-api-docs.shelly.cloud/gen2/Devices/Gen3';
 

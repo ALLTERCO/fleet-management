@@ -4,7 +4,9 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {useEChart} from '@/composables/useEChart';
+import {escapeHtml} from '@/helpers/texts';
 
 export interface HeatmapCell {
     /** 0 = Mon … 6 = Sun (display order) */
@@ -42,7 +44,7 @@ const option = computed(() => ({
         formatter: (params: {data?: [number, number, number]}) => {
             if (!params.data) return '';
             const [hour, day, value] = params.data;
-            return `${DAY_LABELS[day]} ${HOUR_LABELS[hour]}:00 — ${value.toFixed(2)}${props.unit ? ' ' + props.unit : ''}`;
+            return `${escapeHtml(DAY_LABELS[day])} ${escapeHtml(HOUR_LABELS[hour])}:00 — ${value.toFixed(2)}${props.unit ? ` ${escapeHtml(props.unit)}` : ''}`;
         }
     },
     grid: {height: '70%', top: '10%'},

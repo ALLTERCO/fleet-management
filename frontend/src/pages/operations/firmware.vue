@@ -228,9 +228,7 @@
             Next
         </Button>
     </SelectionBar>
-    <ConfirmationModal ref="confirmModalRef">
-        <template #title><h3>{{ confirmTitle }}</h3></template>
-    </ConfirmationModal>
+    <ConfirmationModal ref="confirmModalRef" />
 
     <FirmwareUploadModal
         :visible="uploadModalVisible"
@@ -272,15 +270,11 @@
 </template>
 
 <script setup lang="ts">
-import {isResourceNotFound} from '@api/errors';
-import {
-    FIRMWARE_LIBRARY_ITEM_RESOURCE_TYPE,
-    type FirmwareLibraryItem,
-    type FirmwareListLibraryResponse,
-    type FirmwareUpdateLibraryEntryParams
-} from '@api/firmware';
 import {storeToRefs} from 'pinia';
-import {computed, inject, onMounted, onUnmounted, ref, watch} from 'vue';
+import {type ComputedRef, computed, inject, onMounted, onUnmounted, ref, watch} from 'vue';
+
+import {isResourceNotFound} from '@api/errors';
+import {FIRMWARE_LIBRARY_ITEM_RESOURCE_TYPE} from '@api/firmwareConstants';
 import DeviceFleetCard from '@/components/cards/DeviceFleetCard.vue';
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import Button from '@/components/core/Button.vue';
@@ -300,7 +294,7 @@ import FirmwareDetailModal from '@/components/firmware/FirmwareDetailModal.vue';
 import FirmwareEditModal from '@/components/firmware/FirmwareEditModal.vue';
 import FirmwareUploadModal from '@/components/firmware/FirmwareUploadModal.vue';
 import FirmwareUrlModal from '@/components/firmware/FirmwareUrlModal.vue';
-import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
+import ConfirmationModal, {type ConfirmOptions} from '@/components/modals/ConfirmationModal.vue';
 import FirmwareActionSidebar from '@/components/pages/firmware/FirmwareActionSidebar.vue';
 import FirmwareProgressStrip from '@/components/pages/firmware/FirmwareProgressStrip.vue';
 import {useSubjectAssociations} from '@/composables/useSubjectAssociations';
@@ -332,12 +326,21 @@ import {useTagsStore} from '@/stores/tags';
 import {useToastStore} from '@/stores/toast';
 import {createUploadTicket} from '@/tools/uploadTickets';
 import {sendRPC} from '@/tools/websocket';
+
+import type {
+    FirmwareLibraryItemDto,
+    FirmwareListLibraryResponseDto,
+    FirmwareUpdateLibraryEntryParamsDto
+} from '@api/firmware.dto';
 import type {RouteTab} from '@/types/page-template';
 
-const operationsTabs = inject<RouteTab[]>('operationsTabs', [] as RouteTab[]);
+const operationsTabs = inject<RouteTab[] | ComputedRef<RouteTab[]>>(
+    'operationsTabs',
+    [] as RouteTab[]
+);
 
 interface ConfirmationModalHandle {
-    storeAction(action: () => void | Promise<void>): void;
+    storeAction(action: () => void | Promise<void>, options?: ConfirmOptions): void;
 }
 
 const firmwareStore = useFirmwareStore();
@@ -351,7 +354,11 @@ const toastStore = useToastStore();
 const {tagsByDevice, locationsByDevice} = useSubjectAssociations();
 
 const confirmModalRef = ref<ConfirmationModalHandle>();
-const confirmTitle = ref('Are you sure?');
+function firmwareDetails(count: number, channel?: string) {
+    const details = [{label: 'Devices', value: `${count} selected`}];
+    if (channel) details.push({label: 'Channel', value: channel});
+    return details;
+}
 
 const {
     selectedDevices,
@@ -366,7 +373,7 @@ const {
     committedDeviceIds
 } = storeToRefs(firmwareStore);
 
-const libraryColumns: DataColumn<FirmwareLibraryItem>[] = [
+const libraryColumns: DataColumn<FirmwareLibraryItemDto>[] = [
     {key: 'name', label: 'Name', role: 'primary'},
     {key: 'originalFileName', label: 'File', role: 'secondary', mono: true},
     {key: 'app', label: 'App', role: 'meta', mono: true, accessor: (i) => i.app || '—'},
@@ -402,7 +409,7 @@ const progressExpanded = ref(false);
 const uploadModalVisible = ref(false);
 const urlModalVisible = ref(false);
 const editModalVisible = ref(false);
-const editingLibraryItem = ref<FirmwareLibraryItem | null>(null);
+const editingLibraryItem = ref<FirmwareLibraryItemDto | null>(null);
 const actionPanelOpen = ref(false);
 
 // View + filter state
@@ -651,7 +658,7 @@ watch(executableDevices, () => {
 const customFirmwareUrl = ref('');
 const isLoadingLibrary = ref(false);
 
-const firmwareLibrary = ref<FirmwareLibraryItem[]>([]);
+const firmwareLibrary = ref<FirmwareLibraryItemDto[]>([]);
 
 // Filter devices by search + groups + models + firmware status + tag + location
 const filteredDevices = computed(() => {
@@ -787,7 +794,6 @@ function quickUpdateAll() {
     for (const info of allDevicesWithStableUpdates.value) {
         firmwareStore.selectDevice(info.shellyID);
     }
-    confirmTitle.value = `Update ${count} device(s) to latest stable firmware?`;
     confirmModalRef.value?.storeAction(async () => {
         try {
             await firmwareStore.updateSelected('stable');
@@ -796,7 +802,7 @@ function quickUpdateAll() {
                 error?.message || 'Failed to start firmware update'
             );
         }
-    });
+    }, {title: 'Update firmware?', details: firmwareDetails(count, 'Stable'), intent: 'primary', confirmLabel: 'Update'});
 }
 
 // Helper to check if device is selected
@@ -827,11 +833,13 @@ const allSelected = computed(
 // Confirmed action helper — named object instead of 4 positional args
 function confirmAndExecute(opts: {
     title: string;
+    channel?: string;
     action: () => Promise<void>;
     success: string;
     error: string;
+    confirmLabel: string;
+    intent: ConfirmOptions['intent'];
 }) {
-    confirmTitle.value = opts.title;
     confirmModalRef.value?.storeAction(async () => {
         try {
             await opts.action();
@@ -839,12 +847,15 @@ function confirmAndExecute(opts: {
         } catch {
             toastStore.error(opts.error);
         }
-    });
+    }, {title: opts.title, details: firmwareDetails(selectedCount.value, opts.channel), intent: opts.intent, confirmLabel: opts.confirmLabel});
 }
 
 function enableStableAutoUpdateForAll() {
     confirmAndExecute({
-        title: 'Enable stable auto-update for all selected devices?',
+        intent: 'confirm',
+        confirmLabel: 'Enable',
+        title: 'Enable auto-update?',
+        channel: 'Stable',
         action: () => firmwareStore.enableAutoUpdateStableForSelected(),
         success: 'Stable auto-update enabled',
         error: 'Failed to enable stable auto-update'
@@ -852,7 +863,10 @@ function enableStableAutoUpdateForAll() {
 }
 function enableBetaAutoUpdateForAll() {
     confirmAndExecute({
-        title: 'Enable beta auto-update for all selected devices?',
+        intent: 'warning',
+        confirmLabel: 'Enable',
+        title: 'Enable auto-update?',
+        channel: 'Beta',
         action: () => firmwareStore.enableAutoUpdateBetaForSelected(),
         success: 'Beta auto-update enabled',
         error: 'Failed to enable beta auto-update'
@@ -860,7 +874,9 @@ function enableBetaAutoUpdateForAll() {
 }
 function disableAutoUpdateForAll() {
     confirmAndExecute({
-        title: 'Disable auto-update for all selected devices?',
+        intent: 'danger',
+        confirmLabel: 'Disable',
+        title: 'Disable auto-update?',
         action: () => firmwareStore.disableAutoUpdateForSelected(),
         success: 'Auto-update disabled',
         error: 'Failed to disable auto-update'
@@ -877,7 +893,6 @@ function updateByChannel(channel: 'stable' | 'beta') {
         toastStore.error(`No devices have ${channel} updates available`);
         return;
     }
-    confirmTitle.value = `Update ${devices.length} device(s) to ${channel} firmware?`;
     confirmModalRef.value?.storeAction(async () => {
         try {
             await firmwareStore.updateSelected(channel);
@@ -886,7 +901,7 @@ function updateByChannel(channel: 'stable' | 'beta') {
                 error?.message || `Failed to start ${channel} firmware update`
             );
         }
-    });
+    }, {title: 'Update firmware?', details: firmwareDetails(devices.length, channel === 'stable' ? 'Stable' : 'Beta'), intent: 'primary', confirmLabel: 'Update'});
 }
 
 function updateAllToStable() {
@@ -990,8 +1005,7 @@ async function startUpdateFromUrl(
         await doUpdate();
     } else {
         const count = selectedCount.value;
-        confirmTitle.value = `Update ${count} device(s) from custom URL?`;
-        confirmModalRef.value?.storeAction(doUpdate);
+        confirmModalRef.value?.storeAction(doUpdate, {title: 'Update firmware?', details: firmwareDetails(count, 'Custom URL'), intent: 'primary', confirmLabel: 'Update'});
     }
 }
 
@@ -1002,14 +1016,14 @@ async function uploadFirmwareFile(formData: FormData) {
         success: boolean;
         url?: string;
         fileName: string;
-        item?: FirmwareLibraryItem;
+        item?: FirmwareLibraryItemDto;
     }>('/media/uploadFirmwareFile', formData, {
         headers: {'Content-Type': 'multipart/form-data'}
     });
 }
 
 function handleLibraryUploadResult(
-    item: FirmwareLibraryItem,
+    item: FirmwareLibraryItemDto,
     fileName: string
 ) {
     void fetchFirmwareLibrary();
@@ -1069,7 +1083,7 @@ function handleUrlSubmit(url: string) {
 }
 
 function isLibraryItemCompatible(
-    item: FirmwareLibraryItem,
+    item: FirmwareLibraryItemDto,
     shellyID: string
 ): boolean {
     const device = devicesStore.devices[shellyID];
@@ -1084,7 +1098,7 @@ function isLibraryItemCompatible(
     return true;
 }
 
-function hasLibraryCompatibilityMetadata(item: FirmwareLibraryItem): boolean {
+function hasLibraryCompatibilityMetadata(item: FirmwareLibraryItemDto): boolean {
     return Boolean(item.model || item.app);
 }
 
@@ -1109,7 +1123,7 @@ function selectedDevicesShareKnownCompatibilityTarget(): boolean {
     );
 }
 
-function compatibleSelectedCount(item: FirmwareLibraryItem): number {
+function compatibleSelectedCount(item: FirmwareLibraryItemDto): number {
     if (!hasLibraryCompatibilityMetadata(item)) {
         return selectedDevicesShareKnownCompatibilityTarget()
             ? selectedDevices.value.size
@@ -1121,7 +1135,7 @@ function compatibleSelectedCount(item: FirmwareLibraryItem): number {
     ).length;
 }
 
-function canUseLibraryItem(item: FirmwareLibraryItem): boolean {
+function canUseLibraryItem(item: FirmwareLibraryItemDto): boolean {
     if (selectedCount.value === 0) return false;
     return compatibleSelectedCount(item) > 0;
 }
@@ -1129,7 +1143,7 @@ function canUseLibraryItem(item: FirmwareLibraryItem): boolean {
 async function fetchFirmwareLibrary() {
     isLoadingLibrary.value = true;
     try {
-        const result = await sendRPC<FirmwareListLibraryResponse>(
+        const result = await sendRPC<FirmwareListLibraryResponseDto>(
             'FLEET_MANAGER',
             'Firmware.ListLibrary'
         );
@@ -1145,12 +1159,12 @@ async function fetchFirmwareLibrary() {
 
 function removeStaleLibraryItem(itemId: string) {
     firmwareLibrary.value = firmwareLibrary.value.filter(
-        (entry: FirmwareLibraryItem) => entry.id !== itemId
+        (entry: FirmwareLibraryItemDto) => entry.id !== itemId
     );
 }
 
 // Library detail popup — click a library row to see its metadata + actions.
-const libraryDetailItem = ref<FirmwareLibraryItem | null>(null);
+const libraryDetailItem = ref<FirmwareLibraryItemDto | null>(null);
 const libraryDetailVisible = ref(false);
 const libraryDetailCanFlash = computed(
     () =>
@@ -1159,7 +1173,7 @@ const libraryDetailCanFlash = computed(
         canUseLibraryItem(libraryDetailItem.value)
 );
 
-function openLibraryDetail(item: FirmwareLibraryItem) {
+function openLibraryDetail(item: FirmwareLibraryItemDto) {
     libraryDetailItem.value = item;
     libraryDetailVisible.value = true;
 }
@@ -1211,7 +1225,7 @@ async function downloadFromDetail() {
 }
 
 async function executeLibraryUpdate(
-    item: FirmwareLibraryItem,
+    item: FirmwareLibraryItemDto,
     compatibleIds: string[]
 ) {
     try {
@@ -1240,7 +1254,7 @@ async function executeLibraryUpdate(
     }
 }
 
-function useLibraryItem(item: FirmwareLibraryItem) {
+function useLibraryItem(item: FirmwareLibraryItemDto) {
     if (!hasLibraryCompatibilityMetadata(item)) {
         if (!selectedDevicesShareKnownCompatibilityTarget()) {
             toastStore.error(
@@ -1248,16 +1262,15 @@ function useLibraryItem(item: FirmwareLibraryItem) {
             );
             return;
         }
-        confirmTitle.value = `Firmware "${item.name}" has no compatibility tags. Continue anyway?`;
         confirmModalRef.value?.storeAction(async () => {
             await proceedWithLibraryItem(item);
-        });
+        }, {title: 'Use unverified firmware?', message: `${item.name} has no compatibility tags.`, intent: 'warning', confirmLabel: 'Continue'});
         return;
     }
     proceedWithLibraryItem(item);
 }
 
-async function proceedWithLibraryItem(item: FirmwareLibraryItem) {
+async function proceedWithLibraryItem(item: FirmwareLibraryItemDto) {
     const compatibleIds = Array.from(selectedDevices.value).filter((id) =>
         isLibraryItemCompatible(item, id)
     );
@@ -1268,28 +1281,27 @@ async function proceedWithLibraryItem(item: FirmwareLibraryItem) {
         return;
     }
     if (compatibleIds.length !== selectedDevices.value.size) {
-        confirmTitle.value = `Only ${compatibleIds.length} of ${selectedDevices.value.size} selected devices match. Update compatible devices only?`;
         confirmModalRef.value?.storeAction(async () => {
             await executeLibraryUpdate(item, compatibleIds);
-        });
+        }, {title: 'Update compatible devices?', message: `${compatibleIds.length} of ${selectedDevices.value.size} selected devices match. Only these devices will update.`, intent: 'primary', confirmLabel: 'Update'});
         return;
     }
     await executeLibraryUpdate(item, compatibleIds);
 }
 
-function openEditLibraryItem(item: FirmwareLibraryItem) {
+function openEditLibraryItem(item: FirmwareLibraryItemDto) {
     editingLibraryItem.value = item;
     editModalVisible.value = true;
 }
 
 async function saveLibraryItemEdits(
-    item: FirmwareLibraryItem,
+    item: FirmwareLibraryItemDto,
     updates: Record<string, string>
 ) {
     editModalVisible.value = false;
     if (Object.keys(updates).length === 0) return;
     try {
-        const params: FirmwareUpdateLibraryEntryParams = {
+        const params: FirmwareUpdateLibraryEntryParamsDto = {
             ...updates,
             id: item.id
         };
@@ -1326,8 +1338,7 @@ function coerceChannel(
         : undefined;
 }
 
-function deleteLibraryItem(item: FirmwareLibraryItem) {
-    confirmTitle.value = `Delete firmware "${item.name}"?`;
+function deleteLibraryItem(item: FirmwareLibraryItemDto) {
     confirmModalRef.value?.storeAction(async () => {
         try {
             await sendRPC('FLEET_MANAGER', 'Firmware.DeleteLibraryEntry', {
@@ -1342,7 +1353,7 @@ function deleteLibraryItem(item: FirmwareLibraryItem) {
                 error?.message || 'Failed to delete firmware file'
             );
         }
-    });
+    }, {title: 'Delete firmware?', message: item.name, intent: 'danger', confirmLabel: 'Delete'});
 }
 
 // Step 2 (Progress) actions

@@ -152,13 +152,12 @@
 </template>
 
 <script setup lang="ts">
-import type {Tag as ApiTag, TagAssignmentRef, TagSubjectType} from '@api/tag';
 import {computed, onMounted, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import Button from '@/components/core/Button.vue';
 import DetailPageLayout from '@/components/core/DetailPageLayout.vue';
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
-import type {SubjectRef} from '@/components/core/SubjectPicker.vue';
 import SubjectPicker from '@/components/core/SubjectPicker.vue';
 import TagChip from '@/components/core/TagChip.vue';
 import  ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
@@ -167,6 +166,9 @@ import Modal from '@/components/modals/Modal.vue';
 import {usePermissions} from '@/composables/usePermissions';
 import {useTagSubjectName} from '@/composables/useTagSubjectName';
 import {useTagsStore} from '@/stores/tags';
+
+import type {Tag as ApiTag, TagAssignmentRef, TagSubjectType} from '@api/tag';
+import type {SubjectRef} from '@/components/core/SubjectPicker.vue';
 
 const store = useTagsStore();
 const {canWrite} = usePermissions();

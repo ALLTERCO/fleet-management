@@ -101,7 +101,6 @@
 </template>
 
 <script setup lang="ts">
-import type {Location as ApiLocation} from '@api/location';
 import {
     type ComputedRef,
     computed,
@@ -111,6 +110,7 @@ import {
     watch
 } from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import Button from '@/components/core/Button.vue';
 import FilterChips, {type FilterChip} from '@/components/core/FilterChips.vue';
 import FilterModal from '@/components/core/FilterModal.vue';
@@ -142,6 +142,8 @@ import {useDevicesStore} from '@/stores/devices';
 import {useLocationsStore} from '@/stores/locations';
 import {useTagsStore} from '@/stores/tags';
 import {trackInteraction} from '@/tools/observability';
+
+import type {Location as ApiLocation} from '@api/location';
 import type {RouteTab, StatItem} from '@/types/page-template';
 
 const store = useLocationsStore();

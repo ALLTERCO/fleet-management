@@ -1,4 +1,5 @@
 import {type ComputedRef, computed, type Ref} from 'vue';
+
 import type {
     FocusCardDims,
     FocusCardPosition,
@@ -121,11 +122,6 @@ export function useFocusCardPosition(input: {
 export const FOCUS_CARD_DIMS_DEFAULT: FocusCardDims = Object.freeze({
     w: 460,
     h: 340
-});
-
-export const FOCUS_CARD_DIMS_EXPANDED: FocusCardDims = Object.freeze({
-    w: 760,
-    h: 540
 });
 
 export const DEFAULT_FOCUS_CARD_RESERVES: FocusCardReserves = Object.freeze({

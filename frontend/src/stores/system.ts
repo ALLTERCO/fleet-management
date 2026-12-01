@@ -1,7 +1,9 @@
 import {defineStore, storeToRefs} from 'pinia';
 import {computed, ref, watch} from 'vue';
+
 import {toastRpcError} from '@/helpers/domainErrors';
 import * as ws from '@/tools/websocket';
+
 import {useAuthStore} from './auth';
 import {useToastStore} from './toast';
 

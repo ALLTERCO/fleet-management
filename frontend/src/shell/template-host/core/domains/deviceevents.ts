@@ -5,13 +5,14 @@
 // reads the live status instead. Mixing them up produces a page that looks
 // live and is hours old.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type DeviceeventsMethod = Extract<HostMethod, `deviceevents.${string}`>;
 

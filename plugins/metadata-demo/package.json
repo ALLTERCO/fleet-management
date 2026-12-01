@@ -5,7 +5,7 @@
     "main": "index.js",
     "keywords": [],
     "author": "Allterco Robotics",
-    "license": "ISC",
+    "license": "Apache-2.0",
     "config": {
         "metadata": true
     },

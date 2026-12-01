@@ -138,12 +138,14 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
 import {
     canRunDiagnosticMethod,
     diagnosticMethods
 } from '@/helpers/deviceDiagnostics';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {sendRPC} from '@/tools/websocket';
+
 import Button from '../core/Button.vue';
 import JSONViewer from '../core/JSONViewer.vue';
 import ViewToggle, {type ViewToggleOption} from '../core/ViewToggle.vue';

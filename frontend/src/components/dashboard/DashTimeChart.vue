@@ -26,10 +26,12 @@
 <script setup lang="ts">
 import {BrushComponent, ToolboxComponent} from 'echarts/components';
 import {computed, ref, watch} from 'vue';
+
 import {useEChart} from '@/composables/useEChart';
 import {chartColors, hexToRgba} from '@/helpers/chartUtils';
 import {escapeHtml} from '@/helpers/texts';
 import echarts from '@/tools/echarts';
+
 import type {TimePoint} from '@/types/dashboard-components';
 
 // Brush + Toolbox are this chart's only consumers; registering locally keeps
@@ -265,19 +267,23 @@ const option = computed(() => {
             formatter: (params: any) => {
                 const items = Array.isArray(params) ? params : [params];
                 const label = items[0]?.name ?? '';
-                let html = `<div class="dash-tooltip"><div class="dash-tooltip__label">${label}</div>`;
+                let html = `<div class="dash-tooltip"><div class="dash-tooltip__label">${escapeHtml(String(label))}</div>`;
                 for (const p of items) {
                     if (p.value == null) continue;
-                    const val =
+                    const val = escapeHtml(
                         typeof p.value === 'number'
                             ? p.value.toFixed(1)
-                            : p.value;
-                    const color = p.color ?? seriesColor;
+                            : String(p.value)
+                    );
+                    // A gradient colour is an object; use the series colour then.
+                    const color = escapeHtml(
+                        typeof p.color === 'string' ? p.color : seriesColor
+                    );
                     const name =
                         p.seriesName && p.seriesName !== 'Series 1'
                             ? `<span class="dash-tooltip__series">${escapeHtml(String(p.seriesName))}</span>`
                             : '';
-                    html += `<div class="dash-tooltip__row"><span class="dash-tooltip__dot" style="background:${color}"></span><span class="dash-tooltip__value">${val}${props.unit ? ` ${props.unit}` : ''}</span>${name}</div>`;
+                    html += `<div class="dash-tooltip__row"><span class="dash-tooltip__dot" style="background:${color}"></span><span class="dash-tooltip__value">${val}${props.unit ? ` ${escapeHtml(props.unit)}` : ''}</span>${name}</div>`;
                 }
                 return `${html}</div>`;
             }

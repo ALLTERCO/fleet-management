@@ -38,8 +38,10 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import Dropdown from '@/components/core/Dropdown.vue';
 import Pill from '@/components/core/Pill.vue';
+
 import type {ScopeDimension, ScopeOption} from '@/helpers/scopeDimensions';
 
 const props = defineProps<{

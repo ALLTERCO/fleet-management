@@ -2,18 +2,19 @@
   "generator": "backend-http-inventory",
   "version": 1,
   "totals": {
-    "routes": 73,
-    "mounts": 28,
+    "routes": 77,
+    "mounts": 31,
     "byAuthModel": {
-      "public": 32,
-      "mcp-credential": 3,
-      "isLoggedIn": 16,
+      "public": 29,
+      "isLoggedIn": 17,
       "requiresAuditView": 1,
-      "requiresAdmin": 7,
+      "requiresAdmin": 4,
+      "requiresServerHealth": 7,
       "device-gui-session": 1,
-      "route-permission": 4,
+      "route-permission": 6,
       "requiresPermission": 3,
       "requiresPlatformAdmin": 5,
+      "mcp-credential": 3,
       "requiresObservabilityAuth": 1
     }
   },
@@ -21,110 +22,132 @@
     {
       "prefix": "/",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 1103
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 1057
     },
     {
       "prefix": "/admin",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 998
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 950
     },
     {
       "prefix": "/admin",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 1045
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 999
     },
     {
       "prefix": "/admin/assets",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 1037
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 991
     },
     {
       "prefix": "/api",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 789
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 197
     },
     {
       "prefix": "/api",
       "middleware": [
         "isLoggedIn"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 810
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 221
+    },
+    {
+      "prefix": "/api",
+      "middleware": [
+        "isLoggedIn"
+      ],
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 222
     },
     {
       "prefix": "/api",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 835
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 262
     },
     {
       "prefix": "/api/auth/session",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 806
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 217
     },
     {
       "prefix": "/api/device-proxy",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 832
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 259
     },
     {
       "prefix": "/api/docs",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 807
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 218
     },
     {
       "prefix": "/api/grafana",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 794
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 202
     },
     {
       "prefix": "/api/notifications",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 790
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 198
     },
     {
       "prefix": "/api/notifications",
       "middleware": [
         "isLoggedIn"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 808
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 219
     },
     {
       "prefix": "/api/oauth",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 798
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 209
+    },
+    {
+      "prefix": "/api/organization/deletion",
+      "middleware": [
+        "httpTenantLogScope()"
+      ],
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 153
     },
     {
       "prefix": "/api/uploads",
       "middleware": [
         "isLoggedIn"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 809
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 220
     },
     {
       "prefix": "/api/zitadel/actions",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 801
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 212
     },
     {
       "prefix": "/assets",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 1063
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 1017
+    },
+    {
+      "prefix": "/automation-hooks",
+      "middleware": [],
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 257
     },
     {
       "prefix": "/grafana",
@@ -132,52 +155,46 @@
         "isLoggedIn",
         "requireGrafanaPermission"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 812
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 224
     },
     {
       "prefix": "/images",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 1093
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 1047
     },
     {
       "prefix": "/images/devices",
       "middleware": [
         "express.static(path.join(clientPath, 'images/devices'), { ma"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 1076
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 1030
     },
     {
       "prefix": "/llms.txt",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 833
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 260
     },
     {
       "prefix": "/mcp",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 834
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 261
     },
     {
       "prefix": "/media",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 836
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 263
     },
     {
       "prefix": "/media",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 837
-    },
-    {
-      "prefix": "/media",
-      "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 838
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 264
     },
     {
       "prefix": "/node-red",
@@ -186,133 +203,77 @@
         "isNotDefaultUser",
         "requireNodeRedPermission"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 822
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 249
     },
     {
       "prefix": "/plugins/:plugin/public",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 728
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 782
+    },
+    {
+      "prefix": "/templates",
+      "middleware": [],
+      "sourceFile": "backend/src/modules/integrations/application/services/web/templateReview.ts",
+      "sourceLine": 131
     },
     {
       "prefix": "/uploads/floor-plans",
       "middleware": [
         "isLoggedIn",
-        "uploadAccessGate(extractFloorPlanAccess)",
-        "svgInlineHardeningMiddleware()"
+        "uploadAccessGate(extractFloorPlanAccess)"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 714
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 177
     }
   ],
   "routes": [
     {
-      "method": "DELETE",
+      "method": "GET",
       "path": "/",
-      "middleware": [
-        "httpRouteLimit(SESSION_LIMIT)"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/authSession.ts",
-      "sourceLine": 37,
+      "middleware": [],
+      "sourceFile": "backend/src/modules/integrations/application/services/web/templateReview.ts",
+      "sourceLine": 121,
       "authModel": "public"
-    },
-    {
-      "method": "DELETE",
-      "path": "/",
-      "middleware": [
-        "refuseStatelessStreamMethods",
-        "requireMcpBearer",
-        "requireMcpAccess",
-        "mcpRateLimit"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/mcp.ts",
-      "sourceLine": 2372,
-      "authModel": "mcp-credential"
-    },
-    {
-      "method": "GET",
-      "path": "/",
-      "middleware": [
-        "isLoggedInOrRedirect",
-        "docsRateLimit"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/apiDocs.ts",
-      "sourceLine": 116,
-      "authModel": "isLoggedIn"
-    },
-    {
-      "method": "GET",
-      "path": "/",
-      "middleware": [
-        "refuseStatelessStreamMethods",
-        "requireMcpBearer",
-        "requireMcpAccess",
-        "mcpRateLimit"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/mcp.ts",
-      "sourceLine": 2357,
-      "authModel": "mcp-credential"
-    },
-    {
-      "method": "POST",
-      "path": "/",
-      "middleware": [
-        "httpRouteLimit(SESSION_LIMIT)",
-        "isLoggedIn"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/authSession.ts",
-      "sourceLine": 27,
-      "authModel": "isLoggedIn"
-    },
-    {
-      "method": "POST",
-      "path": "/",
-      "middleware": [
-        "requireMcpBearer",
-        "requireMcpAccess",
-        "mcpRateLimit",
-        "express.json({limit: '4mb'})"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/mcp.ts",
-      "sourceLine": 2349,
-      "authModel": "mcp-credential"
     },
     {
       "method": "GET",
       "path": "/*splat",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 1121,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 1075,
       "authModel": "public"
     },
     {
       "method": "GET",
       "path": "/admin/*splat",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 1050,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 1004,
       "authModel": "public"
     },
     {
-      "method": "POST",
-      "path": "/alert-webhook/:orgId",
+      "method": "GET",
+      "path": "/assets/:id",
       "middleware": [
-        "express.json({limit: deps.maxBodyBytes})"
+        "isLoggedIn",
+        "httpRouteLimit({ name: 'asset-get', capacityPerMin: tuning.h"
       ],
-      "sourceFile": "backend/src/modules/web/routes/grafanaAlertWebhook.ts",
-      "sourceLine": 211,
-      "authModel": "public"
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/assetUploadRoutes.ts",
+      "sourceLine": 84,
+      "authModel": "isLoggedIn",
+      "mount": "/api"
     },
     {
       "method": "POST",
       "path": "/audit-log/download-ticket/:filename",
       "middleware": [
-        "requiresAuditView",
+        "this.guards.requiresAuditView",
         "httpRouteLimit({ name: 'audit-log-download-ticket', capacity"
       ],
-      "sourceFile": "backend/src/modules/web/routes/auditDownload.ts",
-      "sourceLine": 130,
+      "sourceFile": "backend/src/modules/audit/api/controllers/auditDownload.controller.ts",
+      "sourceLine": 45,
       "authModel": "requiresAuditView",
       "mount": "/api"
     },
@@ -322,10 +283,33 @@
       "middleware": [
         "httpRouteLimit({ name: 'audit-log-download', capacityPerMin:"
       ],
-      "sourceFile": "backend/src/modules/web/routes/auditDownload.ts",
-      "sourceLine": 79,
+      "sourceFile": "backend/src/modules/audit/api/controllers/auditDownload.controller.ts",
+      "sourceLine": 36,
       "authModel": "public",
       "mount": "/api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/",
+      "middleware": [
+        "httpRouteLimit(SESSION_LIMIT)"
+      ],
+      "sourceFile": "backend/src/modules/identity-access/application/services/web/routes/authSession.ts",
+      "sourceLine": 38,
+      "authModel": "public",
+      "mount": "/api/auth/session"
+    },
+    {
+      "method": "POST",
+      "path": "/",
+      "middleware": [
+        "httpRouteLimit(SESSION_LIMIT)",
+        "isLoggedIn"
+      ],
+      "sourceFile": "backend/src/modules/identity-access/application/services/web/routes/authSession.ts",
+      "sourceLine": 28,
+      "authModel": "isLoggedIn",
+      "mount": "/api/auth/session"
     },
     {
       "method": "GET",
@@ -334,8 +318,8 @@
         "httpRouteLimit({ name: 'control-plane-deploy-manifest', capa",
         "requiresAdmin"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 635,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 706,
       "authModel": "requiresAdmin"
     },
     {
@@ -343,11 +327,11 @@
       "path": "/api/control-plane/device-usage",
       "middleware": [
         "httpRouteLimit({ name: 'control-plane-device-usage', capacit",
-        "requiresAdmin"
+        "requiresServerHealth"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 652,
-      "authModel": "requiresAdmin"
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 723,
+      "authModel": "requiresServerHealth"
     },
     {
       "method": "ALL",
@@ -355,8 +339,8 @@
       "middleware": [
         "requireDeviceGuiSession"
       ],
-      "sourceFile": "backend/src/modules/web/deviceGuiOrigin.ts",
-      "sourceLine": 517,
+      "sourceFile": "backend/src/modules/integrations/application/services/web/deviceGuiOrigin.ts",
+      "sourceLine": 530,
       "authModel": "device-gui-session"
     },
     {
@@ -364,10 +348,10 @@
       "path": "/:shellyID/camera/:componentId/snapshot",
       "middleware": [
         "httpRouteLimit({ name: 'device-proxy-camera-snapshot', capac",
-        "validateDeviceAccess()"
+        "this.validateDeviceAccess()"
       ],
-      "sourceFile": "backend/src/modules/web/routes/device-proxy.ts",
-      "sourceLine": 417,
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/device-proxy.ts",
+      "sourceLine": 496,
       "authModel": "route-permission",
       "mount": "/api/device-proxy"
     },
@@ -377,10 +361,10 @@
       "middleware": [
         "express.json()",
         "httpRouteLimit({ name: 'device-proxy-camera-streamer-stop', ",
-        "validateDeviceAccess()"
+        "this.validateDeviceAccess()"
       ],
-      "sourceFile": "backend/src/modules/web/routes/device-proxy.ts",
-      "sourceLine": 450,
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/device-proxy.ts",
+      "sourceLine": 542,
       "authModel": "route-permission",
       "mount": "/api/device-proxy"
     },
@@ -389,10 +373,10 @@
       "path": "/:shellyID/gui-debug",
       "middleware": [
         "httpRouteLimit({ name: 'device-proxy-gui-debug', capacityPer",
-        "validateDeviceAccess({requireDevice: false})"
+        "this.validateDeviceAccess({requireDevice: false})"
       ],
-      "sourceFile": "backend/src/modules/web/routes/device-proxy.ts",
-      "sourceLine": 691,
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/device-proxy.ts",
+      "sourceLine": 585,
       "authModel": "route-permission",
       "mount": "/api/device-proxy"
     },
@@ -401,10 +385,10 @@
       "path": "/:shellyID/info",
       "middleware": [
         "httpRouteLimit({ name: 'device-proxy-info', capacityPerMin: ",
-        "validateDeviceAccess()"
+        "this.validateDeviceAccess()"
       ],
-      "sourceFile": "backend/src/modules/web/routes/device-proxy.ts",
-      "sourceLine": 305,
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/device-proxy.ts",
+      "sourceLine": 458,
       "authModel": "route-permission",
       "mount": "/api/device-proxy"
     },
@@ -413,10 +397,10 @@
       "path": "/devices/:deviceId/gui-session",
       "middleware": [
         "httpRouteLimit({ name: 'device-gui-session', capacityPerMin:",
-        "isLoggedIn"
+        "this.guards.isLoggedIn"
       ],
-      "sourceFile": "backend/src/modules/web/routes/device-proxy.ts",
-      "sourceLine": 123,
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/device-proxy.ts",
+      "sourceLine": 189,
       "authModel": "isLoggedIn",
       "mount": "/api/device-proxy"
     },
@@ -425,36 +409,84 @@
       "path": "/devices/:deviceId/info",
       "middleware": [
         "httpRouteLimit({ name: 'device-gui-info', capacityPerMin: tu",
-        "isLoggedIn"
+        "this.guards.isLoggedIn"
       ],
-      "sourceFile": "backend/src/modules/web/routes/device-proxy.ts",
-      "sourceLine": 102,
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/device-proxy.ts",
+      "sourceLine": 163,
       "authModel": "isLoggedIn",
       "mount": "/api/device-proxy"
     },
     {
       "method": "GET",
+      "path": "/",
+      "middleware": [
+        "this.guards.isLoggedInOrRedirect",
+        "docsRateLimit"
+      ],
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/apiDocs.ts",
+      "sourceLine": 127,
+      "authModel": "isLoggedIn",
+      "mount": "/api/docs"
+    },
+    {
+      "method": "GET",
+      "path": "/embedded-apps",
+      "middleware": [
+        "this.guards.isLoggedInOrRedirect",
+        "docsRateLimit"
+      ],
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/apiDocs.ts",
+      "sourceLine": 145,
+      "authModel": "isLoggedIn",
+      "mount": "/api/docs"
+    },
+    {
+      "method": "GET",
+      "path": "/openapi.json",
+      "middleware": [
+        "this.guards.isLoggedInOrRedirect",
+        "docsRateLimit"
+      ],
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/apiDocs.ts",
+      "sourceLine": 106,
+      "authModel": "isLoggedIn",
+      "mount": "/api/docs"
+    },
+    {
+      "method": "GET",
       "path": "/exports/download/:filename",
       "middleware": [
-        "isLoggedIn",
+        "this.guards.isLoggedIn",
         "httpRouteLimit({ name: 'exports-download', capacityPerMin: t"
       ],
-      "sourceFile": "backend/src/modules/web/routes/auditDownload.ts",
-      "sourceLine": 182,
+      "sourceFile": "backend/src/modules/audit/api/controllers/auditDownload.controller.ts",
+      "sourceLine": 76,
       "authModel": "isLoggedIn",
       "mount": "/api"
+    },
+    {
+      "method": "POST",
+      "path": "/alert-webhook/:orgId",
+      "middleware": [
+        "express.json({limit: deps.maxBodyBytes})"
+      ],
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/grafanaAlertWebhookRoutes.ts",
+      "sourceLine": 63,
+      "authModel": "public",
+      "mount": "/api/grafana"
     },
     {
       "method": "POST",
       "path": "/email-assets",
       "middleware": [
         "isLoggedIn",
-        "requiresAnyPermission('notifications:create', 'notifications",
+        "this.guards.requiresAnyPermission( 'notifications:create', '",
         "httpRouteLimit({ name: 'email-asset-upload', capacityPerMin:",
-        "upload.single('file')"
+        "requireUploadCaller({organization: true})",
+        "singleUpload(upload, 'file')"
       ],
-      "sourceFile": "backend/src/modules/web/routes/emailAssets.ts",
-      "sourceLine": 62,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/emailAssetsRoutes.ts",
+      "sourceLine": 74,
       "authModel": "requiresPermission",
       "mount": "/api/notifications"
     },
@@ -463,12 +495,23 @@
       "path": "/email-assets/:id",
       "middleware": [
         "isLoggedIn",
-        "requiresAnyPermission('notifications:read')",
+        "this.guards.requiresAnyPermission('notifications:read')",
         "httpRouteLimit({ name: 'email-asset-download', capacityPerMi"
       ],
-      "sourceFile": "backend/src/modules/web/routes/emailAssets.ts",
-      "sourceLine": 129,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/emailAssetsRoutes.ts",
+      "sourceLine": 89,
       "authModel": "requiresPermission",
+      "mount": "/api/notifications"
+    },
+    {
+      "method": "POST",
+      "path": "/provider-receipts/:provider",
+      "middleware": [
+        "httpRouteLimit({name: 'provider-receipts', capacityPerMin: 1"
+      ],
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/providerReceipts.ts",
+      "sourceLine": 29,
+      "authModel": "public",
       "mount": "/api/notifications"
     },
     {
@@ -477,20 +520,82 @@
       "middleware": [
         "httpRouteLimit({ name: 'oauth-email-callback', // Callback i"
       ],
-      "sourceFile": "backend/src/modules/web/routes/oauthEmail.ts",
-      "sourceLine": 38,
+      "sourceFile": "backend/src/modules/alerts-notifications/application/services/web/routes/oauthEmail.ts",
+      "sourceLine": 49,
       "authModel": "public",
       "mount": "/api/oauth"
     },
     {
       "method": "GET",
-      "path": "/reports/download/:filename",
+      "path": "/:operationId",
+      "middleware": [
+        "httpTenantLogScope()",
+        "this.requireDeletionReceiptIdentity"
+      ],
+      "sourceFile": "backend/src/modules/organization-lifecycle/application/services/web/routes/organizationDeletionStatus.ts",
+      "sourceLine": 53,
+      "authModel": "route-permission",
+      "mount": "/api/organization/deletion"
+    },
+    {
+      "method": "POST",
+      "path": "/receipts",
+      "middleware": [
+        "httpTenantLogScope()",
+        "this.requireDeletionReceiptIdentity"
+      ],
+      "sourceFile": "backend/src/modules/organization-lifecycle/application/services/web/routes/organizationDeletionStatus.ts",
+      "sourceLine": 59,
+      "authModel": "route-permission",
+      "mount": "/api/organization/deletion"
+    },
+    {
+      "method": "GET",
+      "path": "/organization/exports/:id",
       "middleware": [
         "isLoggedIn",
+        "this.guards.isLoggedIn",
+        "httpRouteLimit({ name: 'organization-export-download', capac"
+      ],
+      "sourceFile": "backend/src/modules/organization-lifecycle/application/services/web/routes/organizationExport.ts",
+      "sourceLine": 33,
+      "authModel": "isLoggedIn",
+      "mount": "/api"
+    },
+    {
+      "method": "GET",
+      "path": "/reports/download/:filename",
+      "middleware": [
+        "this.guards.isLoggedIn",
         "httpRouteLimit({ name: 'reports-download', capacityPerMin: t"
       ],
-      "sourceFile": "backend/src/modules/web/routes/auditDownload.ts",
-      "sourceLine": 170,
+      "sourceFile": "backend/src/modules/audit/api/controllers/auditDownload.controller.ts",
+      "sourceLine": 64,
+      "authModel": "isLoggedIn",
+      "mount": "/api"
+    },
+    {
+      "method": "POST",
+      "path": "/tariff/live/:token",
+      "middleware": [
+        "httpRouteLimit({name: 'tariff-live-push', capacityPerMin: 12"
+      ],
+      "sourceFile": "backend/src/modules/integrations/application/services/web/routes/tariffLivePush.ts",
+      "sourceLine": 31,
+      "authModel": "public",
+      "mount": "/api"
+    },
+    {
+      "method": "POST",
+      "path": "/uploads/asset",
+      "middleware": [
+        "isLoggedIn",
+        "httpRouteLimit({ name: 'asset-upload', capacityPerMin: tunin",
+        "requireUploadCaller({organization: true})",
+        "singleUpload(upload, 'file')"
+      ],
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/assetUploadRoutes.ts",
+      "sourceLine": 73,
       "authModel": "isLoggedIn",
       "mount": "/api"
     },
@@ -500,22 +605,40 @@
       "middleware": [
         "isLoggedIn",
         "httpRouteLimit({ name: 'floor-plan-upload', capacityPerMin: ",
-        "upload.single('file')"
+        "requireUploadCaller({organization: false})",
+        "singleUpload(upload, 'file')"
       ],
-      "sourceFile": "backend/src/modules/web/routes/floorPlanUpload.ts",
-      "sourceLine": 35,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/floorPlanUploadRoutes.ts",
+      "sourceLine": 53,
       "authModel": "isLoggedIn",
       "mount": "/api/uploads"
     },
     {
+      "method": "POST",
+      "path": "/grant-removed",
+      "middleware": [],
+      "sourceFile": "backend/src/modules/identity-access/application/services/web/routes/zitadelActions.ts",
+      "sourceLine": 40,
+      "authModel": "public",
+      "mount": "/api/zitadel/actions"
+    },
+    {
       "method": "GET",
-      "path": "/assets/:id",
-      "middleware": [
-        "httpRouteLimit({ name: 'asset-get', capacityPerMin: tuning.h"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/assetUpload.ts",
-      "sourceLine": 183,
-      "authModel": "public"
+      "path": "/healthz",
+      "middleware": [],
+      "sourceFile": "backend/src/modules/identity-access/application/services/web/routes/zitadelActions.ts",
+      "sourceLine": 24,
+      "authModel": "public",
+      "mount": "/api/zitadel/actions"
+    },
+    {
+      "method": "POST",
+      "path": "/user-removed",
+      "middleware": [],
+      "sourceFile": "backend/src/modules/identity-access/application/services/web/routes/zitadelActions.ts",
+      "sourceLine": 30,
+      "authModel": "public",
+      "mount": "/api/zitadel/actions"
     },
     {
       "method": "POST",
@@ -523,18 +646,18 @@
       "middleware": [
         "httpRouteLimit({ name: 'login-flow', capacityPerMin: tuning."
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 843,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 801,
       "authModel": "public"
     },
     {
       "method": "GET",
       "path": "/:hookId",
       "middleware": [
-        "httpRouteLimit(hookLimit())"
+        "httpRouteLimit(AutomationHooksRoutes.hookLimit())"
       ],
-      "sourceFile": "backend/src/modules/web/routes/automationHooks.ts",
-      "sourceLine": 204,
+      "sourceFile": "backend/src/modules/automation/application/services/web/routes/automationHooks.ts",
+      "sourceLine": 65,
       "authModel": "public",
       "mount": "/automation-hooks"
     },
@@ -542,10 +665,10 @@
       "method": "POST",
       "path": "/:hookId",
       "middleware": [
-        "httpRouteLimit(hookLimit())"
+        "httpRouteLimit(AutomationHooksRoutes.hookLimit())"
       ],
-      "sourceFile": "backend/src/modules/web/routes/automationHooks.ts",
-      "sourceLine": 205,
+      "sourceFile": "backend/src/modules/automation/application/services/web/routes/automationHooks.ts",
+      "sourceLine": 70,
       "authModel": "public",
       "mount": "/automation-hooks"
     },
@@ -553,57 +676,40 @@
       "method": "PUT",
       "path": "/:hookId",
       "middleware": [
-        "httpRouteLimit(hookLimit())"
+        "httpRouteLimit(AutomationHooksRoutes.hookLimit())"
       ],
-      "sourceFile": "backend/src/modules/web/routes/automationHooks.ts",
-      "sourceLine": 206,
+      "sourceFile": "backend/src/modules/automation/application/services/web/routes/automationHooks.ts",
+      "sourceLine": 75,
       "authModel": "public",
       "mount": "/automation-hooks"
     },
     {
       "method": "GET",
-      "path": "/embedded-apps",
-      "middleware": [
-        "isLoggedInOrRedirect",
-        "docsRateLimit"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/apiDocs.ts",
-      "sourceLine": 141,
-      "authModel": "isLoggedIn"
-    },
-    {
-      "method": "POST",
-      "path": "/grant-removed",
-      "middleware": [],
-      "sourceFile": "backend/src/modules/web/routes/zitadelActions.ts",
-      "sourceLine": 24,
-      "authModel": "public"
-    },
-    {
-      "method": "GET",
       "path": "/health",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 609,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 680,
       "authModel": "public"
     },
     {
       "method": "GET",
       "path": "/health/components/coverage",
       "middleware": [
-        "requiresAdmin"
+        "requiresServerHealth"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 946,
-      "authModel": "requiresAdmin"
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 267,
+      "authModel": "requiresServerHealth"
     },
     {
       "method": "GET",
       "path": "/health/db-writes",
-      "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 675,
-      "authModel": "public"
+      "middleware": [
+        "requiresServerHealth"
+      ],
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 746,
+      "authModel": "requiresServerHealth"
     },
     {
       "method": "POST",
@@ -612,36 +718,36 @@
         "requiresPlatformAdmin",
         "express.json()"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 880,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 839,
       "authModel": "requiresPlatformAdmin"
     },
     {
       "method": "GET",
       "path": "/health/debug-report",
       "middleware": [
-        "isLoggedIn"
+        "requiresServerHealth"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 865,
-      "authModel": "isLoggedIn"
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 824,
+      "authModel": "requiresServerHealth"
     },
     {
       "method": "GET",
       "path": "/health/full",
       "middleware": [
-        "requiresAdmin"
+        "requiresServerHealth"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 860,
-      "authModel": "requiresAdmin"
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 819,
+      "authModel": "requiresServerHealth"
     },
     {
       "method": "GET",
       "path": "/health/live",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 613,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 684,
       "authModel": "public"
     },
     {
@@ -651,17 +757,19 @@
         "requiresPlatformAdmin",
         "express.json()"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 925,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 884,
       "authModel": "requiresPlatformAdmin"
     },
     {
       "method": "GET",
       "path": "/health/log-levels",
-      "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 683,
-      "authModel": "public"
+      "middleware": [
+        "requiresServerHealth"
+      ],
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 754,
+      "authModel": "requiresServerHealth"
     },
     {
       "method": "POST",
@@ -670,8 +778,8 @@
         "requiresPlatformAdmin",
         "express.json()"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 900,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 859,
       "authModel": "requiresPlatformAdmin"
     },
     {
@@ -680,8 +788,8 @@
       "middleware": [
         "requiresPlatformAdmin"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 916,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 875,
       "authModel": "requiresPlatformAdmin"
     },
     {
@@ -690,54 +798,76 @@
       "middleware": [
         "httpRouteLimit({name: 'health-ready', capacityPerMin: 120})"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 617,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 688,
       "authModel": "public"
     },
     {
       "method": "GET",
       "path": "/health/redis",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 679,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 750,
       "authModel": "public"
     },
     {
       "method": "GET",
       "path": "/health/streams",
       "middleware": [
-        "isLoggedIn"
+        "requiresServerHealth"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 871,
-      "authModel": "isLoggedIn"
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 830,
+      "authModel": "requiresServerHealth"
+    },
+    {
+      "method": "DELETE",
+      "path": "/",
+      "middleware": [
+        "McpRoutes.refuseStatelessStreamMethods",
+        "requireMcpBearer",
+        "requireMcpAccess",
+        "McpRoutes.mcpRateLimit"
+      ],
+      "sourceFile": "backend/src/modules/ai-assistant/application/services/web/routes/mcp.ts",
+      "sourceLine": 1000,
+      "authModel": "mcp-credential",
+      "mount": "/mcp"
     },
     {
       "method": "GET",
-      "path": "/healthz",
-      "middleware": [],
-      "sourceFile": "backend/src/modules/web/routes/zitadelActions.ts",
-      "sourceLine": 8,
-      "authModel": "public"
+      "path": "/",
+      "middleware": [
+        "McpRoutes.refuseStatelessStreamMethods",
+        "requireMcpBearer",
+        "requireMcpAccess",
+        "McpRoutes.mcpRateLimit"
+      ],
+      "sourceFile": "backend/src/modules/ai-assistant/application/services/web/routes/mcp.ts",
+      "sourceLine": 990,
+      "authModel": "mcp-credential",
+      "mount": "/mcp"
     },
     {
       "method": "POST",
-      "path": "/importBackup",
+      "path": "/",
       "middleware": [
-        "requiresAnyPermission('devices:update')",
-        "httpRouteLimit({ name: 'backup-import', capacityPerMin: tuni",
-        "uploadBackupFile.single('backup')"
+        "requireMcpBearer",
+        "requireMcpAccess",
+        "McpRoutes.mcpRateLimit",
+        "express.json({limit: '4mb'})"
       ],
-      "sourceFile": "backend/src/modules/web/routes/backupImport.ts",
-      "sourceLine": 26,
-      "authModel": "requiresPermission"
+      "sourceFile": "backend/src/modules/ai-assistant/application/services/web/routes/mcp.ts",
+      "sourceLine": 982,
+      "authModel": "mcp-credential",
+      "mount": "/mcp"
     },
     {
       "method": "GET",
       "path": "/deleteBackground",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/routes/media.ts",
-      "sourceLine": 246,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/mediaRoutes.ts",
+      "sourceLine": 136,
       "authModel": "public",
       "mount": "/media"
     },
@@ -745,10 +875,10 @@
       "method": "POST",
       "path": "/deleteBackground",
       "middleware": [
-        "requiresAdmin"
+        "this.guards.requiresAdmin"
       ],
-      "sourceFile": "backend/src/modules/web/routes/media.ts",
-      "sourceLine": 230,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/mediaRoutes.ts",
+      "sourceLine": 130,
       "authModel": "requiresAdmin",
       "mount": "/media"
     },
@@ -758,18 +888,18 @@
       "middleware": [
         "httpRouteLimit({ name: 'firmware-file-download', capacityPer"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 747,
+      "sourceFile": "backend/src/app/wiring/firmwareWeb/controllers/firmwareFileDownload.controller.ts",
+      "sourceLine": 20,
       "authModel": "public"
     },
     {
       "method": "GET",
       "path": "/getAllBackgrounds",
       "middleware": [
-        "isLoggedIn",
+        "this.guards.isLoggedIn",
         "httpRouteLimit({ name: 'media-list-backgrounds', capacityPer"
       ],
-      "sourceFile": "backend/src/modules/web/routes/media.ts",
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/mediaRoutes.ts",
       "sourceLine": 90,
       "authModel": "isLoggedIn",
       "mount": "/media"
@@ -778,50 +908,63 @@
       "method": "GET",
       "path": "/getAllReportImages",
       "middleware": [
-        "isLoggedIn",
+        "this.guards.isLoggedIn",
         "httpRouteLimit({ name: 'media-list-report-images', capacityP"
       ],
-      "sourceFile": "backend/src/modules/web/routes/media.ts",
-      "sourceLine": 250,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/mediaRoutes.ts",
+      "sourceLine": 140,
       "authModel": "isLoggedIn",
+      "mount": "/media"
+    },
+    {
+      "method": "POST",
+      "path": "/importBackup",
+      "middleware": [
+        "this.guards.requiresAnyPermission('devices:update')",
+        "httpRouteLimit({ name: 'backup-import', capacityPerMin: tuni",
+        "singleUpload(this.uploadBackupFile, 'backup')"
+      ],
+      "sourceFile": "backend/src/modules/organization-lifecycle/application/services/web/routes/backupImport.ts",
+      "sourceLine": 41,
+      "authModel": "requiresPermission",
       "mount": "/media"
     },
     {
       "method": "POST",
       "path": "/uploadBackground",
       "middleware": [
-        "requiresAdmin",
+        "this.guards.requiresAdmin",
         "httpRouteLimit({ name: 'media-upload-background', capacityPe",
-        "upload.single('image')"
+        "requireUploadCaller({organization: true})",
+        "singleUpload(upload, 'image')"
       ],
-      "sourceFile": "backend/src/modules/web/routes/media.ts",
-      "sourceLine": 108,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/mediaRoutes.ts",
+      "sourceLine": 101,
       "authModel": "requiresAdmin",
       "mount": "/media"
     },
     {
       "method": "POST",
-      "path": "/uploadFirmwareFile",
+      "path": "/media/uploadFirmwareFile",
       "middleware": [
-        "requiresPlatformAdmin",
+        "this.guards.requiresPlatformAdmin",
         "httpRouteLimit({ name: 'media-upload-firmware', capacityPerM",
-        "uploadFirmwareFile.single('firmware')"
+        "singleUpload(createUploadMulter(64 * 1024 * 1024), 'firmware"
       ],
-      "sourceFile": "backend/src/modules/web/routes/firmwareUpload.ts",
-      "sourceLine": 22,
-      "authModel": "requiresPlatformAdmin",
-      "mount": "/media"
+      "sourceFile": "backend/src/app/wiring/firmwareWeb/controllers/firmwareUpload.controller.ts",
+      "sourceLine": 31,
+      "authModel": "requiresPlatformAdmin"
     },
     {
       "method": "POST",
       "path": "/uploadProfilePic",
       "middleware": [
-        "isLoggedIn",
+        "this.guards.isLoggedIn",
         "httpRouteLimit({ name: 'media-upload-profile-pic', capacityP",
-        "upload.single('image')"
+        "singleUpload(upload, 'image')"
       ],
-      "sourceFile": "backend/src/modules/web/routes/media.ts",
-      "sourceLine": 163,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/mediaRoutes.ts",
+      "sourceLine": 113,
       "authModel": "isLoggedIn",
       "mount": "/media"
     },
@@ -829,12 +972,13 @@
       "method": "POST",
       "path": "/uploadReportImage",
       "middleware": [
-        "requiresAdmin",
+        "this.guards.requiresAdmin",
         "httpRouteLimit({ name: 'media-upload-report-image', capacity",
-        "uploadReportImage.single('image')"
+        "requireUploadCaller({organization: true})",
+        "singleUpload(uploadReportImage, 'image')"
       ],
-      "sourceFile": "backend/src/modules/web/routes/media.ts",
-      "sourceLine": 270,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/mediaRoutes.ts",
+      "sourceLine": 151,
       "authModel": "requiresAdmin",
       "mount": "/media"
     },
@@ -845,128 +989,78 @@
         "httpRouteLimit({ name: 'metrics', capacityPerMin: tuning.htt",
         "requireObsAuth"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 692,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 763,
       "authModel": "requiresObservabilityAuth"
     },
     {
       "method": "DELETE",
       "path": "/node-red/session",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 821,
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 248,
       "authModel": "public"
     },
     {
       "method": "POST",
       "path": "/node-red/session",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 819,
-      "authModel": "public"
-    },
-    {
-      "method": "GET",
-      "path": "/openapi.json",
-      "middleware": [
-        "isLoggedInOrRedirect",
-        "docsRateLimit"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/apiDocs.ts",
-      "sourceLine": 93,
-      "authModel": "isLoggedIn"
-    },
-    {
-      "method": "POST",
-      "path": "/provider-receipts/:provider",
-      "middleware": [
-        "httpRouteLimit({name: 'provider-receipts', capacityPerMin: 1"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/providerReceipts.ts",
-      "sourceLine": 12,
+      "sourceFile": "backend/src/app/wiring/webRoutes.wiring.ts",
+      "sourceLine": 246,
       "authModel": "public"
     },
     {
       "method": "POST",
       "path": "/rpc",
       "middleware": [
-        "scopedTokenAuthMiddleware",
+        "rpc.tokenAuth",
         "rpcBodyAuth"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 560,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 596,
       "authModel": "isLoggedIn"
     },
     {
       "method": "GET",
       "path": "/rpc/:method",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 540,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 581,
       "authModel": "public"
     },
     {
       "method": "POST",
       "path": "/rpc/:method",
       "middleware": [
-        "scopedTokenAuthMiddleware",
+        "rpc.tokenAuth",
         "isLoggedIn"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 554,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 595,
       "authModel": "isLoggedIn"
-    },
-    {
-      "method": "POST",
-      "path": "/tariff/live/:token",
-      "middleware": [
-        "httpRouteLimit({name: 'tariff-live-push', capacityPerMin: 12"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/tariffLivePush.ts",
-      "sourceLine": 14,
-      "authModel": "public"
-    },
-    {
-      "method": "POST",
-      "path": "/uploads/asset",
-      "middleware": [
-        "httpRouteLimit({ name: 'asset-upload', capacityPerMin: tunin",
-        "upload.single('file')"
-      ],
-      "sourceFile": "backend/src/modules/web/routes/assetUpload.ts",
-      "sourceLine": 101,
-      "authModel": "public"
     },
     {
       "method": "GET",
       "path": "/uploads/backgrounds/*assetPath",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/routes/uploadAssets.ts",
-      "sourceLine": 114,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/uploadAssetsRoutes.ts",
+      "sourceLine": 143,
       "authModel": "public"
     },
     {
       "method": "GET",
       "path": "/uploads/profilePics/*assetPath",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/routes/uploadAssets.ts",
-      "sourceLine": 118,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/uploadAssetsRoutes.ts",
+      "sourceLine": 147,
       "authModel": "public"
     },
     {
       "method": "GET",
       "path": "/uploads/reportImages/*assetPath",
       "middleware": [],
-      "sourceFile": "backend/src/modules/web/routes/uploadAssets.ts",
-      "sourceLine": 122,
-      "authModel": "public"
-    },
-    {
-      "method": "POST",
-      "path": "/user-removed",
-      "middleware": [],
-      "sourceFile": "backend/src/modules/web/routes/zitadelActions.ts",
-      "sourceLine": 14,
+      "sourceFile": "backend/src/modules/places-dashboards/application/services/web/routes/uploadAssetsRoutes.ts",
+      "sourceLine": 151,
       "authModel": "public"
     },
     {
@@ -975,8 +1069,8 @@
       "middleware": [
         "httpRouteLimit({name: 'version', capacityPerMin: 120})"
       ],
-      "sourceFile": "backend/src/modules/web/index.ts",
-      "sourceLine": 626,
+      "sourceFile": "backend/src/platform/web/index.ts",
+      "sourceLine": 697,
       "authModel": "public"
     }
   ]

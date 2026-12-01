@@ -34,7 +34,9 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {usePermissions} from '@/composables/usePermissions';
+
 import Spinner from './Spinner.vue';
 
 const {canWrite} = usePermissions();

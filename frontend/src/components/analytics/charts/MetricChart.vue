@@ -26,6 +26,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import ChartCard from '@/components/charts/ChartCard.vue';
 import {useEChart} from '@/composables/useEChart';
 import {hexToRgba} from '@/helpers/chartUtils';
@@ -231,7 +232,7 @@ const option = computed(() => {
                     const val = (p.value as number) ?? 0;
                     return `${p.marker}${escapeHtml(String(p.seriesName))}: ${val.toFixed(props.precision)} ${escapeHtml(props.unit)}`;
                 });
-                return `${params[0].axisValue}<br/>${lines.join('<br/>')}`;
+                return `${escapeHtml(String(params[0].axisValue))}<br/>${lines.join('<br/>')}`;
             }
         },
         legend: {show: hasMinMax},

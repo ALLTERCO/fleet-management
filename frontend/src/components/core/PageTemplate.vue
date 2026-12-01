@@ -177,8 +177,10 @@
 
 <script setup lang="ts" generic="T">
 import '@/styles/device-page.css';
+
 import {computed, inject, type Ref, ref, useSlots, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import AlertBell from '@/components/core/AlertBell.vue';
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
@@ -189,14 +191,15 @@ import ListSourceRenderer from '@/components/core/pageTemplate/ListSourceRendere
 import PageToolbar from '@/components/core/pageTemplate/PageToolbar.vue';
 import SelectionBar from '@/components/core/SelectionBar.vue';
 import Skeleton from '@/components/core/Skeleton.vue';
-import type {
-    FetchPage,
-    UseListSource
-} from '@/composables/useListSource';
 import {useListSource} from '@/composables/useListSource';
 import {useReactiveListSource} from '@/composables/useReactiveListSource';
 import {FLEET_MANAGER_HTTP} from '@/constants';
 import {sectionForPath} from '@/helpers/sections';
+
+import type {
+    FetchPage,
+    UseListSource
+} from '@/composables/useListSource';
 import type {RouteTab, StatItem} from '@/types/page-template';
 
 const props = withDefaults(

@@ -15,10 +15,10 @@
         @drop="(e: DragEvent) => $emit('drop', e)"
     >
         <div class="csbc">
-            <div v-if="loading" class="csbc-body">
+            <div v-if="loading || scopeStatus === 'pending'" class="csbc-body">
                 <Skeleton v-for="n in 5" :key="n" variant="row" />
             </div>
-            <p v-else-if="failed" class="csbc-empty">
+            <p v-else-if="failed || scopeStatus === 'failed'" class="csbc-empty">
                 <i class="fas fa-triangle-exclamation" /> Failed to load
             </p>
             <div v-else-if="!bars.length" class="csbc-empty">No data</div>
@@ -42,6 +42,7 @@
 
 <script setup lang="ts">
 import {computed, onScopeDispose, ref, watch} from 'vue';
+
 import Skeleton from '@/components/core/Skeleton.vue';
 import {useDashboardContext} from '@/composables/useDashboardContext';
 import {useLocationDeviceScope} from '@/composables/useLocationDeviceScope';
@@ -55,6 +56,7 @@ import {
 import {useDevicesStore} from '@/stores/devices';
 import {extractDevicePower} from '@/stores/energyDashboard';
 import * as ws from '@/tools/websocket';
+
 import CardShell from './CardShell.vue';
 
 export type CrossSiteMetric =
@@ -94,7 +96,11 @@ const devicesStore = useDevicesStore();
 const siteLocations = useSiteLocations(
     computed(() => props.config.locationIds)
 );
-const {allDeviceIds, deviceIdsByRoot} = useLocationDeviceScope(
+const {
+    allDeviceIds,
+    deviceIdsByRoot,
+    status: scopeStatus
+} = useLocationDeviceScope(
     computed(() => siteLocations.value.map((loc) => loc.id))
 );
 
@@ -116,6 +122,8 @@ async function fetchEnergy() {
         return;
     }
     const id = ++abortId;
+    // A partial device list would query and show a partial total.
+    if (scopeStatus.value !== 'complete') return;
     loading.value = true;
     failed.value = false;
     const daysBack =
@@ -182,6 +190,7 @@ async function fetchEnergy() {
 watch(
     () => [
         props.config.metric,
+        scopeStatus.value,
         ...siteLocations.value.map((site) => site.id),
         ...allDeviceIds.value
     ],

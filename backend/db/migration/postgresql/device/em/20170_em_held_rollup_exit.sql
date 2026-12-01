@@ -10,7 +10,7 @@
 --
 -- Retention also takes its table lock with lock_timeout and retries, so it can
 -- no longer queue every raw insert behind one long writer.
--- Decision: docs/internal/decisions/em-held-rollup-exit.md.
+-- Decision record: em-held-rollup-exit (maintainers).
 --------------UP
 ALTER TABLE device_em.rollup_dirty ADD COLUMN IF NOT EXISTS abandoned_at TIMESTAMPTZ;
 

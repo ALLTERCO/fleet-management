@@ -29,18 +29,18 @@
                             <div class="db-tile">
                                 <div class="db-tile-label">Active / Total</div>
                                 <span class="db-tile-value">
-                                    {{ store.latest.dbPoolTotal - store.latest.dbPoolIdle }} / {{ store.latest.dbPoolTotal }}
+                                    {{ poolActive ?? 'Unavailable' }} / {{ store.latest.dbPoolTotal ?? 'Unavailable' }}
                                 </span>
                             </div>
                             <div class="db-tile">
                                 <div class="db-tile-label">Idle</div>
-                                <span class="db-tile-value db-text-success">{{ store.latest.dbPoolIdle }}</span>
+                                <span class="db-tile-value db-text-success">{{ store.latest.dbPoolIdle ?? 'Unavailable' }}</span>
                             </div>
                             <div class="db-tile">
                                 <div class="db-tile-label">Waiting</div>
                                 <div class="db-tile-row">
                                     <span class="db-tile-value" :class="poolWaitingClass">
-                                        {{ store.latest.dbPoolWaiting }}
+                                        {{ store.latest.dbPoolWaiting ?? 'Unavailable' }}
                                     </span>
                                     <SparkLine :data="cachedHistory.dbPoolWaiting" :color="chartColors.warning" :width="60" :height="20" />
                                 </div>
@@ -49,7 +49,7 @@
                                 <div class="db-tile-label">Avg Query Latency</div>
                                 <div class="db-tile-row">
                                     <span class="db-tile-value" :class="durationColor(store.latest.dbAvgMs)">
-                                        {{ formatMs(store.latest.dbAvgMs) }}
+                                        {{ (store.latest.dbAvgMs === null ? 'Unavailable' : formatMs(store.latest.dbAvgMs)) }}
                                     </span>
                                     <SparkLine :data="cachedHistory.dbAvgMs" :color="chartColors.primary" :width="60" :height="20" />
                                 </div>
@@ -60,12 +60,12 @@
                             <div
                                 class="db-bar-fill db-bar-fill--active"
                                 :style="{width: poolActivePercent + '%'}"
-                                :title="`Active: ${store.latest.dbPoolTotal - store.latest.dbPoolIdle}`"
+                                :title="`Active: ${poolActive ?? 'Unavailable'}`"
                             />
                             <div
                                 class="db-bar-fill db-bar-fill--idle"
                                 :style="{width: poolIdlePercent + '%'}"
-                                :title="`Idle: ${store.latest.dbPoolIdle}`"
+                                :title="`Idle: ${store.latest.dbPoolIdle ?? 'Unavailable'}`"
                             />
                         </div>
                         <div class="db-bar-legend">
@@ -81,20 +81,20 @@
                         <MonitoringGrid :columns="4">
                             <div class="db-tile">
                                 <div class="db-tile-label">Status Queue</div>
-                                <span class="db-tile-value" :class="store.latest.statusQueueSize > 100 ? 'db-text-danger' : ''">
-                                    {{ store.latest.statusQueueSize }}
+                                <span class="db-tile-value" :class="(store.latest.statusQueueSize !== null && store.latest.statusQueueSize > 100) ? 'db-text-danger' : ''">
+                                    {{ store.latest.statusQueueSize ?? 'Unavailable' }}
                                 </span>
                             </div>
                             <div class="db-tile">
                                 <div class="db-tile-label">Status Flushing</div>
                                 <span class="db-tile-value" :class="store.latest.statusFlushing ? 'db-text-warning' : ''">
-                                    {{ store.latest.statusFlushing ? 'Yes' : 'No' }}
+                                    {{ store.latest.statusFlushing === null ? 'Unavailable' : store.latest.statusFlushing ? 'Yes' : 'No' }}
                                 </span>
                             </div>
                             <div class="db-tile">
                                 <div class="db-tile-label">Audit Queue</div>
                                 <span class="db-tile-value" :class="auditQueueClass">
-                                    {{ store.latest.auditQueueLength }}
+                                    {{ store.latest.auditQueueLength ?? 'Unavailable' }}
                                 </span>
                             </div>
                             <div v-if="store.obsLevel >= 2" class="db-tile">
@@ -113,8 +113,8 @@
                             <div class="db-tile">
                                 <div class="db-tile-label">Last Flush Duration</div>
                                 <div class="db-tile-row">
-                                    <span class="db-tile-value" :class="flushDurationColor(store.latestMetrics?.modules?.statusQueue?.lastFlushMs ?? 0)">
-                                        {{ formatMs(store.latestMetrics?.modules?.statusQueue?.lastFlushMs ?? 0) }}
+                                    <span class="db-tile-value" :class="flushDurationColor(store.latest.lastFlushMs)">
+                                        {{ (store.latest.lastFlushMs === null ? 'Unavailable' : formatMs(store.latest.lastFlushMs)) }}
                                     </span>
                                     <SparkLine :data="cachedHistory.lastFlushMs" :color="chartColors.warning" :width="60" :height="20" />
                                 </div>
@@ -122,16 +122,16 @@
                             <div class="db-tile">
                                 <div class="db-tile-label">Last Flush Batch</div>
                                 <span class="db-tile-value">
-                                    {{ store.latestMetrics?.modules?.statusQueue?.lastFlushBatchSize ?? 0 }} rows
+                                    {{ store.latestMetrics?.modules?.statusQueue?.lastFlushBatchSize ?? 'Unavailable' }} rows
                                 </span>
                             </div>
                             <div class="db-tile">
                                 <div class="db-tile-label">Status Cache</div>
                                 <span class="db-tile-value">
-                                    {{ store.latestMetrics?.modules?.statusQueue?.statusCacheEntries ?? 0 }} entries
+                                    {{ store.latestMetrics?.modules?.statusQueue?.statusCacheEntries ?? 'Unavailable' }} entries
                                 </span>
                                 <div class="db-tile-sub">
-                                    {{ store.latestMetrics?.modules?.statusQueue?.statusCacheDevices ?? 0 }} devices
+                                    {{ store.latestMetrics?.modules?.statusQueue?.statusCacheDevices ?? 'Unavailable' }} devices
                                 </div>
                             </div>
                         </MonitoringGrid>
@@ -145,6 +145,7 @@
                             <div>
                                 <div class="db-chart-label">Pool Waiting Queries</div>
                                 <TimeSeriesChart
+                                    :timestamps="historyTimestamps"
                                     :data="cachedHistory.dbPoolWaiting"
                                     label="Waiting"
                                     :color="chartColors.warning"
@@ -155,6 +156,7 @@
                             <div>
                                 <div class="db-chart-label">Avg Query Latency</div>
                                 <TimeSeriesChart
+                                    :timestamps="historyTimestamps"
                                     :data="cachedHistory.dbAvgMs"
                                     label="Avg Latency"
                                     :color="chartColors.primary"
@@ -197,11 +199,11 @@
 
 <script setup lang="ts">
 import {type ComputedRef, computed, inject, ref } from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
-import type {Insight} from '@/components/monitoring/InsightPanel.vue';
 import InsightPanel from '@/components/monitoring/InsightPanel.vue';
 import MonitoringEmptyState from '@/components/monitoring/MonitoringEmptyState.vue';
 import MonitoringGrid from '@/components/monitoring/MonitoringGrid.vue';
@@ -212,11 +214,15 @@ import TimeSeriesChart from '@/components/monitoring/TimeSeriesChart.vue';
 import {chartColors} from '@/helpers/chartUtils';
 import {formatMs} from '@/helpers/format';
 import {useMonitoringStore} from '@/stores/monitoring';
+
+import type {Insight} from '@/components/monitoring/InsightPanel.vue';
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');
 
 const store = useMonitoringStore();
+
+const historyTimestamps = computed(() => store.history.map((point) => point.ts));
 
 const cachedHistory = computed(() => ({
     dbPoolWaiting: store.historyField('dbPoolWaiting'),
@@ -224,8 +230,13 @@ const cachedHistory = computed(() => ({
     lastFlushMs: store.historyField('lastFlushMs')
 }));
 
+const poolActive = computed(() => {
+    const s = store.latest;
+    return !s || s.dbPoolTotal === null || s.dbPoolIdle === null ? null : s.dbPoolTotal - s.dbPoolIdle;
+});
+
 const poolActivePercent = computed(() => {
-    if (!store.latest || store.latest.dbPoolTotal === 0) return 0;
+    if (!store.latest || store.latest.dbPoolTotal === null || store.latest.dbPoolIdle === null || store.latest.dbPoolTotal === 0) return 0;
     return Math.round(
         ((store.latest.dbPoolTotal - store.latest.dbPoolIdle) /
             store.latest.dbPoolTotal) *
@@ -233,7 +244,7 @@ const poolActivePercent = computed(() => {
     );
 });
 const poolIdlePercent = computed(() => {
-    if (!store.latest || store.latest.dbPoolTotal === 0) return 0;
+    if (!store.latest || store.latest.dbPoolTotal === null || store.latest.dbPoolIdle === null || store.latest.dbPoolTotal === 0) return 0;
     return Math.round(
         (store.latest.dbPoolIdle / store.latest.dbPoolTotal) * 100
     );
@@ -298,13 +309,15 @@ const sortedDbTimings = computed(() => {
     return entries;
 });
 
-function durationColor(ms: number): string {
+function durationColor(ms: number | null): string {
+    if (ms === null) return '';
     if (ms > 1000) return 'db-text-danger';
     if (ms > 200) return 'db-text-warning';
     return 'db-text-success';
 }
 
-function flushDurationColor(ms: number): string {
+function flushDurationColor(ms: number | null): string {
+    if (ms === null) return '';
     if (ms > 500) return 'db-text-danger';
     if (ms > 200) return 'db-text-warning';
     return '';
@@ -314,15 +327,15 @@ const insights = computed<Insight[]>(() => {
     const list: Insight[] = [];
     const s = store.latest;
     if (!s) return list;
-    if (s.dbPoolWaiting > 5) {
+    if ((s.dbPoolWaiting !== null && s.dbPoolWaiting > 5)) {
         list.push({
             icon: 'fas fa-database',
             title: 'DB Pool Exhausted',
-            description: `${s.dbPoolWaiting} queries waiting for a connection. All ${s.dbPoolTotal} pool connections are active.`,
+            description: `${s.dbPoolWaiting} queries waiting for a connection. ${s.dbPoolTotal === null ? 'Pool connection count is unavailable.' : `Pool connection count: ${s.dbPoolTotal}.`}`,
             action: 'Increase DB pool size, optimize slow queries, or check for connection leaks.',
             severity: 'critical'
         });
-    } else if (s.dbPoolWaiting > 0) {
+    } else if ((s.dbPoolWaiting !== null && s.dbPoolWaiting > 0)) {
         list.push({
             icon: 'fas fa-database',
             title: 'DB Pool Under Pressure',

@@ -7,6 +7,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+
 import {chartColors, hexToRgba} from '@/helpers/chartUtils';
 import {escapeHtml} from '@/helpers/texts';
 import echarts from '@/tools/echarts';
@@ -86,11 +87,13 @@ const option = computed(() => {
             formatter: (params: any) => {
                 const items = Array.isArray(params) ? params : [params];
                 const hour = items[0]?.name ?? '';
-                let html = `<div class="dash-tooltip"><div class="dash-tooltip__label">${hour}</div>`;
+                let html = `<div class="dash-tooltip"><div class="dash-tooltip__label">${escapeHtml(String(hour))}</div>`;
                 for (const p of items) {
                     if (p.value == null) continue;
-                    const color = p.color ?? primary;
-                    html += `<div class="dash-tooltip__row"><span class="dash-tooltip__dot" style="background:${color}"></span><span class="dash-tooltip__value">${escapeHtml(String(p.seriesName))}: ${p.value.toFixed(1)} ${props.unit ?? 'kWh'}</span></div>`;
+                    const color = escapeHtml(
+                        typeof p.color === 'string' ? p.color : primary
+                    );
+                    html += `<div class="dash-tooltip__row"><span class="dash-tooltip__dot" style="background:${color}"></span><span class="dash-tooltip__value">${escapeHtml(String(p.seriesName))}: ${p.value.toFixed(1)} ${escapeHtml(props.unit ?? 'kWh')}</span></div>`;
                 }
                 return `${html}</div>`;
             }

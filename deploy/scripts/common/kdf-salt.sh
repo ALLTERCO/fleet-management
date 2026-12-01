@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 
-kdf_salt_from_env_file() (
+# shellcheck source=deploy/scripts/common/envfile.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/envfile.sh"
+
+# Raw text of the stored salt, never evaluated and never validated.
+kdf_salt_from_env_file() {
   local state_file="$1"
   [ -f "$state_file" ] || return 1
-  unset FM_SECRET_KDF_SALT
-  # shellcheck source=/dev/null
-  source "$state_file"
-  printf '%s' "${FM_SECRET_KDF_SALT:-}"
-)
+  envfile_get "$state_file" FM_SECRET_KDF_SALT
+}
 
 kdf_salt_from_container() {
   local container="$1"

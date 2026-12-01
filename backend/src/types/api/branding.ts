@@ -1,4 +1,5 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const ORG_ID: JsonSchema = {type: 'string', minLength: 1, maxLength: 64};
@@ -154,10 +155,6 @@ export const BRANDING_SET_FONT_PARAMS_SCHEMA: JsonSchema = {
         contentType: FONT_CONTENT_TYPES
     }
 };
-
-export interface BrandingScopeOnly {
-    orgId: string;
-}
 
 export interface BrandingSetMailTemplateParams {
     orgId: string;

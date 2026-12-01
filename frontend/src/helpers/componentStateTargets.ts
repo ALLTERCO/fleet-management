@@ -4,6 +4,7 @@
 // door/window sensor with no promotion.
 
 import {normalizeMac} from '@/helpers/bluCardDedup';
+
 import type {bthomesensor_entity, entity_t} from '@/types/entities';
 
 export interface EntityTarget {

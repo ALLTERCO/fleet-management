@@ -30,10 +30,12 @@
 </template>
 
 <script setup lang="ts">
-import type {LocationKind} from '@api/location';
 import {computed} from 'vue';
-import type {TemperatureSummary} from '@/composables/useLocationRollups';
+
 import {visibleKpisForKind} from '@/helpers/location-kinds';
+
+import type {LocationKind} from '@api/location';
+import type {TemperatureSummary} from '@/composables/useLocationRollups';
 import type {OnlineSplit} from '@/helpers/locationRollups';
 
 const props = defineProps<{

@@ -1,0 +1,10 @@
+{
+    "src": {
+        "suspicious/noExplicitAny": 622,
+        "style/noNonNullAssertion": 102
+    },
+    "test": {
+        "suspicious/noExplicitAny": 587,
+        "style/noNonNullAssertion": 455
+    }
+}

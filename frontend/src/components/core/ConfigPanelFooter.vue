@@ -39,6 +39,7 @@
 
 <script setup lang="ts">
 import {ref} from 'vue';
+
 import ConfirmationModal from '../modals/ConfirmationModal.vue';
 import Button from './Button.vue';
 

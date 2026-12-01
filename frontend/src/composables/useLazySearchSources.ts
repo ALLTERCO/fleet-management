@@ -16,6 +16,7 @@
 
 import {useDebounceFn} from '@vueuse/core';
 import {reactive} from 'vue';
+
 import {useAlertsStore} from '@/stores/alerts';
 import {type TariffSummary, useBillingStore} from '@/stores/billing';
 import {useChannelsStore} from '@/stores/channels';

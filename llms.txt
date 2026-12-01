@@ -1,24 +1,69 @@
-# Shelly Fleet Manager AI Context
+# Shelly Fleet Manager
 
-Use this file as the small entrypoint before reading large docs.
+> Service for managing fleets of Shelly Gen2+ (Plus, Pro, Mini) and Wall
+> Display devices. Devices connect out to it over WebSocket. It has live
+> monitoring and control, alerts, energy and environment dashboards and
+> reports, device settings, firmware updates, role-based access, plugins, an
+> MCP endpoint for AI tools, and an HTTP and WebSocket API.
 
-## Start Here
+Every Fleet Manager server serves its API docs at `/api/docs` and the OpenAPI
+file at `/api/docs/openapi.json`, both behind login. They are the source of
+truth for that server.
+To look up one method, use the MCP tool `get_api_method` or `/api/docs`.
+The OpenAPI file and the full API reference are too large to read whole.
 
-- ai-index: docs/generated/ai-index.json — Start here before reading large generated files.
-- openapi: docs/generated/api.openapi.json — Use for exact params, responses, operation ids, and Scalar/MCP API tooling.
-- api-catalog: docs/generated/api-catalog.json — Use get_api_method (MCP) for one method; read this file only for bulk analysis.
-- host-contract: frontend/src/shell/template-host/generated/contract.ts — Use when building UI/template calls so the UI depends on the host layer, not raw backend details.
-- host-sdk: frontend/src/shell/template-host/index.ts — Use to discover the supported UI-facing domains and helpers.
-- host-sdk-index: docs/generated/host-sdk-index.json — Use to find the right @host domain before touching UI/template code.
-- ai-and-mcp-reference: docs/reference/ai-and-mcp.md — Use before UI, docs, or MCP work so agents follow the right contract layer.
-- deployment-guide: deploy/public/deployment.md — Use for Fleet Manager install/deploy commands and deploy-public.sh parameters.
-- separate-ui-host-sdk-guide: docs/reference/separate-ui-host-sdk.md — Use before building a separate UI, BM template UI, or Host SDK adapter.
-- docs-readme: docs/public/README.md — Use to find the right public guide or reference.
+## Run your own server
 
-## Main Rule
+- [README](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/README.md): what it is, requirements, quick start
+- [Deployment guide](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/deployment.md): install, upgrade, backup, rollback
+- [Installer reference](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/public/reference/deploy-public-reference.md): every command and option
+- [Settings reference](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/public/reference/env-reference.md): all FM_* settings
+- [Tuning](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/public/reference/tuning.md): sizing for large fleets
 
-Use Host SDK for UI/multi-UI work; use backend RPC/OpenAPI for backend/API contracts.
+## Connect an AI agent (MCP)
 
-## MCP Direction
+- [MCP for AI agents](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/23-mcp-for-ai-agents.md): POST /mcp, scoped keys
+- [MCP operations](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/reference/ai-mcp-operations.md): tools, limits, approvals, audit
+- [MCP client example](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/mcp.example.json): client config to copy
 
-Fleet Manager MCP provides local read-only documentation over stdio and authenticated, governed operations through POST /mcp on a running instance.
+## API
+
+- [Introduction](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/00-introduction.md)
+- [Quickstart](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/01-quickstart.md)
+- [Authentication](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/02-authentication.md)
+- [Authorization](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/03-authorization.md)
+- [Errors](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/06-errors.md)
+- [Rate limits](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/08-rate-limits.md)
+- [API catalog](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/generated/api-catalog.md): every method by area, one line each
+- [OpenAPI spec](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/generated/api.openapi.json): exact inputs and outputs; large, for tools
+
+## Concepts and guides
+
+- [Concepts](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/public/concepts/README.md): names, tags, groups
+- [Device model](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/public/concepts/device-model.md)
+- [Energy and reports](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/public/architecture/energy-and-reports.md)
+- [Energy API](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/16-energy.md)
+- [Alerts](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/15-alerts.md)
+- [Schedules](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/17-schedules.md)
+- [Webhooks](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/api/guides/22-webhooks.md)
+- [Dashboards](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/public/guides/dashboards.md)
+- [Backups](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/reference/backups.md)
+- [Rollback](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/reference/rollback.md)
+
+## Build on Fleet Manager
+
+- [Plugins](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/reference/plugins.md): write your own plugin; large
+- [Build your own UI](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/reference/separate-ui-host-sdk.md): separate or template UI on the Host SDK
+- [Host SDK index](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/generated/host-sdk-index.md): UI-facing domains and helpers
+
+## Project
+
+- [Changelog](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/CHANGELOG.md)
+- [Security policy](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/SECURITY.md)
+- [License](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/LICENSE)
+
+## Optional
+
+- [API reference](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/generated/api.md): every method in full; very large
+- [RPC inventory](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/generated/backend-rpc-inventory.md): owners and permissions per method; large
+- [AI index](https://raw.githubusercontent.com/ALLTERCO/fleet-management/main/docs/generated/ai-index.json): machine-readable map of all docs

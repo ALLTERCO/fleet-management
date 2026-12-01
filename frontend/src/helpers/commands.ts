@@ -4,14 +4,21 @@ import {
     substituteVariablesSync
 } from '@/helpers/substituteVariables';
 import {sendRPC} from '@/tools/websocket';
+
 import type {action_t} from '@/types';
 
-async function runActionForDst(dst: string, method: string, params: any) {
+async function runActionForDst(
+    dst: string,
+    method: string,
+    params: any,
+    actionId?: string
+) {
     try {
         const payload = await sendRPC('FLEET_MANAGER', 'Device.Call', {
             shellyID: dst,
             method,
-            params: params ?? {}
+            params: params ?? {},
+            ...(actionId ? {actionId} : {})
         });
 
         return {[dst]: payload};
@@ -48,7 +55,7 @@ export async function runAction(action: action_t) {
 
         const targets = Array.isArray(dst) ? dst : dst ? [dst] : [];
         for (const d of targets) {
-            promises.push(runActionForDst(d, method, params));
+            promises.push(runActionForDst(d, method, params, action.id));
         }
     }
 

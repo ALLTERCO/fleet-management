@@ -44,8 +44,8 @@
                             <div class="cmd-tile">
                                 <div class="cmd-tile-label">Avg Latency</div>
                                 <div class="cmd-tile-row">
-                                    <span class="cmd-tile-value" :class="durationColor(store.latest?.rpcAvgMs ?? 0)">
-                                        {{ formatMs(store.latest?.rpcAvgMs ?? 0) }}
+                                    <span class="cmd-tile-value" :class="rpcAvgMs === null ? '' : durationColor(rpcAvgMs)">
+                                        {{ formatMs(rpcAvgMs) }}
                                     </span>
                                     <SparkLine :data="cachedHistory.rpcAvgMs" :color="chartColors.success" :width="60" :height="20" />
                                 </div>
@@ -108,6 +108,7 @@
                             <div>
                                 <div class="cmd-chart-label">RPC Avg Latency</div>
                                 <TimeSeriesChart
+                                    :timestamps="historyTimestamps"
                                     :data="cachedHistory.rpcAvgMs"
                                     label="Avg Latency"
                                     :color="chartColors.success"
@@ -119,6 +120,7 @@
                             <div>
                                 <div class="cmd-chart-label">RPC Error Rate</div>
                                 <TimeSeriesChart
+                                    :timestamps="historyTimestamps"
                                     :data="cachedHistory.rpcErrorRate"
                                     label="Errors/min"
                                     :color="chartColors.danger"
@@ -172,6 +174,7 @@
 
 <script setup lang="ts">
 import {type ComputedRef, computed, inject, ref } from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
@@ -179,7 +182,6 @@ import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import Spinner from '@/components/core/Spinner.vue';
 import ConcurrentLoadPanel from '@/components/monitoring/ConcurrentLoadPanel.vue';
-import type {Insight} from '@/components/monitoring/InsightPanel.vue';
 import InsightPanel from '@/components/monitoring/InsightPanel.vue';
 import MonitoringEmptyState from '@/components/monitoring/MonitoringEmptyState.vue';
 import MonitoringGrid from '@/components/monitoring/MonitoringGrid.vue';
@@ -193,11 +195,17 @@ import {chartColors} from '@/helpers/chartUtils';
 import {formatMs, formatTimeOfDay} from '@/helpers/format';
 import {useMonitoringStore} from '@/stores/monitoring';
 import {sendRPC} from '@/tools/websocket';
+
+import type {Insight} from '@/components/monitoring/InsightPanel.vue';
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');
 
 const store = useMonitoringStore();
+// null = no RPC request measured yet (unknown).
+const rpcAvgMs = computed(() => store.latest?.rpcAvgMs ?? null);
+
+const historyTimestamps = computed(() => store.history.map((point) => point.ts));
 
 const cachedHistory = computed(() => ({
     rpcAvgMs: store.historyField('rpcAvgMs'),
@@ -269,19 +277,21 @@ const insights = computed<Insight[]>(() => {
     const list: Insight[] = [];
     const s = store.latest;
     if (!s) return list;
-    if (s.rpcAvgMs > 1000) {
+    // Unknown latency raises no latency insight.
+    const rpcAvg = s.rpcAvgMs ?? 0;
+    if (rpcAvg > 1000) {
         list.push({
             icon: 'fas fa-gauge-high',
             title: 'Critical RPC Latency',
-            description: `Average RPC latency is ${s.rpcAvgMs}ms. Device commands are severely delayed.`,
+            description: `Average RPC latency is ${rpcAvg}ms. Device commands are severely delayed.`,
             action: 'Check backend load, database latency, and device connectivity. Look for slow command handlers.',
             severity: 'critical'
         });
-    } else if (s.rpcAvgMs > 500) {
+    } else if (rpcAvg > 500) {
         list.push({
             icon: 'fas fa-gauge-high',
             title: 'High RPC Latency',
-            description: `Average RPC latency is ${s.rpcAvgMs}ms. Commands are taking longer than expected.`,
+            description: `Average RPC latency is ${rpcAvg}ms. Commands are taking longer than expected.`,
             action: 'Review slow RPC methods in the timings table below. Check DB query performance.',
             severity: 'warning'
         });

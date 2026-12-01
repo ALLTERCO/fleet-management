@@ -150,6 +150,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import CardToggle from '@/components/cards/CardToggle.vue';
 import Button from '@/components/core/Button.vue';
 import CardSlider, {
@@ -161,6 +162,7 @@ import EntityTemplate_Object from '@/components/entity-templates/EntityTemplate_
 import {useCardRpc} from '@/composables/useCardRpc';
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
+
 import type {entity_t} from '@/types';
 
 const props = defineProps<{

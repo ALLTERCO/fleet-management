@@ -2,9 +2,11 @@
 
 import {defineStore} from 'pinia';
 import {computed, ref} from 'vue';
+
 import {
     canAccessPage,
     firstAutomationsPage,
+    firstOperationsPage,
     type PageAccessContext
 } from '@/auth/pageAccess';
 import {
@@ -81,7 +83,11 @@ const BUILTIN_TOP: BuiltinItem[][] = [
         {
             name: 'Operations',
             link: OPERATIONS_PATH,
-            icon: 'fa-regular fa-list-check'
+            icon: 'fa-regular fa-list-check',
+            landing: (access) =>
+                canAccessPage(OPERATIONS_PATH, access)
+                    ? OPERATIONS_PATH
+                    : firstOperationsPage(access)
         }
     ]
     // Grafana is a tab under Automations (/automations/grafana), not top-level.

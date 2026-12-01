@@ -1,0 +1,304 @@
+/* Shared branding form patterns stay scoped to their owning settings page. */
+.zitadel-branding {
+    container-type: inline-size;
+    gap: var(--gap-sm);
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline: auto;
+    overflow-wrap: anywhere;
+
+    .br-section,
+    .brp,
+    .brp__form {
+        min-width: 0;
+        gap: var(--gap-sm);
+    }
+    .br-section-title,
+    .br-asset__title {
+        margin: 0;
+        font-size: var(--type-body);
+        font-weight: var(--font-semibold);
+        color: var(--color-text-primary);
+    }
+    .br-section + .br-section {
+        margin-top: var(--gap-sm);
+    }
+    .brp__org,
+    .brp__actions,
+    .brp__colors {
+        gap: var(--gap-sm);
+    }
+    .brp__org-field {
+        flex: 1 1 16rem;
+        min-width: 0;
+    }
+    .brp__colors {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    }
+    .brp__toggles {
+        gap: var(--gap-xs);
+    }
+    .br-asset-fields {
+        min-width: 0;
+        gap: var(--gap-md);
+    }
+    .br-assets {
+        min-width: 0;
+        gap: var(--gap-md);
+    }
+    .br-asset {
+        min-width: 0;
+        gap: var(--gap-xs);
+    }
+    .br-asset__themes {
+        gap: var(--gap-sm);
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .br-asset__theme {
+        min-width: 0;
+        gap: var(--gap-xs);
+    }
+    .br-asset__label {
+        color: var(--color-text-secondary);
+        font-size: var(--type-body);
+        text-transform: capitalize;
+    }
+    .br-options > summary {
+        min-height: var(--touch-target-min);
+        padding-block: var(--gap-sm);
+        cursor: pointer;
+        color: var(--color-text-primary);
+        font-size: var(--type-body);
+    }
+    .br-options > summary:focus-visible {
+        outline: var(--space-0-5) solid var(--color-border-focus);
+    }
+    .br-options > summary:hover {
+        color: var(--color-primary-text);
+    }
+    .br-form {
+        min-width: 0;
+        gap: var(--gap-sm);
+        grid-template-columns: minmax(0, 1fr);
+        align-items: end;
+    }
+    .br-form label {
+        display: flex;
+        flex-direction: column;
+        gap: var(--gap-xs);
+        min-width: 0;
+        color: var(--color-text-secondary);
+        font-size: var(--type-body);
+    }
+    .br-form input:not([type="checkbox"]),
+    .br-form select,
+    .br-textarea,
+    .br-msg-input {
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        min-height: var(--touch-target-min);
+        padding: var(--gap-xs) var(--gap-sm);
+        border: var(--space-px) solid var(--input-border);
+        border-radius: var(--input-radius);
+        background: var(--input-bg);
+        color: var(--color-text-primary);
+        font-size: var(--type-body);
+    }
+    .br-form input:focus-visible,
+    .br-form select:focus-visible,
+    .br-textarea:focus-visible,
+    .br-msg-input:focus-visible {
+        outline: var(--space-0-5) solid var(--color-border-focus);
+        outline-offset: var(--space-0-5);
+    }
+    .br-form .br-form-checkbox {
+        flex-direction: row;
+        align-items: center;
+        min-height: var(--touch-target-min);
+    }
+    .br-form-checkbox input {
+        accent-color: var(--color-primary);
+        flex-shrink: 0;
+    }
+    .br-textarea {
+        resize: vertical;
+        font-family: var(--font-mono);
+    }
+    .br-msg-form {
+        gap: var(--gap-md);
+    }
+    .br-msg-field {
+        min-width: 0;
+        gap: var(--gap-xs);
+    }
+    .br-msg-label {
+        font-size: var(--type-body);
+        color: var(--color-text-secondary);
+    }
+    .br-hint,
+    .br-msg-hint,
+    .br-msg-foot-hint {
+        margin: 0;
+        font-size: var(--type-body);
+        color: var(--color-text-secondary);
+        line-height: var(--leading-relaxed);
+    }
+    .br-actions {
+        gap: var(--gap-xs);
+        align-items: center;
+        grid-column: 1 / -1;
+    }
+    .br-actions .core-btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+    .br-error {
+        color: var(--color-danger-text);
+    }
+    .br-asset__preview {
+        min-height: var(--space-16);
+        padding: var(--gap-xs);
+        border: var(--space-px) solid var(--color-border-default);
+        border-radius: var(--radius-md);
+    }
+    .br-asset__preview img {
+        max-height: var(--space-16);
+        max-width: 100%;
+        object-fit: contain;
+    }
+    .br-translation-input {
+        font-family: var(--font-sans);
+    }
+    .br-policy-link {
+        align-self: flex-start;
+        padding-block: var(--gap-sm);
+        min-height: var(--touch-target-min);
+        color: var(--color-primary-text);
+        text-decoration: underline;
+    }
+    .br-preview {
+        max-width: 100%;
+        overflow: auto;
+        font-size: var(--type-body);
+        padding: var(--gap-sm);
+        background: var(--color-surface-2);
+        border-radius: var(--radius-md);
+    }
+    .br-preview-themes {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: var(--gap-xs);
+    }
+    .br-preview-themes__btn--active {
+        outline: var(--space-px) solid var(--color-primary-text);
+    }
+    .br-preview-stage {
+        margin-top: var(--gap-sm);
+        padding: var(--gap-md);
+        border-radius: var(--radius-lg);
+        background: var(--brand-background);
+        color: var(--brand-font);
+        font-family: var(--brand-font-family);
+    }
+    .br-preview-chrome {
+        margin-bottom: var(--gap-md);
+        font-size: var(--type-caption);
+    }
+    .br-preview-chrome__url {
+        display: flex;
+        align-items: center;
+        gap: var(--gap-xs);
+    }
+    .br-preview-chrome__favicon {
+        width: var(--icon-size-sm);
+        height: var(--icon-size-sm);
+        object-fit: contain;
+    }
+    .br-preview-mock {
+        max-width: 22rem;
+        margin-inline: auto;
+    }
+    .br-preview-mock__hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--gap-sm);
+    }
+    .br-preview-mock__logo {
+        max-width: 100%;
+        max-height: var(--gap-xl);
+        object-fit: contain;
+    }
+    .br-preview-mock__logo-placeholder {
+        padding: var(--gap-sm);
+        border: var(--space-px) dashed currentColor;
+        border-radius: var(--radius-md);
+    }
+    .br-preview-mock__title {
+        margin: 0;
+        font-size: var(--type-subheading);
+    }
+    .br-preview-mock__sub {
+        margin: 0;
+        text-align: center;
+        font-size: var(--type-body);
+    }
+    .br-preview-mock__form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--gap-sm);
+        margin-top: var(--gap-md);
+    }
+    .br-preview-mock__field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--gap-xs);
+        padding: var(--gap-sm);
+        border: var(--space-px) solid currentColor;
+        border-radius: var(--radius-md);
+    }
+    .br-preview-mock__field-label {
+        font-size: var(--type-caption);
+    }
+    .br-preview-mock__cta {
+        padding: var(--gap-sm);
+        border-radius: var(--radius-md);
+        background: var(--brand-primary);
+        color: var(--brand-on-primary);
+        text-align: center;
+    }
+    .br-preview-mock__warn {
+        color: var(--brand-warn);
+        font-size: var(--type-body);
+        margin-top: var(--gap-sm);
+    }
+    .br-preview-mock__watermark {
+        font-size: var(--type-caption);
+        text-align: center;
+        margin-top: var(--gap-md);
+    }
+}
+@container (min-width: 40rem) {
+    .zitadel-branding .br-asset {
+        grid-template-columns: minmax(6rem, 1fr) minmax(0, 4fr);
+        align-items: start;
+    }
+    .zitadel-branding .br-asset__themes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .zitadel-branding .br-form {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    }
+}
+
+@container (min-width: 54rem) {
+    .zitadel-branding .br-assets {
+        grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+        align-items: start;
+    }
+    .zitadel-branding .br-asset {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

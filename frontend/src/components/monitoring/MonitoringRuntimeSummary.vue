@@ -27,7 +27,7 @@
             <article class="runtime-summary__item">
                 <span>Containers</span>
                 <strong :class="containerStatusClass">
-                    {{ view.containerSummary.running }}/{{ view.containerSummary.expected }}
+                    {{ view.containerSummary.running ?? 'unknown' }}/{{ view.containerSummary.expected }}
                 </strong>
                 <small>{{ containerProblemLabel }}</small>
             </article>
@@ -51,7 +51,8 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onMounted, ref} from 'vue';
+import {computed, ref, watch} from 'vue';
+
 import HealthDot from '@/components/monitoring/HealthDot.vue';
 import {
     buildRuntimeContractView,
@@ -61,12 +62,15 @@ import {
     shortSha
 } from '@/helpers/monitoringRuntime';
 import {loadRuntimeContractPayloads} from '@/helpers/monitoringRuntimeClient';
+import {useAuthStore} from '@/stores/auth';
 
+const authStore = useAuthStore();
 const loadedAt = ref<number | null>(null);
 const versionInfo = ref<RuntimeRecord>({});
 const manifestPayload = ref<RuntimeRecord | null>(null);
 const deviceUsagePayload = ref<RuntimeRecord | null>(null);
 const manifestError = ref<string | null>(null);
+const deviceUsageError = ref<string | null>(null);
 
 const view = computed(() =>
     buildRuntimeContractView({
@@ -95,6 +99,8 @@ const containerStatusClass = computed(() => {
     if (view.value.containerSummary.missing > 0) return 'runtime-danger';
     if (view.value.containerSummary.unexpected > 0) return 'runtime-warning';
     if (view.value.containerSummary.unknownOwner > 0) return 'runtime-warning';
+    if (view.value.runtimeStatus === 'warning') return 'runtime-warning';
+    if (view.value.containerSummary.running === null) return '';
     return runtimeStatusClass('ok');
 });
 
@@ -103,6 +109,7 @@ const containerProblemLabel = computed(() => {
     if (missing > 0 || unexpected > 0 || unknownOwner > 0) {
         return `${missing} missing, ${unexpected} unexpected, ${unknownOwner} unknown-owner`;
     }
+    if (view.value.containerSummary.running === null) return 'running count unknown';
     return 'expected containers accounted for';
 });
 
@@ -116,12 +123,14 @@ const deviceUsageSummary = computed(() => {
 });
 
 const deviceUsageClass = computed(() => {
+    if (deviceUsageError.value) return '';
     if (deviceUsageSummary.value.overLimit > 0) return 'runtime-danger';
     if (deviceUsageSummary.value.warning > 0) return 'runtime-warning';
     return runtimeStatusClass('ok');
 });
 
 const deviceUsageLabel = computed(() => {
+    if (deviceUsageError.value) return deviceUsageError.value;
     if (deviceUsageSummary.value.clients === 0) return 'not_available';
     if (deviceUsageSummary.value.overLimit > 0) return 'over_limit';
     if (deviceUsageSummary.value.warning > 0) return 'warning';
@@ -129,6 +138,9 @@ const deviceUsageLabel = computed(() => {
 });
 
 const deviceUsageDetail = computed(() => {
+    if (deviceUsageError.value === 'not_allowed')
+        return 'Server health access required';
+    if (deviceUsageError.value) return 'Device usage unavailable';
     const summary = deviceUsageSummary.value;
     if (summary.clients === 0) return 'no aggregate usage rows';
     return `${summary.clients} clients, ${summary.overLimit} over limit`;
@@ -154,16 +166,28 @@ const deployCheckLabel = computed(() => {
 
 const deployCheckClass = computed(() => runtimeStatusClass(deployCheckLabel.value));
 
-onMounted(() => {
-    void refresh();
-});
+let refreshSequence = 0;
+watch(
+    () => authStore.canViewServerHealth,
+    () => {
+        deviceUsagePayload.value = null;
+        deviceUsageError.value = authStore.canViewServerHealth ? null : 'not_allowed';
+        void refresh();
+    },
+    {immediate: true, flush: 'sync'}
+);
 
 async function refresh(): Promise<void> {
-    const payloads = await loadRuntimeContractPayloads();
+    const sequence = ++refreshSequence;
+    const payloads = await loadRuntimeContractPayloads(
+        authStore.canViewServerHealth
+    );
+    if (sequence !== refreshSequence) return;
     versionInfo.value = payloads.versionInfo;
     manifestPayload.value = payloads.manifestPayload;
     manifestError.value = payloads.manifestError;
     deviceUsagePayload.value = payloads.deviceUsagePayload;
+    deviceUsageError.value = payloads.deviceUsageError;
     loadedAt.value = Date.now();
 }
 </script>

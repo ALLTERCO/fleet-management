@@ -187,7 +187,9 @@ JSEOF
   # so a save updates the browser instantly. DEP0205 silenced; heap bumped for
   # the heavy vendor graph (echarts/three/maplibre/deckgl/pixi).
   # External templates need a fresh dependency optimizer cache.
-  local -a vite_args=(--host=0.0.0.0)
+  # Loopback unless the developer opts into another address.
+  local vite_host="${FM_DEV_BIND_HOST:-127.0.0.1}"
+  local -a vite_args=(--host="$vite_host")
   if dev_server_force_vite_optimization; then
     vite_args+=(--force)
   fi
@@ -217,7 +219,7 @@ JSEOF
       FM_DEVICE_INGRESS_MAX_CONNECTIONS_PER_ORG="${FM_DEVICE_INGRESS_MAX_CONNECTIONS_PER_ORG:-$org_connection_limit}" \
       FM_DEVICE_INGRESS_HANDSHAKES_PER_ORG_PER_MINUTE="${FM_DEVICE_INGRESS_HANDSHAKES_PER_ORG_PER_MINUTE:-$org_handshake_limit}" \
       NODE_OPTIONS="--disable-warning=DEP0205" \
-      exec ./node_modules/.bin/tsx watch --clear-screen=false --trace-warnings src/app.ts 2>&1) \
+      exec ./node_modules/.bin/tsx watch --clear-screen=false --trace-warnings src/main.ts 2>&1) \
     | sed -u "s/^/[backend] /" &
 
   local host_ip
@@ -231,6 +233,8 @@ JSEOF
   echo -e "  ${green}App${reset}       http://localhost:${fm_port}"
   echo -e "  ${yellow}Devices${reset}   ws://${host_ip}:${fm_port}/shelly"
   echo -e "  ${dim}Login:    admin / admin${reset}"
+  echo -e "  ${yellow}DEV ONLY${reset}  ${dim}Local login admin / admin, no TLS. Use on a trusted network.${reset}"
+  echo -e "  ${dim}Vite, Postgres and Redis listen on ${vite_host} (set FM_DEV_BIND_HOST to change)${reset}"
   echo ""
   echo -e "  ${dim}Backend:  auto-restarts on .ts changes${reset}"
   echo -e "  ${dim}Frontend: auto-rebuilds on .vue/.ts changes (refresh browser)${reset}"

@@ -1,3 +1,25 @@
+import {defineStore} from 'pinia';
+import {onScopeDispose, ref} from 'vue';
+
+import apiClient from '@/helpers/axios';
+import {toastRpcError} from '@/helpers/domainErrors';
+import {type PagedEnvelope, paginate} from '@/helpers/pagination';
+import {runOptimisticMutation} from '@/stores/optimisticMutation';
+
+import {createBatchCoalescer} from '../tools/coalesce';
+import {
+    deferWhileHidden,
+    logCountDrift,
+    recheckWhileVisible
+} from '../tools/hiddenTabDeferral';
+import {createUploadTicket} from '../tools/uploadTickets';
+import * as ws from '../tools/websocket';
+import {NOTIFICATION_EVENT} from '../tools/wsEvents';
+import {useAuthStore} from './auth';
+import {createLatestRefreshCoordinator} from './refreshCoordinator';
+import {createStaleGuard} from './staleGuard';
+import {useToastStore} from './toast';
+
 import type {EmailAttachment} from '@api/_shared';
 import type {Channel, ChannelProvider, ChannelTestResult} from '@api/channel';
 import type {
@@ -12,25 +34,6 @@ import type {
     NotificationRoutingPolicy,
     TemplateTokenDescriptor
 } from '@api/notification';
-import {defineStore} from 'pinia';
-import {onScopeDispose, ref} from 'vue';
-import apiClient from '@/helpers/axios';
-import {toastRpcError} from '@/helpers/domainErrors';
-import {type PagedEnvelope, paginate} from '@/helpers/pagination';
-import {runOptimisticMutation} from '@/stores/optimisticMutation';
-import {createBatchCoalescer} from '../tools/coalesce';
-import {
-    deferWhileHidden,
-    logCountDrift,
-    recheckWhileVisible
-} from '../tools/hiddenTabDeferral';
-import {createUploadTicket} from '../tools/uploadTickets';
-import * as ws from '../tools/websocket';
-import {NOTIFICATION_EVENT} from '../tools/wsEvents';
-import {useAuthStore} from './auth';
-import {createLatestRefreshCoordinator} from './refreshCoordinator';
-import {createStaleGuard} from './staleGuard';
-import {useToastStore} from './toast';
 
 export type {
     DeliveryAttempt,

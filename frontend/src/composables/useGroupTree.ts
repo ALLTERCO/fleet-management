@@ -1,4 +1,5 @@
 import {computed, type Ref} from 'vue';
+
 import {useGroupsStore} from '@/stores/groups';
 
 /**

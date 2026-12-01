@@ -40,15 +40,18 @@
 </template>
 
 <script setup lang="ts">
+import {computed} from 'vue';
+
+import SchemaForm from '@/components/core/SchemaForm.vue';
+
+import OperationalPolicyIdentitySelector from './OperationalPolicyIdentitySelector.vue';
+import SchemaArrayEditor from './SchemaArrayEditor.vue';
+
 import type {JsonSchema} from '@api/_schema';
 import type {
     OperationalPolicySelectorBinding,
     OperationalPolicySelectorCatalog
 } from '@api/operations';
-import {computed} from 'vue';
-import SchemaForm from '@/components/core/SchemaForm.vue';
-import OperationalPolicyIdentitySelector from './OperationalPolicyIdentitySelector.vue';
-import SchemaArrayEditor from './SchemaArrayEditor.vue';
 
 type PolicyRecord = Record<string, unknown>;
 

@@ -13,9 +13,11 @@
 </template>
 
 <script setup lang="ts">
-import type {OperationalPolicySelectorBinding, OperationalPolicySelectorCatalog} from '@api/operations';
 import {computed} from 'vue';
+
 import Dropdown from '@/components/core/Dropdown.vue';
+
+import type {OperationalPolicySelectorBinding, OperationalPolicySelectorCatalog} from '@api/operations';
 
 type PolicyRecord = Record<string, unknown>;
 type CatalogChoice = Record<string, unknown>;

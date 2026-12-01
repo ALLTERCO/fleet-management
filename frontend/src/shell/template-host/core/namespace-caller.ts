@@ -6,7 +6,7 @@
 // file to learn it was the same thing.
 
 import type {HostMethod, HostParams, HostResult} from '../generated/contract';
-import type {FleetRpcAccess} from './types';
+import type {FleetRpcAccess} from './rpc-access';
 
 /** Calls any method in one namespace, with that namespace's exact types. */
 export type NamespaceCaller<TMethod extends HostMethod> = <M extends TMethod>(

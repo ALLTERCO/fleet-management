@@ -1,11 +1,12 @@
 // The Vue half of the live device list. It runs the same core resource as the
 // React hook, so the two renderers cannot disagree about the same events.
 
-import type {HostDeviceListParams} from '../../core/data-contract';
 import {createLiveDevices, loadDevicesByCursor} from '../../core/live-devices';
-import type {HostDevice} from '../../core/types';
 import {useFleetRuntime} from '../provider';
 import {useFleetResource, type VueFleetResource} from './useFleetResource';
+
+import type {HostDeviceListParams} from '../../core/data-contract';
+import type {HostDevice} from '../../core/types';
 
 /** Loads the whole scope once, then tracks it from the live feed. */
 export function useDevices(

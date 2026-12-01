@@ -1,3 +1,19 @@
+import {defineStore} from 'pinia';
+import {onScopeDispose, ref} from 'vue';
+
+import {toastRpcError} from '@/helpers/domainErrors';
+import {type PagedEnvelope, paginate} from '@/helpers/pagination';
+import {
+    type CursorPass,
+    paginateByCursor
+} from '@/shell/template-host/core/pagination';
+import {createStaleGuard} from '@/stores/staleGuard';
+import {ALERT_EVENT} from '@/tools/wsEvents';
+
+import {logCountDrift, recheckWhileVisible} from '../tools/hiddenTabDeferral';
+import * as ws from '../tools/websocket';
+import {useToastStore} from './toast';
+
 import type {
     AlertComponentPath,
     AlertInstance,
@@ -17,19 +33,7 @@ import type {
     ScopeSelector
 } from '@api/alert';
 import type {MessageTemplate, MessageTemplateBodies} from '@api/notification';
-import {defineStore} from 'pinia';
-import {onScopeDispose, ref} from 'vue';
-import {toastRpcError} from '@/helpers/domainErrors';
-import {type PagedEnvelope, paginate} from '@/helpers/pagination';
-import {
-    type CursorPass,
-    paginateByCursor
-} from '@/shell/template-host/core/pagination';
-import {createStaleGuard} from '@/stores/staleGuard';
-import {ALERT_EVENT} from '@/tools/wsEvents';
-import {logCountDrift, recheckWhileVisible} from '../tools/hiddenTabDeferral';
-import * as ws from '../tools/websocket';
-import {useToastStore} from './toast';
+import type {AlertInstanceEvent} from '@/tools/websocketStorePort';
 
 export type {
     AlertComponentPath,
@@ -102,14 +106,6 @@ export type InstanceFilters = AlertInstanceListFilters;
 export type FetchFailureOptions = {
     failureMode?: 'notify' | 'throw';
 };
-
-/** One Alert.* WS event: the id and the fields the server sends with it. */
-export interface AlertInstanceEvent {
-    method: string;
-    alertId: number;
-    state?: unknown;
-    severity?: unknown;
-}
 
 export interface HistoryPageRequest {
     cursor?: string | null;

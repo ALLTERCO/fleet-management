@@ -4,13 +4,14 @@
 // firmware, so offering one it cannot emit produces a hook that never fires
 // and no error to explain why.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type WebhookMethod = Extract<HostMethod, `webhook.${string}`>;
 

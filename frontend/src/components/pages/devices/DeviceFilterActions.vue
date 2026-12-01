@@ -39,12 +39,14 @@
 <script setup lang="ts">
 import {storeToRefs} from 'pinia';
 import {computed, ref, shallowRef, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
 import Modal from '@/components/modals/Modal.vue';
 import {useDeviceFiltering} from '@/composables/useDeviceFiltering';
 import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';
+
 import type {shelly_device_t} from '@/types';
 
 const props = withDefaults(

@@ -97,6 +97,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, reactive, ref} from 'vue';
+
 import {
     admitByHost,
     type DiscoveryProbeResult,
@@ -113,9 +114,10 @@ import ViewToggle, {
 import WizardState from '@/components/core/wizard/WizardState.vue';
 import WizardStep from '@/components/core/wizard/WizardStep.vue';
 import EnrollmentTokenPanel from '@/components/ingress/EnrollmentTokenPanel.vue';
-import {useDevicesStore} from '@/stores/devices';
 import {actionableError} from '@/helpers/rpcError';
+import {useDevicesStore} from '@/stores/devices';
 import {useSystemStore} from '@/stores/system';
+
 import DiscoveredDeviceCard from './DiscoveredDeviceCard.vue';
 
 const devicesStore = useDevicesStore();

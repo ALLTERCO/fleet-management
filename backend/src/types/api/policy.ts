@@ -1,10 +1,11 @@
 /** Public API types for the `policy.*` namespace — runtime-editable per-type defaults. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {ORG_ID_SCHEMA} from './_shared';
 import {ALERT_SEVERITIES, type AlertSeverity} from './alert';
 import {GROUP_TYPES, type GroupType} from './group';
+
+import type {JsonSchema} from './_schema';
 
 export const POLICY_FIELD_KEYS = [
     'severityFloor',

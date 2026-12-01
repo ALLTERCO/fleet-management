@@ -68,7 +68,7 @@
         </template>
 
         <template #modals>
-            <EditGroupModal v-model="isCreateGroupModalActive" mode="create" @saved="onGroupCreated" />
+            <EditGroupModal v-if="createGroupModalMounted" v-model="isCreateGroupModalActive" mode="create" @saved="onGroupCreated" />
 
             <FilterModal
                 :visible="filterModalVisible"
@@ -113,19 +113,28 @@
 <script setup lang="ts">
 import '@/styles/card-system.css';
 import '@/styles/device-page.css';
+
 import {storeToRefs} from 'pinia';
-import {type ComputedRef, computed, inject, onMounted, ref, watch} from 'vue';
+import {
+    type ComputedRef,
+    computed,
+    defineAsyncComponent,
+    inject,
+    onMounted,
+    ref,
+    watch
+} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import CardValue_Group from '@/components/cards/CardValue_Group.vue';
 import Button from '@/components/core/Button.vue';
 import FilterChips, {type FilterChip} from '@/components/core/FilterChips.vue';
-import type {FilterSection} from '@/components/core/FilterModal.vue';
 import FilterModal from '@/components/core/FilterModal.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import SkeletonCard from '@/components/core/SkeletonCard.vue';
 import  ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
-import EditGroupModal from '@/components/modals/EditGroupModal.vue';
 import GroupPreviewModal from '@/components/modals/GroupPreviewModal.vue';
+import {useMountOnFirstOpen} from '@/composables/useMountOnFirstOpen';
 import {usePermissions} from '@/composables/usePermissions';
 import {
     type DeviceType,
@@ -141,11 +150,18 @@ import {useDevicesStore} from '@/stores/devices';
 import {useGroupsStore} from '@/stores/groups';
 import {useToastStore} from '@/stores/toast';
 import * as ws from '@/tools/websocket';
+
+import type {FilterSection} from '@/components/core/FilterModal.vue';
 import type {RouteTab, StatItem} from '@/types/page-template';
+
+const EditGroupModal = defineAsyncComponent(
+    () => import('@/components/modals/EditGroupModal.vue')
+);
 
 const {canWrite} = usePermissions();
 
 const isCreateGroupModalActive = ref(false);
+const createGroupModalMounted = useMountOnFirstOpen(isCreateGroupModalActive);
 const isEditGroupModalActive = ref(false);
 const editingGroupId = ref<number | null>(null);
 const isPreviewActive = ref(false);

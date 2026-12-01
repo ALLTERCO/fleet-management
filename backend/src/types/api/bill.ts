@@ -4,12 +4,12 @@
 
 import {CURRENCIES} from './_currency';
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {DELETED_RESPONSE_SCHEMA} from './_shared';
 import {
     ENERGY_BUCKETS,
     ENERGY_COMMODITIES,
     ENERGY_INCOMPLETE_RANGE_SCHEMA,
+    ENERGY_LIMITS,
     type EnergyBucket,
     type EnergyCommodity,
     type EnergyIncompleteRange
@@ -25,6 +25,8 @@ import {
     type TariffDemandChargePeriod,
     type TariffDemandUnit
 } from './tariff';
+
+import type {JsonSchema} from './_schema';
 
 const PERM_READ = {component: 'reports', operation: 'read' as const};
 const PERM_WRITE = {component: 'reports', operation: 'update' as const};
@@ -267,6 +269,81 @@ export interface BillQuoteWarning {
     message: string;
 }
 
+export const BILL_QUOTE_COUNTER_STATUSES = [
+    'known',
+    'start_unknown',
+    'end_unknown',
+    'edges_unknown',
+    'break_unbridged',
+    'minutes_above_counter',
+    'counter_above_minutes'
+] as const;
+export type BillQuoteCounterStatus =
+    (typeof BILL_QUOTE_COUNTER_STATUSES)[number];
+
+/** One EM channel's counter energy beside its minute energy. */
+export interface BillQuoteCounterChannel {
+    device: string;
+    channel: number;
+    /** `known`: totalled from the counter. `minutes_above_counter` and
+     * `counter_above_minutes`: held. Otherwise a counter point is not known
+     * and the minutes stay the total. */
+    status: BillQuoteCounterStatus;
+    /** In `billedUnit`. Null unless both counter edges are known. */
+    counterQuantity: number | null;
+    /** In `billedUnit`. */
+    minuteQuantity: number;
+    /** Uncertainty of counterQuantity: energy on the smaller side of each prorated cut at edges and breaks, each cut at most one minute. */
+    edgeUncertaintyQuantity: number;
+    /** Counter falls and meter changes in the period, bridged by the minutes. */
+    breaks: number;
+}
+
+/** One price window of a counter line. Price and amount are null for the share of unpriced minutes. */
+export interface BillQuoteCounterWindow {
+    band: TariffBand | null;
+    price: number | null;
+    quantity: number;
+    amount: number | null;
+}
+
+/**
+ * The difference between the counter and the minutes, split in proportion to
+ * each channel's known minutes per price window and priced at that window's
+ * rate. `estimated_split`: counter energy with no minute detail.
+ * `reconciliation_difference`: the counter below the minutes inside the tolerance.
+ */
+export interface BillQuoteCounterLine {
+    basis: 'estimated_split' | 'reconciliation_difference';
+    quantity: number;
+    /** Null when part of the quantity has no priced window to split by. */
+    amount: number | null;
+    windows: BillQuoteCounterWindow[];
+}
+
+/** Counter total of one direction: import (usage) or export (returned). */
+export interface BillQuoteCounterDirection {
+    /** In `billedUnit`, over the `known` channels. */
+    counterQuantity: number;
+    /** Minute energy of the same channels, in `billedUnit`. */
+    minuteQuantity: number;
+    edgeUncertaintyQuantity: number;
+    lines: BillQuoteCounterLine[];
+    channels: BillQuoteCounterChannel[];
+}
+
+/**
+ * The meter counter as the bill's energy totals. `quantity` and
+ * `returnedQuantity` are the counter energy of the `known` channels plus the
+ * minutes of all others; bands, device breakdown and series stay the minute
+ * split. A held channel nulls the totals of its direction.
+ */
+export interface BillQuoteCounterEnergy {
+    basis: 'meter_counter';
+    import: BillQuoteCounterDirection | null;
+    export: BillQuoteCounterDirection | null;
+}
+
 /** Requested window and Fleet-supported quantity interval. */
 export interface BillQuoteDataCoverage {
     basis: 'recorded_quantity_interval';
@@ -424,12 +501,13 @@ export interface BillQuoteResponse {
     to: string;
     currency: string | null;
     billedUnit: string;
-    quantity: number;
-    pricedQuantity: number;
-    unpricedQuantity: number;
-    returnedQuantity: number;
+    /** Null while a meter counter check holds the total (counterEnergy). */
+    quantity: number | null;
+    pricedQuantity: number | null;
+    unpricedQuantity: number | null;
+    returnedQuantity: number | null;
     usageCharge: number | null;
-    coveredUsageCharge: number;
+    coveredUsageCharge: number | null;
     /** Net cost of priced measured usage in the covered interval. */
     coveredNetCost: number | null;
     coveredNetCostBasis: 'priced_measured_usage_only';
@@ -439,6 +517,8 @@ export interface BillQuoteResponse {
      * makes the quote partial: the gap is never priced as zero.
      */
     incompleteRanges: EnergyIncompleteRange[];
+    /** All open ranges found, including any beyond the incompleteRanges cap. */
+    incompleteRangeCount: number;
     standingCharge: number | null;
     demandCharge: number | null;
     /** How `demandCharge` was determined. Null when the tariff has no
@@ -490,6 +570,8 @@ export interface BillQuoteResponse {
     /** Present only when `avoidedImportCost` was requested. */
     avoidedImportCost?: BillQuoteAvoidedImportCost;
     gasConversions?: Array<Record<string, unknown>>;
+    /** Present only when a billed EM channel has meter counter readings. */
+    counterEnergy?: BillQuoteCounterEnergy;
     warnings: BillQuoteWarning[];
     missingConfigurationReasons: string[];
 }
@@ -632,6 +714,7 @@ const BILL_QUOTE_RESPONSE_SCHEMA: JsonSchema = {
         'coveredNetCostBasis',
         'dataCoverage',
         'incompleteRanges',
+        'incompleteRangeCount',
         'standingCharge',
         'demandCharge',
         'demand',
@@ -660,12 +743,12 @@ const BILL_QUOTE_RESPONSE_SCHEMA: JsonSchema = {
         to: {type: 'string'},
         currency: {type: ['string', 'null'], enum: [...CURRENCIES, null]},
         billedUnit: {type: 'string'},
-        quantity: {type: 'number'},
-        pricedQuantity: {type: 'number'},
-        unpricedQuantity: {type: 'number'},
-        returnedQuantity: {type: 'number'},
+        quantity: {type: ['number', 'null']},
+        pricedQuantity: {type: ['number', 'null']},
+        unpricedQuantity: {type: ['number', 'null']},
+        returnedQuantity: {type: ['number', 'null']},
         usageCharge: NULLABLE_MONEY_SCHEMA,
-        coveredUsageCharge: {type: 'number'},
+        coveredUsageCharge: NULLABLE_MONEY_SCHEMA,
         coveredNetCost: NULLABLE_MONEY_SCHEMA,
         coveredNetCostBasis: {
             type: 'string',
@@ -698,7 +781,14 @@ const BILL_QUOTE_RESPONSE_SCHEMA: JsonSchema = {
         },
         incompleteRanges: {
             type: 'array',
+            maxItems: ENERGY_LIMITS.maxIncompleteRanges,
             items: ENERGY_INCOMPLETE_RANGE_SCHEMA
+        },
+        incompleteRangeCount: {
+            type: 'integer',
+            minimum: 0,
+            description:
+                'All open incomplete ranges found; more than incompleteRanges holds when the list was capped.'
         },
         standingCharge: NULLABLE_MONEY_SCHEMA,
         demandCharge: NULLABLE_MONEY_SCHEMA,
@@ -803,6 +893,7 @@ const BILL_QUOTE_RESPONSE_SCHEMA: JsonSchema = {
         },
         avoidedImportCost: billQuoteAvoidedImportCostSchema(),
         gasConversions: {type: 'array', items: {type: 'object'}},
+        counterEnergy: billQuoteCounterEnergySchema(),
         warnings: {
             type: 'array',
             items: {
@@ -958,6 +1049,107 @@ function billQuoteUsageBucketSchema(): JsonSchema {
             missingConfigurationReasons: {
                 type: 'array',
                 items: {type: 'string'}
+            }
+        }
+    };
+}
+
+function billQuoteCounterEnergySchema(): JsonSchema {
+    return {
+        type: 'object',
+        additionalProperties: false,
+        required: ['basis', 'import', 'export'],
+        description:
+            'The meter counter as the energy totals. Present only when a billed EM channel has counter readings.',
+        properties: {
+            basis: {type: 'string', enum: ['meter_counter']},
+            import: billQuoteCounterDirectionSchema(),
+            export: billQuoteCounterDirectionSchema()
+        }
+    };
+}
+
+function billQuoteCounterDirectionSchema(): JsonSchema {
+    return {
+        type: ['object', 'null'],
+        additionalProperties: false,
+        required: [
+            'counterQuantity',
+            'minuteQuantity',
+            'edgeUncertaintyQuantity',
+            'lines',
+            'channels'
+        ],
+        properties: {
+            counterQuantity: {type: 'number'},
+            minuteQuantity: {type: 'number'},
+            edgeUncertaintyQuantity: {type: 'number', minimum: 0},
+            lines: {
+                type: 'array',
+                maxItems: 2,
+                items: {
+                    type: 'object',
+                    additionalProperties: false,
+                    required: ['basis', 'quantity', 'amount', 'windows'],
+                    properties: {
+                        basis: {
+                            type: 'string',
+                            enum: [
+                                'estimated_split',
+                                'reconciliation_difference'
+                            ]
+                        },
+                        quantity: {type: 'number'},
+                        amount: NULLABLE_MONEY_SCHEMA,
+                        windows: {
+                            type: 'array',
+                            items: {
+                                type: 'object',
+                                additionalProperties: false,
+                                required: [
+                                    'band',
+                                    'price',
+                                    'quantity',
+                                    'amount'
+                                ],
+                                properties: {
+                                    band: {type: ['string', 'null']},
+                                    price: {type: ['number', 'null']},
+                                    quantity: {type: 'number'},
+                                    amount: NULLABLE_MONEY_SCHEMA
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            channels: {
+                type: 'array',
+                items: {
+                    type: 'object',
+                    additionalProperties: false,
+                    required: [
+                        'device',
+                        'channel',
+                        'status',
+                        'counterQuantity',
+                        'minuteQuantity',
+                        'edgeUncertaintyQuantity',
+                        'breaks'
+                    ],
+                    properties: {
+                        device: {type: 'string'},
+                        channel: {type: 'integer', minimum: 0},
+                        status: {
+                            type: 'string',
+                            enum: [...BILL_QUOTE_COUNTER_STATUSES]
+                        },
+                        counterQuantity: {type: ['number', 'null']},
+                        minuteQuantity: {type: 'number'},
+                        edgeUncertaintyQuantity: {type: 'number', minimum: 0},
+                        breaks: {type: 'integer', minimum: 0}
+                    }
+                }
             }
         }
     };

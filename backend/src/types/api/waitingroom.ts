@@ -3,7 +3,6 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {listResponseSchema} from './_shared';
 import {
     DEVICE_INGRESS_PROFILE_ID_SCHEMA,
@@ -17,6 +16,8 @@ import {
     type DeviceIngressSecurityModel,
     type DeviceIngressTransport
 } from './deviceIngress';
+
+import type {JsonSchema} from './_schema';
 
 const EMPTY_PARAMS: JsonSchema = {type: 'object', properties: {}};
 const ENTRY_ID_SCHEMA: JsonSchema = {type: 'string', minLength: 1};
@@ -198,11 +199,6 @@ export type WaitingRoomBulkAcceptState =
     | 'canceled'
     | 'error';
 
-export interface WaitingRoomBulkAcceptStartResponse {
-    jobId: string;
-    total: number;
-}
-
 export interface WaitingRoomBulkAcceptStatus {
     jobId: string;
     total: number;
@@ -212,10 +208,6 @@ export interface WaitingRoomBulkAcceptStatus {
     state: WaitingRoomBulkAcceptState;
     startedAt: number;
     updatedAt: number;
-}
-
-export interface WaitingRoomBulkCancelResponse {
-    canceled: boolean;
 }
 
 export interface WaitingRoomRejectPendingParams {

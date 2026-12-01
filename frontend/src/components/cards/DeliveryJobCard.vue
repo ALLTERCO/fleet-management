@@ -34,9 +34,10 @@
 </template>
 
 <script setup lang="ts">
+import ProviderLogo from '@/components/core/ProviderLogo.vue';
+
 import type {Channel} from '@api/channel';
 import type {DeliveryJob} from '@api/notification';
-import ProviderLogo from '@/components/core/ProviderLogo.vue';
 
 defineProps<{
     job: DeliveryJob;

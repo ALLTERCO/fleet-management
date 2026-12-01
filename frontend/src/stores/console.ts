@@ -1,6 +1,8 @@
 import {defineStore} from 'pinia';
-import {computed, ref} from 'vue';
+import {computed, ref, watch} from 'vue';
+
 import {LOG_BUFFER_MAX, LOG_CATEGORY_MAX} from '@/constants';
+import {useAuthStore} from '@/stores/auth';
 
 type LogLevel = 'ERROR' | 'WARN' | 'INFO' | 'DEBUG' | 'FATAL' | 'MARK';
 type LogFilter = LogLevel | 'ALL';
@@ -32,6 +34,18 @@ export const useLogStore = defineStore('logStore', () => {
             ts: number;
         }[]
     >([]);
+    // The backend sends a session only the lines it may read, so an empty list
+    // and a session that may read none are told apart here.
+    const canView = computed(() => useAuthStore().canViewServerLogs);
+    // Lines belong to the session that received them: sign-out and a role change
+    // both end this, so the next person in the tab never sees them.
+    watch(
+        canView,
+        (allowed) => {
+            if (!allowed) clearLogs();
+        },
+        {flush: 'sync'}
+    );
     const filter = ref<LogFilter>('ALL');
     // Empty set = all categories allowed. Only filters when non-empty.
     const activeCategories = ref<Set<string>>(new Set());
@@ -130,6 +144,7 @@ export const useLogStore = defineStore('logStore', () => {
 
     return {
         logs,
+        canView,
         filter,
         filteredLogs,
         knownCategories,

@@ -1,12 +1,14 @@
 import {shallowRef} from 'vue';
+
 import {hostRpcAccess} from './api';
-import type {HostLocation} from './core/data-contract';
 import {
     createLocationDomain,
     type LocationListParams
 } from './core/domains/locations';
-import type {HostResource} from './types';
 import {useHostResource} from './vue/composables/useHostResource';
+
+import type {HostLocation} from './core/data-contract';
+import type {HostResource} from './types';
 
 export type {
     LocationCreateInput,

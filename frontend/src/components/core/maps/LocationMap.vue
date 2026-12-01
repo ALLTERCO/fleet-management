@@ -9,13 +9,15 @@
 </template>
 
 <script setup lang="ts">
-import {Marker, type Map as MapLibreMap} from 'maplibre-gl';
+import {type Map as MapLibreMap, Marker } from 'maplibre-gl';
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
 // biome-ignore lint/style/useImportType: Vue SFC template registration needs the value binding at runtime.
 import MapCanvas from '@/components/core/maps/MapCanvas.vue';
 import {useDeckOverlay} from '@/composables/useDeckOverlay';
 import {MAP_DETAIL_ZOOM, MAP_FLY_DURATION_MS} from '@/constants';
 import {childIconLayer, locationPinLayers} from '@/helpers/map-layers';
+
 import type {MapPin, MapViewport} from '@/types/map';
 
 const props = withDefaults(

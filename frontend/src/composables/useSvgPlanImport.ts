@@ -9,6 +9,7 @@
 // which is a different — and wrong — statement about their file.
 
 import {type Ref, ref, watch} from 'vue';
+
 import {
     type FloorPlanGeometryResolution,
     resolveFloorPlanGeometry

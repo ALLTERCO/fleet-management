@@ -127,7 +127,9 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
+
 import Button from '../core/Button.vue';
 import FloatingPanel from '../core/FloatingPanel.vue';
 

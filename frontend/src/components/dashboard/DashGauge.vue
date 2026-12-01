@@ -22,7 +22,9 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import {chartColors, hexToRgba} from '@/helpers/chartUtils';
+
 import type {DashGaugeConfig} from '@/types/dashboard-components';
 
 const props = defineProps<{

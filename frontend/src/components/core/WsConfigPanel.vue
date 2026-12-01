@@ -42,6 +42,14 @@
                     </div>
                 </div>
 
+                <p
+                    v-if="local.ssl_ca === '*' && local.server.startsWith('wss://')"
+                    class="cfg-panel__notice"
+                >
+                    This device does not check the server certificate. Choose
+                    a CA to protect the connection.
+                </p>
+
                 <p class="cfg-panel__notice">
                     Changing this connection can make the device unreachable.
                 </p>
@@ -72,10 +80,11 @@
 
 <script setup lang="ts">
 import {useDeviceConfigPanel} from '@/composables/useDeviceConfigPanel';
+
+import CardToggle from '../cards/CardToggle.vue';
 import Button from './Button.vue';
 import ConfigPanelFooter from './ConfigPanelFooter.vue';
 import Dropdown from './Dropdown.vue';
-import CardToggle from '../cards/CardToggle.vue';
 
 interface WsConfig {
     enable?: boolean;

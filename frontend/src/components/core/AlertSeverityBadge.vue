@@ -5,9 +5,11 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertSeverity} from '@api/alert';
 import {computed} from 'vue';
+
 import Pill from '@/components/core/Pill.vue';
+
+import type {AlertSeverity} from '@api/alert';
 
 const ICONS: Record<AlertSeverity, string> = {
     info: 'fas fa-circle-info',

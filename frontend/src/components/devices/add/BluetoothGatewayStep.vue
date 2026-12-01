@@ -55,8 +55,9 @@
 </template>
 
 <script setup lang="ts">
-import {type BTHomeGateway, bluetoothDevices} from '@host/bluetoothDevices';
 import {computed, onMounted, ref} from 'vue';
+
+import {type BTHomeGateway, bluetoothDevices} from '@host/bluetoothDevices';
 import Button from '@/components/core/Button.vue';
 import FilterPill from '@/components/core/FilterPill.vue';
 import PickRow from '@/components/core/wizard/PickRow.vue';

@@ -4,6 +4,8 @@
 import {execSync} from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
+import {productGuideGate} from '../product-guide/render.js';
 import {readGeneratedJson} from './_inventories.js';
 import {
     buildChecker,
@@ -20,9 +22,9 @@ import {generate as genWs} from './backend-ws-inventory.js';
 import {generate as genFrontend} from './frontend-backend-dependencies.js';
 import {generate as genHostContract} from './host-contract.js';
 import {generate as genHostMethodMetadata} from './host-method-metadata.js';
-import {generate as genLocationKindCatalog} from './location-kind-catalog.js';
 import {generate as genHostSdkChangelog} from './host-sdk-changelog.js';
 import {generate as genHostSdk} from './host-sdk-index.js';
+import {generate as genLocationKindCatalog} from './location-kind-catalog.js';
 import {generate as genNodeRed} from './node-red-catalog.js';
 import {generate as genTopology} from './topology-metadata.js';
 import {generate as genAuth} from './transport-auth-matrix.js';
@@ -622,7 +624,8 @@ async function main() {
         gateSocketClose(),
         gateArchitecturalInvariants(),
         gateRefreshBoundaries(),
-        gateTopologyMetadataQuality()
+        gateTopologyMetadataQuality(),
+        productGuideGate(REPO_ROOT)
     ];
 
     let anyFailed = false;

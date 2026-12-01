@@ -1,5 +1,6 @@
-import type {TariffSpec} from '@api/tariff';
 import {currencyFractionDigits} from '@api/_currency';
+
+import type {TariffSpec} from '@api/tariff';
 
 interface LocalDate {
     year: number;

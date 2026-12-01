@@ -253,16 +253,6 @@ export function listVirtualDeviceProfiles(input?: {
     return sendRPC(FM, 'virtualdevice.Profile.List', input ?? {});
 }
 
-export function updateVirtualDeviceProfile(input: {
-    profileId: string;
-    // Optional: super-admin can target another org. Omit for self-org.
-    organizationId?: string;
-    name?: string;
-    metadata?: VirtualDeviceProfileMetadata;
-}): Promise<VirtualDeviceProfile> {
-    return sendRPC(FM, 'virtualdevice.Profile.Update', input);
-}
-
 export function listBindableSources(input?: {
     query?: string;
     componentType?: string;

@@ -84,6 +84,10 @@ zitadel_admin_script() {
 # saves their client ids in the state file; the caller regenerates the config.
 sync_mcp_sign_in_apps() {
     local hostname="$1"
+    zitadel_admin_script "$hostname" "Login policy" zitadel/sync-login-policy.sh || {
+        error "Could not reconcile the Zitadel login policy"
+        return 1
+    }
     zitadel_admin_script "$hostname" "MCP sign-in apps" zitadel/sync-mcp-apps.sh || {
         error "Could not ensure the MCP sign-in apps in Zitadel"
         return 1

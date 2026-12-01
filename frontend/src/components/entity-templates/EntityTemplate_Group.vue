@@ -31,16 +31,34 @@
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue';
+import {type Component, computed} from 'vue';
+
 import {useCardRpc} from '@/composables/useCardRpc';
 import {type GroupMember, useGroupMembers} from '@/composables/useGroupMembers';
-import {
-    getEntityActions,
-    getEntityExtraProps,
-    getEntityIcon,
-    getEntityTemplate
-} from '@/config/entity-registry';
 import {useDevicesStore} from '@/stores/devices';
+
+/** Registry lookups, passed in by the registry so this template never imports it back. */
+interface EntityMemberLookup {
+    template(type: string, profile?: string): Component | undefined;
+    icon(type: string, properties?: Record<string, any>): string;
+    extraProps(
+        type: string,
+        profile?: string
+    ): ((entity: any) => Record<string, any>) | undefined;
+    actions(
+        type: string,
+        profile?: string
+    ):
+        | Record<
+              string,
+              (
+                  id: number,
+                  status: any,
+                  ...args: any[]
+              ) => {action: string; params?: Record<string, any>}
+          >
+        | undefined;
+}
 
 const props = defineProps<{
     status: Record<string, any> | undefined;
@@ -49,6 +67,7 @@ const props = defineProps<{
     /** shellyID of the device this group lives on. */
     source: string;
     members?: string[];
+    lookup: EntityMemberLookup;
 }>();
 
 const deviceStore = useDevicesStore();
@@ -70,7 +89,7 @@ interface MemberRow {
     member: GroupMember;
     label: string;
     icon: string;
-    template: ReturnType<typeof getEntityTemplate>;
+    template: Component | undefined;
     status: Record<string, any> | undefined;
     settings: Record<string, any> | undefined;
     extraProps: Record<string, any>;
@@ -93,20 +112,20 @@ function buildRow(member: GroupMember): MemberRow {
     const renderable = !!entity && entity.type !== 'group';
     const profile = entity?.properties?.deviceProfile;
     const template = renderable
-        ? getEntityTemplate(entity.type, profile)
+        ? props.lookup.template(entity.type, profile)
         : undefined;
 
     return {
         member,
         label: entity?.name || member.key,
         icon: entity
-            ? getEntityIcon(entity.type, entity.properties)
+            ? props.lookup.icon(entity.type, entity.properties)
             : 'fas fa-circle-question',
         template,
         status,
         settings: device?.settings?.[member.key],
         extraProps: renderable
-            ? (getEntityExtraProps(entity.type, profile)?.(entity) ?? {})
+            ? (props.lookup.extraProps(entity.type, profile)?.(entity) ?? {})
             : {},
         listeners: renderable ? buildListeners(member, status) : {},
         readonlyText: readonlyTextFor(member)
@@ -121,7 +140,7 @@ function buildListeners(
 ): Record<string, (...args: any[]) => void> {
     const entity = member.entity;
     if (!entity) return {};
-    const actions = getEntityActions(
+    const actions = props.lookup.actions(
         entity.type,
         entity.properties?.deviceProfile
     );

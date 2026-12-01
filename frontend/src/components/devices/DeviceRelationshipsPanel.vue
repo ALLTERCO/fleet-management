@@ -303,12 +303,12 @@
 </template>
 
 <script setup lang="ts">
-import {type DeviceRelationshipsGraph, relationships} from '@host/relationships';
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {useRouter} from 'vue-router';
+
+import {type DeviceRelationshipsGraph, relationships} from '@host/relationships';
 import Notification from '@/components/core/Notification.vue';
 import Spinner from '@/components/core/Spinner.vue';
-import {DeviceBoard, GroupBoard} from '@/helpers/components';
 import {automationFlowsForDevice} from '@/helpers/deviceAutomationFlows';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useRightSideMenuStore} from '@/stores/right-side';
@@ -860,13 +860,13 @@ function navigateToNode(node: RelationshipNode | undefined): void {
     if (!node) return;
     if (node.type.startsWith('device.')) {
         const shellyID = node.externalId ?? idPart(node.id);
-        void rightSideStore.showInspector(DeviceBoard, {shellyID});
+        void rightSideStore.showBoard('device', {shellyID});
         return;
     }
     if (node.type === 'group') {
         const groupId = Number(idPart(node.id));
         if (Number.isFinite(groupId)) {
-            void rightSideStore.showInspector(GroupBoard, {groupId});
+            void rightSideStore.showBoard('group', {groupId});
         } else {
             void router.push('/organize/groups');
         }

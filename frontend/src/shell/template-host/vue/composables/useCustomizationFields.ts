@@ -2,13 +2,15 @@
 // it from Fleet's own customization ref, so only the source moves.
 
 import {type ComputedRef, computed, type Ref} from 'vue';
-import type {ProjectOverrides, ThemeTokens} from '@/shell/customizationSchema';
+
 import {
     type ResolvedPresentationCustomization,
     resolvePresentationCustomization
 } from '../../core/customization-presentation';
 import {useExternalStore} from '../external-store';
 import {useFleetRuntime} from '../provider';
+
+import type {ProjectOverrides, ThemeTokens} from '@/shell/customizationSchema';
 
 /** The store is open so the SDK never tracks a schema version. Fleet only ever
  * puts a ProjectOverrides in it, so templates keep their field types. */

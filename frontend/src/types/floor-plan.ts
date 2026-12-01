@@ -70,10 +70,3 @@ export interface FloorPlanKindFields {
     zones?: ZoneShape[];
     walls?: WallSegment[];
 }
-
-export interface DevicePaletteItem {
-    id: string;
-    label: string;
-    iconColor: string;
-    status?: 'on' | 'off' | 'warn' | 'unknown';
-}

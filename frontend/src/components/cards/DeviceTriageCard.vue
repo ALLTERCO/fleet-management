@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import Pill from '@/components/core/Pill.vue';
 import {GENERIC_LOGO, getLogoFallback, getLogoFromModel} from '@/helpers/device';
 

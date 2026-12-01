@@ -2,6 +2,17 @@
 // generic resource hook. No business vocabulary, no per-template shapes.
 
 import {useEffect, useMemo} from 'react';
+
+import {createLiveDevices, loadDevicesByCursor} from '../../core/live-devices';
+import {useFleet, useFleetRuntime} from '../FleetProvider';
+import {
+    type UseFleetResourceResult,
+    useFleetResource,
+    useResourceState
+} from './useFleetResource';
+import {useFleetStore} from './useFleetStore';
+import {useRetained} from './useRetained';
+
 import type {
     HostAlert,
     HostAlertActions,
@@ -74,7 +85,6 @@ import type {
     HostOrganizationUserDirectory,
     HostOrganizationUserUpdateInput
 } from '../../core/domains/users';
-import {createLiveDevices, loadDevicesByCursor} from '../../core/live-devices';
 import type {FleetConnectionState} from '../../core/live-events';
 import type {OperationalBindings} from '../../core/operational-bindings';
 import type {FleetSessionIdentity} from '../../core/session';
@@ -84,14 +94,6 @@ import type {
     HostDevice,
     TemplateCustomization
 } from '../../core/types';
-import {useFleet, useFleetRuntime} from '../FleetProvider';
-import {
-    type UseFleetResourceResult,
-    useFleetResource,
-    useResourceState
-} from './useFleetResource';
-import {useFleetStore} from './useFleetStore';
-import {useRetained} from './useRetained';
 
 const NO_LOCATIONS: readonly HostLocation[] = [];
 const NO_ALERTS: readonly HostAlert[] = [];

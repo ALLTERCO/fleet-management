@@ -1,14 +1,15 @@
+import {readDevModeToken} from '@/helpers/devModeToken';
 import {getZitadelAuth} from '@/helpers/zitadelAuth';
+
 import {RPC_URL} from '../constants';
 
 // Same priority order as helpers/axios.ts so HTTP and axios paths agree.
-const DEV_MODE_TOKEN_KEY = 'dev_mode_token';
 const ACCESS_TOKEN_KEY = 'access_token';
 
 export async function getAccessToken(): Promise<string | null> {
-    // dev_mode_token: localStorage (cross-tab for dev). access_token:
+    // Dev mode token: localStorage (cross-tab for dev). access_token:
     // sessionStorage (tab-scoped, XSS-resistant).
-    const devToken = localStorage.getItem(DEV_MODE_TOKEN_KEY);
+    const devToken = readDevModeToken();
     if (devToken) return devToken;
 
     // Synced by addUserLoaded; closes the isAuthenticated/mgr.getUser race.

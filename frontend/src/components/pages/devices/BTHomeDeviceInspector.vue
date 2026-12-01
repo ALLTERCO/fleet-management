@@ -13,10 +13,12 @@
 
 <script setup lang="ts">
 import {computed, watch} from 'vue';
+
 import {DeviceBoard} from '@/helpers/components';
 import {useDevicesStore} from '@/stores/devices';
 import {useRightSideMenuStore} from '@/stores/right-side';
 import {sendRPC} from '@/tools/websocket';
+
 import BTHomeDevicePanel from './BTHomeDevicePanel.vue';
 
 const props = defineProps<{

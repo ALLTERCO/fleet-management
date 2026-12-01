@@ -18,7 +18,9 @@
 
 <script setup lang="ts">
 import {computed, nextTick, onMounted, ref, watch} from 'vue';
+
 import {chartColors} from '@/helpers/chartUtils';
+
 import SparkLine from './SparkLine.vue';
 
 const props = withDefaults(

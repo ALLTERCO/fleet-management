@@ -3,6 +3,7 @@
 // cannot drift apart.
 
 import {defineComponent, h} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 
 export const EditorFooter = defineComponent({

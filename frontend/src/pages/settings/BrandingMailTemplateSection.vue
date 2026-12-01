@@ -1,22 +1,17 @@
 <template>
-    <BasicBlock darker title="Custom email HTML template (advanced)">
-        <p class="br-hint">
-            Replace Zitadel's default email scaffold with your own HTML. Use
-            Go-template placeholders
-            <span v-pre>({{.Title}}, {{.Greeting}}, {{.Text}}, {{.URL}}, {{.ButtonText}}, {{.PrimaryColor}}, {{.LogoURL}}, {{.FooterText}})</span>.
-            Reset to fall back to the built-in template.
-        </p>
-        <div class="br-actions">
-            <button
-                type="button"
-                class="br-btn"
+    <section class="br-section flex flex-col">
+        <h3 class="br-section-title">Email template</h3>
+        <div class="br-actions flex flex-wrap">
+            <Button
+                type="blue-hollow"
+
                 :disabled="busy"
                 @click="$emit('load')"
             >
                 Load
-            </button>
+            </Button>
             <span v-if="isDefault" class="br-msg-hint">
-                Currently using Zitadel default.
+                Default template
             </span>
         </div>
         <RichTextEditor
@@ -25,29 +20,31 @@
             :tokens="ZITADEL_EMAIL_TOKENS"
             placeholder="Paste your email template HTML…"
         />
-        <div v-if="templateModel !== null" class="br-actions">
-            <button
-                type="button"
-                class="br-btn"
+        <div v-if="templateModel !== null" class="br-actions flex flex-wrap">
+            <Button
+                type="green"
+
                 :disabled="busy || empty"
                 @click="$emit('save')"
             >
                 Save
-            </button>
-            <button
-                type="button"
-                class="br-btn br-btn--danger"
+            </Button>
+            <Button
+                type="blue-hollow"
+
                 :disabled="busy"
                 @click="$emit('reset')"
             >
-                Reset to default
-            </button>
+                Restore defaults
+            </Button>
         </div>
-    </BasicBlock>
+        <FormFeedback :feedback="feedback" />
+    </section>
 </template>
 
 <script setup lang="ts">
-import BasicBlock from '@/components/core/BasicBlock.vue';
+import Button from '@/components/core/Button.vue';
+import FormFeedback, {type Feedback} from '@/components/core/FormFeedback.vue';
 import RichTextEditor from '@/components/core/RichTextEditor.vue';
 import {ZITADEL_EMAIL_TOKENS} from '@/helpers/zitadelEmailTokens';
 
@@ -55,6 +52,7 @@ defineProps<{
     isDefault: boolean;
     empty: boolean;
     busy: boolean;
+    feedback?: Feedback;
 }>();
 
 // Tiptap binds to the string|null directly so the parent's mailTemplate

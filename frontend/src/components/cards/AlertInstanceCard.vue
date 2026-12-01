@@ -85,12 +85,14 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertInstance, AlertSeverity} from '@api/alert';
 import {computed, onBeforeUnmount} from 'vue';
+
 import {useNowTicker} from '@/composables/useNowTicker';
 import {UI_CONFIG} from '@/config/ui';
 import {formatRelative} from '@/helpers/format';
 import {describeRuleKind} from '@/helpers/ruleKinds';
+
+import type {AlertInstance, AlertSeverity} from '@api/alert';
 
 // One inbox row: severity, what, when, state, and the two quick actions.
 // Keeps the props and emits of the old tile so the page needs no change.

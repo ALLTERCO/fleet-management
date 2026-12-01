@@ -1,13 +1,15 @@
 // Curated device namespace as a factory over injected RPC access.
 
+import {toHostDevice} from '../device-mapper';
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {toHostDevice} from '../device-mapper';
-import {namespaceCaller} from '../namespace-caller';
-import type {DeviceCapabilities, FleetRpcAccess, HostDevice} from '../types';
+import type {DeviceCapabilities, HostDevice} from '../device-types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type DeviceMethod = Extract<HostMethod, `device.${string}`>;
 

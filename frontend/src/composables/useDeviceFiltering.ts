@@ -1,6 +1,8 @@
 import {storeToRefs} from 'pinia';
 import {type ComputedRef, computed, isRef, type Ref} from 'vue';
+
 import {useGroupsStore} from '@/stores/groups';
+
 import type {shelly_device_t} from '@/types';
 
 export function useDeviceFiltering(

@@ -18,14 +18,17 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import {
     BLU_BUTTON_GESTURES,
     buildButtonEventConfig,
     listBluButtons,
     parseButtonEventConfig
 } from '@/helpers/bluButtonRule';
-import type {entity} from '@/types/entities';
+
 import Dropdown from './Dropdown.vue';
+
+import type {entity} from '@/types/entities';
 
 const props = defineProps<{
     entities: readonly entity[];

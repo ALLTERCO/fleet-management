@@ -1,6 +1,7 @@
 // Composite read endpoints for one-round-trip mobile launch + resume.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 import type {UiCapabilities} from './permissions';
 
@@ -140,7 +141,8 @@ const MOBILE_BOOTSTRAP_RESPONSE_SCHEMA: JsonSchema = {
             required: ['components'],
             additionalProperties: false,
             properties: {
-                components: {type: 'object', additionalProperties: true}
+                components: {type: 'object', additionalProperties: true},
+                manageOrganizationSettings: {type: 'boolean'}
             }
         },
         devices: {

@@ -89,6 +89,7 @@
 
 <script setup lang="ts">
 import {useDeviceConfigPanel} from '@/composables/useDeviceConfigPanel';
+
 import CardToggle from '../cards/CardToggle.vue';
 import Button from './Button.vue';
 import ConfigPanelFooter from './ConfigPanelFooter.vue';

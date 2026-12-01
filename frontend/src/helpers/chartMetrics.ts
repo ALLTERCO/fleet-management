@@ -108,8 +108,8 @@ const METRIC_META: Record<ChartMetric, MetricMeta> = {
         color: '#3b82f6',
         precision: 1
     },
-    luminance: {
-        label: 'Luminance',
+    illuminance: {
+        label: 'Illuminance',
         unit: 'lux',
         icon: 'fas fa-sun',
         color: '#eab308',

@@ -17,7 +17,7 @@
 
         <div v-if="items.length" class="svc-card__metrics">
             <div v-for="item in items" :key="item.label" class="svc-card__metric">
-                <span class="svc-card__metric-value">{{ item.value }}</span>
+                <span class="svc-card__metric-value">{{ item.value ?? 'Unavailable' }}</span>
                 <span class="svc-card__metric-label">{{ item.label }}</span>
             </div>
         </div>
@@ -26,8 +26,10 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
-import type {FlowStatus} from '@/stores/monitoring';
+
 import HealthDot from './HealthDot.vue';
+
+import type {FlowStatus} from '@/stores/monitoring';
 
 // Pure stat card. Navigation lives in the sidebar and cluster tab rows —
 // cards that also jumped elsewhere made the pages confusing.
@@ -35,7 +37,7 @@ const props = defineProps<{
     title: string;
     icon: string;
     status: FlowStatus;
-    items: Array<{label: string; value: string | number}>;
+    items: Array<{label: string; value: string | number | null}>;
     description?: string;
 }>();
 
@@ -45,8 +47,10 @@ const statusLabel = computed(() => {
             return 'Critical';
         case 'warning':
             return 'Warning';
-        default:
+        case 'healthy':
             return 'Healthy';
+        default:
+            return 'Unknown';
     }
 });
 </script>

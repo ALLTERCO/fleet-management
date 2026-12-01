@@ -1,4 +1,5 @@
 import {computed, type Ref} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useGroupsStore} from '@/stores/groups';

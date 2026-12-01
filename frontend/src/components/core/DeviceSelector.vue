@@ -65,13 +65,16 @@
 
 <script setup lang="ts">
 import {computed, reactive, ref} from 'vue';
+
 import DeviceFleetCard from '@/components/cards/DeviceFleetCard.vue';
 import DeviceFilter from '@/components/pages/devices/DeviceFilterActions.vue';
 import {deviceMatchesQuery, getDeviceName} from '@/helpers/device';
 import {useDevicesStore} from '@/stores/devices';
-import type {shelly_device_t} from '@/types';
+
 import Button from './Button.vue';
 import Input from './Input.vue';
+
+import type {shelly_device_t} from '@/types';
 
 const filterVisible = ref(false);
 

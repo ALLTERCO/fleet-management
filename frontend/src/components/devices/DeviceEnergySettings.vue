@@ -316,16 +316,10 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    EnergyLogicalMeter,
-    EnergyMeasurementPoint,
-    EnergyMeterRole,
-    EnergyUtilityType
-} from '@api/energy';
-import type {Location as ApiLocation} from '@api/location';
 import {storeToRefs} from 'pinia';
 import {computed, inject, ref, watch} from 'vue';
 import {useRouter} from 'vue-router';
+
 import {type KindEntry, listKinds } from '@/api/kindRpc';
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
@@ -355,6 +349,14 @@ import {
     saveLogicalMeter,
     setPointOverride
 } from '@/tools/logicalMeters';
+
+import type {
+    EnergyLogicalMeter,
+    EnergyMeasurementPoint,
+    EnergyMeterRole,
+    EnergyUtilityType
+} from '@api/energy';
+import type {Location as ApiLocation} from '@api/location';
 
 const UTILITY_LABELS: Record<EnergyUtilityType, string> = {
     electric: 'Electric',

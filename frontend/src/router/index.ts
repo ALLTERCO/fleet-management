@@ -1,11 +1,15 @@
+import {createRouter, createWebHistory} from 'vue-router';
+
 import {IS_CLIENT_BUILD} from '@build-mode';
 import {routes} from '@router-routes';
-import {createRouter, createWebHistory} from 'vue-router';
 import {redirectForAdminBundleAccess} from '@/auth/pageAccess';
 import {DEVICES_PATH, LOGIN_PATH, ORGANIZE_PATH} from '@/constants';
+import {templateReturnPath} from '@/helpers/authReturn';
+import {ORGANIZATION_RECEIPT_PATH} from '@/helpers/organizationReceiptRecovery';
 import {resolveAccessRedirect} from '@/router/accessRedirect';
 import {resolveRouteAlias} from '@/router/routeAliases';
 import {useAuthStore} from '@/stores/auth';
+import {browserResources} from '@/tools/browserResources';
 import {newBundleIsServed} from '@/tools/bundleVersion';
 import {trackInteraction} from '@/tools/observability';
 import {isUpdatePending, tryActivateUpdate} from '@/tools/swUpdate';
@@ -40,13 +44,15 @@ function guardPermissions(
 }
 
 router.beforeEach(async (to, from) => {
+    browserResources.navigationStarted();
+    if (!IS_CLIENT_BUILD && to.path === ORGANIZATION_RECEIPT_PATH) return true;
     if (isOidcCallback(to.path, from.path)) {
         return true;
     }
 
     // SW update: full reload to pick up new assets
     if (isUpdatePending() && to.path !== from.path) {
-        if (tryActivateUpdate(to.fullPath)) return false;
+        if (tryActivateUpdate(router.resolve(to.fullPath).href)) return false;
     }
 
     // The client bundle gives every non-auth pathname to TemplateHost. Its
@@ -62,7 +68,11 @@ router.beforeEach(async (to, from) => {
         }
 
         if (!authStore.loggedIn) {
-            return to.path === LOGIN_PATH ? true : LOGIN_PATH;
+            if (to.path === LOGIN_PATH) return true;
+            const returnTo = templateReturnPath(to.fullPath);
+            return returnTo
+                ? {path: LOGIN_PATH, query: {returnTo}}
+                : LOGIN_PATH;
         }
 
         if (!authStore.permissionsLoaded) {
@@ -83,6 +93,11 @@ router.beforeEach(async (to, from) => {
     }
 
     const authStore = useAuthStore();
+
+    if (from.path === ORGANIZATION_RECEIPT_PATH) {
+        window.location.assign(router.resolve(to.fullPath).href);
+        return false;
+    }
 
     if (authStore.status === 'booting') {
         if (to.path === '/organize') return ORGANIZE_PATH;
@@ -147,14 +162,18 @@ async function reloadForNewBundle(target: string): Promise<void> {
     window.location.assign(target);
 }
 
-router.afterEach((to) => {
+router.afterEach((to, _from, failure) => {
+    if (!failure) {
+        browserResources.setPage(to.path);
+        browserResources.navigationDone();
+    }
     trackInteraction('navigation', 'pageview', to.path);
     sessionStorage.removeItem(CHUNK_RELOAD_KEY);
 });
 
 router.onError((err, to) => {
     if (isChunkLoadError(err?.message || '')) {
-        void reloadForNewBundle(to.fullPath);
+        void reloadForNewBundle(router.resolve(to.fullPath).href);
     }
 });
 

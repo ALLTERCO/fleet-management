@@ -5,9 +5,11 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertState} from '@api/alert';
 import {computed} from 'vue';
+
 import Pill from '@/components/core/Pill.vue';
+
+import type {AlertState} from '@api/alert';
 
 // Silenced is an active state with a future silencedUntil — surface it
 // distinctly so ops can see it at a glance.

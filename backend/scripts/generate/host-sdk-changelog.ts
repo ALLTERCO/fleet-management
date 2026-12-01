@@ -14,7 +14,9 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
 import ts from 'typescript';
+
 import {HOST_DIR, parseSource, sdkSourceFiles} from './_hostSdkSource.js';
 import {GENERATED_DIR, mdEscape, REPO_ROOT, relPath} from './_shared.js';
 

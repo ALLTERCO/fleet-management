@@ -1,9 +1,10 @@
-import type {AssignmentScope} from '@api/assignment';
 import {
     AUTHZ_SYSTEM_PERSONA_SCOPE_TYPES,
     type AuthzScopeType,
     type AuthzSystemPersonaKey
 } from '@api/authzCatalog';
+
+import type {AssignmentScope} from '@api/assignment';
 
 // A picked boundary: any subset of the contract's scope dimensions. Derived
 // from AssignmentScope so it can never drift from the wire shape.

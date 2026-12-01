@@ -33,6 +33,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue';
 import {useRouter} from 'vue-router';
+
 import Button from '@/components/core/Button.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import DeviceWidget from '@/components/widgets/DeviceWidget.vue';
@@ -42,6 +43,7 @@ import {isDiscovered} from '@/helpers/device';
 import {useDevicesStore} from '@/stores/devices';
 import {useRightSideMenuStore} from '@/stores/right-side';
 import {useSystemStore} from '@/stores/system';
+
 import type {shelly_device_t} from '@/types';
 
 const router = useRouter();

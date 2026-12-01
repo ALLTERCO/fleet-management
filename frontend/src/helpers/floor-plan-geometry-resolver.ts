@@ -23,8 +23,8 @@ import {
 import {
     classifyPaint,
     isUnpainted,
-    parseSvgPaint,
     type PaintRole,
+    parseSvgPaint,
     toHexKey
 } from '@/helpers/svg-paint';
 import {

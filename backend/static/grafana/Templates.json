@@ -73,7 +73,7 @@
               }
             ]
           },
-          "unit": "watt"
+          "unit": "watth"
         },
         "overrides": []
       },
@@ -104,7 +104,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  s.bucket,\n  s.sum_val energy\nFROM device_em.energy_15min s\nLEFT JOIN device.list se ON s.device = se.id\nWHERE 1 = 1\n    AND s.tag = 'total_act_energy'\n    AND (se.id = '${device_id}')\n    AND $__timeFilter(s.bucket)\nGROUP BY\n  s.bucket,\n  energy",
+          "rawSql": "SELECT\n  s.bucket,\n  SUM(s.sum_val) energy\nFROM device_em.energy_15min s\nLEFT JOIN device.list se ON s.device = se.id\nWHERE 1 = 1\n    AND s.tag = 'total_act_energy'\n    AND (se.id = '${device_id}')\n    AND $__timeFilter(s.bucket)\nGROUP BY\n  s.bucket\nORDER BY s.bucket",
           "refId": "A",
           "sql": {
             "columns": [

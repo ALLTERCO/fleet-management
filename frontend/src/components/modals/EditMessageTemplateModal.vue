@@ -67,17 +67,19 @@
 
 <script setup lang="ts">
 import {computed, ref, useId, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
 import ModalFooter from '@/components/core/ModalFooter.vue';
 import ModalHeader from '@/components/core/ModalHeader.vue';
-import TemplatePreviewModal from '@/components/modals/TemplatePreviewModal.vue';
 import MultiChannelTemplateEditor, {
     type MultiChannelTemplate
 } from '@/components/core/MultiChannelTemplateEditor.vue';
+import TemplatePreviewModal from '@/components/modals/TemplatePreviewModal.vue';
 import {useOptimisticSave} from '@/composables/useOptimisticSave';
 import {useRequiredNameField} from '@/composables/useRequiredNameField';
 import {type MessageTemplate, useAlertsStore} from '@/stores/alerts';
+
 import Modal from './Modal.vue';
 
 const visible = defineModel<boolean>({required: true});

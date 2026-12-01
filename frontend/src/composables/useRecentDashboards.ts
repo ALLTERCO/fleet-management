@@ -1,4 +1,5 @@
 import {computed, type MaybeRefOrGetter, type Ref, ref, toValue} from 'vue';
+
 import {
     type DashboardId,
     pushRecent,

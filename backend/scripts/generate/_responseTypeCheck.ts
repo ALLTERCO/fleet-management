@@ -11,7 +11,9 @@
 // truth, not a copy of one.
 
 import * as path from 'node:path';
+
 import ts from 'typescript';
+
 import {BACKEND_ROOT, getBackendProgram, relPath} from './_shared.js';
 
 export type Verdict = 'match' | 'mismatch' | 'unknown-type' | 'no-handler';
@@ -127,11 +129,14 @@ interface Handler {
 /** `namespace.method` (lowercased) -> the decorated handler behind it. */
 export function indexHandlers(program: ts.Program): Map<string, Handler> {
     const out = new Map<string, Handler>();
-    const componentDir = path.join(BACKEND_ROOT, 'src/model/component');
+    const srcDir = path.join(BACKEND_ROOT, 'src');
     for (const file of program.getSourceFiles()) {
         if (file.isDeclarationFile) continue;
         if (!file.fileName.includes(`${path.sep}src${path.sep}`)) continue;
-        const inComponents = file.fileName.startsWith(componentDir);
+        // A component folder anywhere under src/, so a move keeps its handlers.
+        const folders = path.relative(srcDir, file.fileName).split(path.sep);
+        const inComponents =
+            folders[0] !== '..' && folders.slice(0, -1).includes('component');
         const inModules = file.fileName.includes(
             `${path.sep}src${path.sep}modules${path.sep}`
         );

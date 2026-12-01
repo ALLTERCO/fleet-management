@@ -2,6 +2,7 @@
 // transport.
 
 import {toFleetSdkError} from './errors';
+
 import type {FleetRpcTransport} from './transport';
 
 export type HostApiMethod = <

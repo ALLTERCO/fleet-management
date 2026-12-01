@@ -59,6 +59,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+
 import {buildRuntimeContractView} from '@/helpers/monitoringRuntime';
 import {loadDeployManifestPayload} from '@/helpers/monitoringRuntimeClient';
 import {sendRPC} from '@/tools/websocket';

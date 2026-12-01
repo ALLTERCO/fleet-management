@@ -60,7 +60,14 @@
 
                 <!-- Log output -->
                 <div ref="logContainer" class="logs-output">
-                    <EmptyBlock v-if="displayedLogs.length === 0 && !searchQuery">
+                    <EmptyBlock v-if="!logStore.canView">
+                        <template #icon>
+                            <i class="fas fa-lock" />
+                        </template>
+                        <p class="dp-empty-title">You do not have access to server logs</p>
+                        <p class="dp-empty-sub">Your account cannot read any server log lines.</p>
+                    </EmptyBlock>
+                    <EmptyBlock v-else-if="displayedLogs.length === 0 && !searchQuery">
                         <template #icon>
                             <i class="fas fa-scroll" />
                         </template>
@@ -124,6 +131,7 @@ import {
     ref,
     watch
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
@@ -134,6 +142,7 @@ import FilterModal, {
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import {registerShortcut} from '@/config/shortcuts';
 import {useLogStore} from '@/stores/console';
+
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');

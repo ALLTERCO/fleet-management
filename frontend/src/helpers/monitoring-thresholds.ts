@@ -81,16 +81,6 @@ export const EM_QUEUE_CRITICAL = readEnvNumber(
     100
 );
 
-// node EventEmitter listener count — likely leak above 1k.
-export const EVENT_LISTENERS_WARN = readEnvNumber(
-    'VITE_MON_EVENT_LISTENERS_WARN',
-    500
-);
-export const EVENT_LISTENERS_CRITICAL = readEnvNumber(
-    'VITE_MON_EVENT_LISTENERS_CRITICAL',
-    1000
-);
-
 // CPU user-time (%).
 export const CPU_USER_WARN_PCT = readEnvNumber(
     'VITE_MON_CPU_USER_WARN_PCT',

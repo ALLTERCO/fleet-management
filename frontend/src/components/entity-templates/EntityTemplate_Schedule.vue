@@ -128,13 +128,15 @@
 </template>
 
 <script setup lang="ts">
-import type {ScheduleJob, ScheduleListResponse} from '@api/schedule';
 import {storeToRefs} from 'pinia';
 import {computed, onMounted, ref} from 'vue';
+
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useDevicesStore} from '@/stores/devices';
 import {useLocationsStore} from '@/stores/locations';
 import {sendRPC} from '@/tools/websocket';
+
+import type {ScheduleJob, ScheduleListResponse} from '@api/schedule';
 
 const props = defineProps<{
     status: Record<string, any> | undefined;

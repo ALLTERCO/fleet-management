@@ -26,6 +26,7 @@ manifest_record_install() {
     content="$(_manifest_apply_envelope "$content")"
     content="$(_manifest_apply_topology "$content")"
     content="$(_manifest_set_shared_services "$content")" || return 1
+    content="$(_manifest_apply_running_images "$content")" || return 1
     content="$(_manifest_apply_contract_version "$content")" || return 1
     manifest_write "$content" || return 1
 
@@ -72,13 +73,13 @@ manifest_record_client_remove() {
     local id="$1"
     [ -f "$(manifest_path)" ] || return 0
 
-    local revision; revision="$(manifest_revision_next)"
-    manifest_snapshot "$revision"
+    local revision; revision="$(manifest_revision_next)" || return 1
+    manifest_snapshot "$revision" || return 1
     local current updated
-    current="$(manifest_read)"
-    updated="$(printf '%s' "$current" | jq --arg id "$id" 'del(.clients[$id])')"
+    current="$(manifest_read)" || return 1
+    updated="$(printf '%s' "$current" | jq --arg id "$id" 'del(.clients[$id])')" || return 1
     updated="$(_manifest_apply_contract_version "$updated")" || return 1
-    manifest_write "$updated"
+    manifest_write "$updated" || return 1
 
     manifest_add_history "$revision" "client-remove" "$id" "{}"
 }
@@ -87,22 +88,25 @@ manifest_record_client_remove() {
 # UPDATE_TO_IMAGE, UPDATE_BACKUP_PATH, UPDATE_BACKUP_MANIFEST_PATH from env.
 manifest_record_public_update() {
     : "${UPDATE_TO_IMAGE:?UPDATE_TO_IMAGE required}"
-    [ -f "$(manifest_path)" ] || return 0
+    if [ ! -f "$(manifest_path)" ]; then
+        manifest_record_install || return 1
+    fi
+    manifest_require_valid || return 1
 
-    local revision; revision="$(manifest_revision_next)"
+    local revision; revision="$(manifest_revision_next)" || return 1
     local ts; ts="$(_manifest_iso8601)"
 
-    manifest_snapshot "$revision"
+    manifest_snapshot "$revision" || return 1
     local current updated
-    current="$(manifest_read)"
+    current="$(manifest_read)" || return 1
     updated="$(printf '%s' "$current" | jq \
         --arg image "$UPDATE_TO_IMAGE" \
         --arg ts    "$ts" \
         '.shared_services.fleet_manager.image = $image |
          .shared_services.fleet_manager.last_updated_at = $ts |
-         .shared_services.fleet_manager.labels["fleet.version"] = $image')"
+         .shared_services.fleet_manager.labels["fleet.version"] = $image')" || return 1
     updated="$(_manifest_apply_contract_version "$updated")" || return 1
-    manifest_write "$updated"
+    manifest_write "$updated" || return 1
 
     local extra
     extra="$(jq -n \
@@ -112,6 +116,51 @@ manifest_record_public_update() {
         --arg backup_manifest "${UPDATE_BACKUP_MANIFEST_PATH:-}" \
         '{from_image: $from, to_image: $to, backup: $backup, backup_manifest: $backup_manifest}')"
     manifest_add_history "$revision" "public-update" "fleet_manager" "$extra"
+}
+
+# Record a stack change that already happened (update, migrate). Arg: action.
+# Reads UPDATE_SERVICES ("manifest_key:compose_service" pairs), UPDATE_FROM_IMAGE,
+# UPDATE_BACKUP_PATH, UPDATE_BACKUP_MANIFEST_PATH. Images are read from the
+# running containers, so the manifest says what runs, not what was requested.
+manifest_record_stack_change() {
+    local action="$1"
+    [ -f "$(manifest_path)" ] || return 0
+
+    local revision ts current updated pair key service image
+    revision="$(manifest_revision_next)"
+    ts="$(_manifest_iso8601)"
+    manifest_snapshot "$revision"
+    current="$(manifest_read)" || return 1
+
+    updated="$(printf '%s' "$current" | jq \
+        --arg config_hash "$(_manifest_config_hash)" \
+        --arg build_commit "${FM_BUILD_COMMIT:-${GIT_COMMIT:-}}" \
+        --argjson host "$(_manifest_host_json)" \
+        '.host = $host |
+         (if $config_hash != "" then .config_hash = $config_hash else . end) |
+         (if $build_commit != "" then .identity.build_commit = $build_commit else . end)')"
+
+    local services='{}'
+    for pair in ${UPDATE_SERVICES:-}; do
+        key="${pair%%:*}"
+        service="${pair#*:}"
+        current="$(_manifest_with_running_image "$updated" "$key" "$service")" || continue
+        updated="$current"
+        image="$(printf '%s' "$updated" | jq -r --arg k "$key" '.shared_services[$k].image')"
+        services="$(printf '%s' "$services" | jq --arg k "$key" --arg image "$image" '.[$k] = $image')"
+        updated="$(printf '%s' "$updated" | jq --arg k "$key" --arg ts "$ts" '.shared_services[$k].last_updated_at = $ts')"
+    done
+    updated="$(_manifest_apply_contract_version "$updated")" || return 1
+    manifest_write "$updated" || return 1
+
+    local extra
+    extra="$(jq -n \
+        --arg from   "${UPDATE_FROM_IMAGE:-}" \
+        --arg backup "${UPDATE_BACKUP_PATH:-}" \
+        --arg backup_manifest "${UPDATE_BACKUP_MANIFEST_PATH:-}" \
+        --argjson services "$services" \
+        '{from_image: $from, services: $services, backup: $backup, backup_manifest: $backup_manifest}')"
+    manifest_add_history "$revision" "$action" "all" "$extra"
 }
 
 # Record per-tenant update. Reads UPDATE_FROM_IMAGE, UPDATE_TO_IMAGE,
@@ -186,11 +235,13 @@ manifest_record_client_observability_enable() {
     manifest_add_history "$revision" "client-observability-enable" "$id" "$extra"
 }
 
-# Record a rollback to fm-<id>:rollback. Sibling of manifest_record_client_update.
+# Record the retained runtime selected by client rollback.
 # Pre-condition: caller has already swung the tenant container to the rollback image.
 manifest_record_client_rollback() {
     local id="$1"
     [ -f "$(manifest_path)" ] || return 0
+    local image
+    image="$(recovery_image "${UPDATE_RECOVERY_REF:?}")" || return 1
 
     local revision; revision="$(manifest_revision_next)"
     local ts; ts="$(_manifest_iso8601)"
@@ -200,7 +251,7 @@ manifest_record_client_rollback() {
     current="$(manifest_read)" || return 1
     updated="$(printf '%s' "$current" | jq \
         --arg id       "$id" \
-        --arg image    "fm-${id}:rollback" \
+        --arg image    "$image" \
         --arg ts       "$ts" \
         --arg revision "$revision" \
         '.clients[$id].image = $image |
@@ -371,7 +422,7 @@ _manifest_set_shared_services() {
         --arg fm_digest      "${FM_IMAGE_DIGEST:-}" \
         --arg zitadel_image  "ghcr.io/zitadel/zitadel:${ZITADEL_VERSION:-}" \
         --arg zitadel_login_image "ghcr.io/zitadel/zitadel-login:${ZITADEL_VERSION:-}" \
-        --arg redis_image    "redis:${REDIS_VERSION:-7.4.11-alpine}" \
+        --arg redis_image    "redis:${REDIS_VERSION:-7.4.12-alpine}" \
         --arg traefik_image  "traefik:${TRAEFIK_VERSION:-}" \
         --arg pg_image       "timescale/timescaledb:${TIMESCALEDB_VERSION:-}" \
         --arg zpg_image      "postgres:${ZITADEL_POSTGRES_VERSION:-}" \
@@ -380,7 +431,7 @@ _manifest_set_shared_services() {
         --argjson zitadel_db_labels "$(_manifest_labels_json "zitadel-db" "postgres:${ZITADEL_POSTGRES_VERSION:-}")" \
         --argjson zitadel_api_labels "$(_manifest_labels_json "zitadel-api" "ghcr.io/zitadel/zitadel:${ZITADEL_VERSION:-}")" \
         --argjson zitadel_login_labels "$(_manifest_labels_json "zitadel-login" "ghcr.io/zitadel/zitadel-login:${ZITADEL_VERSION:-}")" \
-        --argjson redis_labels "$(_manifest_labels_json "redis" "redis:${REDIS_VERSION:-7.4.11-alpine}")" \
+        --argjson redis_labels "$(_manifest_labels_json "redis" "redis:${REDIS_VERSION:-7.4.12-alpine}")" \
         --argjson traefik_labels "$(_manifest_labels_json "traefik" "traefik:${TRAEFIK_VERSION:-}")" \
         --argjson fleet_manager_labels "$(_manifest_labels_json "fleet-manager" "fleet-manager:${FM_VERSION:-latest}")" \
         '{
@@ -393,6 +444,32 @@ _manifest_set_shared_services() {
             fleet_manager: {image: $fm_image,      image_digest: (if $fm_digest == "" then null else $fm_digest end), last_updated_at: $ts, labels: $fleet_manager_labels}
         }')"
     printf '%s' "$content" | jq --argjson svc "$services" '.shared_services = $svc'
+}
+
+# Prints the content with one service's running image; fails when it does not run.
+_manifest_with_running_image() {
+    local content="$1" key="$2" service="$3" id image image_id
+    id="$(compat_service_container_id "${COMPOSE_PROJECT_NAME:-fm}" "$service" 2>/dev/null || true)"
+    [ -n "$id" ] || return 1
+    image="$(compat_container_image "$id")"
+    [ -n "$image" ] || return 1
+    image_id="$(docker inspect -f '{{.Image}}' "$id" 2>/dev/null || true)"
+    printf '%s' "$content" | jq --arg k "$key" --arg image "$image" --arg image_id "$image_id" \
+        '.shared_services[$k].image = $image |
+         .shared_services[$k].image_id = (if $image_id == "" then null else $image_id end) |
+         .shared_services[$k].labels["fleet.version"] = $image'
+}
+
+# Install records what runs: running images over the pins, and no Zitadel
+# services on a stack that uses a central Zitadel.
+_manifest_apply_running_images() {
+    local content="$1" key updated
+    zitadel_is_local || content="$(printf '%s' "$content" | jq \
+        'del(.shared_services.zitadel_db, .shared_services.zitadel_api, .shared_services.zitadel_login)')"
+    for key in $(printf '%s' "$content" | jq -r '.shared_services | keys[]'); do
+        updated="$(_manifest_with_running_image "$content" "$key" "${key//_/-}")" && content="$updated"
+    done
+    printf '%s' "$content"
 }
 
 _manifest_identity_json() {

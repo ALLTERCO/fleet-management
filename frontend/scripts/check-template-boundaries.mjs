@@ -52,9 +52,9 @@ const FORBIDDEN_IMPORTS = [
     /^@\/helpers(\/|$)/,
     /^@\/components(\/|$)/,
     /^@\/App(\.vue)?$/,
-    /^\.\.\/.*stores/,
-    /^\.\.\/.*pages/,
-    /^\.\.\/.*layouts/
+    /^\.\.\/(.*\/)?stores(\/|$)/,
+    /^\.\.\/(.*\/)?pages(\/|$)/,
+    /^\.\.\/(.*\/)?layouts(\/|$)/
 ];
 
 function walk(dir) {

@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import {computed, defineAsyncComponent, onMounted, onUnmounted, watch} from 'vue';
 import {useRoute} from 'vue-router';
+
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
 import SessionBootScreen from '@/components/core/SessionBootScreen.vue';
 import SystemBanner from '@/components/core/SystemBanner.vue';

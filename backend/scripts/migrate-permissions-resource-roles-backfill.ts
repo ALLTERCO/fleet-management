@@ -7,16 +7,17 @@
  * Default is --dry-run.
  */
 
-import type {
-    ComponentName,
-    FleetPermissionConfig
-} from '../src/model/permissions';
 import {
     deriveRoleFromCrud,
     isResourceAssignmentArray
 } from '../src/model/resourceRoles';
 import {parsePermissionConfig} from '../src/model/roleTemplates';
-import {zitadelService} from '../src/modules/zitadel';
+import {zitadelService} from '../src/modules/identity-access/application/utils/zitadel';
+
+import type {
+    ComponentName,
+    FleetPermissionConfig
+} from '../src/types/api/permissions';
 
 interface ListedUser {
     userId: string;

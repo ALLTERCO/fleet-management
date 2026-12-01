@@ -467,15 +467,9 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    EnergyLogicalMeter,
-    EnergyLogicalMeterMeaning,
-    EnergyLogicalMeterMeaningReviewItem,
-    EnergyMeterRole,
-    EnergyPreviewLogicalMeterMeaningChangeResponse
-} from '@api/energy';
 import {computed, onMounted, reactive, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import {type KindEntry, listKinds} from '@/api/kindRpc';
 import Button from '@/components/core/Button.vue';
 import FormField from '@/components/core/FormField.vue';
@@ -492,7 +486,7 @@ import {
     previewLogicalMeterMeaningChange
 } from '@/tools/logicalMeterMeaning';
 import {listLogicalMeters} from '@/tools/logicalMeters';
-import type {shelly_device_t} from '@/types';
+
 import {
     confidencePercent,
     formatDateTime,
@@ -512,6 +506,15 @@ import {
     utilityLabel,
     visibleMeterRows
 } from './meterTopologyView';
+
+import type {
+    EnergyLogicalMeter,
+    EnergyLogicalMeterMeaning,
+    EnergyLogicalMeterMeaningReviewItem,
+    EnergyMeterRole,
+    EnergyPreviewLogicalMeterMeaningChangeResponse
+} from '@api/energy';
+import type {shelly_device_t} from '@/types';
 
 // biome-ignore lint/correctness/useHookAtTopLevel: Vue script setup is component setup.
 const auth = useAuthStore();

@@ -2,6 +2,7 @@
 // severity icon, footer states). Not part of the app build.
 import {createPinia, setActivePinia} from 'pinia';
 import {createApp, defineComponent, h, ref} from 'vue';
+
 import AlertRuleCard from '@/components/cards/AlertRuleCard.vue';
 import '../styles/style.css';
 

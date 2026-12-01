@@ -94,15 +94,18 @@
 </template>
 
 <script setup lang="ts">
+import {ref} from 'vue';
+
+import Button from '@/components/core/Button.vue';
+import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
+
+import OperationalPolicyEditor from './OperationalPolicyEditor.vue';
+
 import type {
     OperationalPolicies,
     OperationalPolicyFamily,
     OperationalPolicyRegistryEntry
 } from '@api/operations';
-import {ref} from 'vue';
-import Button from '@/components/core/Button.vue';
-import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
-import OperationalPolicyEditor from './OperationalPolicyEditor.vue';
 
 type PolicyRecord = Record<string, unknown>;
 

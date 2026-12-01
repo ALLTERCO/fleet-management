@@ -4,8 +4,9 @@ import {
     type MetricDescriptor
 } from './_describe';
 import {state} from './_metricBuilders';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const COMPONENT_ID: JsonSchema = {type: 'integer', minimum: 0};
 const P_ID: JsonSchema = {
@@ -72,7 +73,8 @@ b.registerMethod('SetConfig', {
     params: SMOKE_SET_CONFIG_PARAMS_SCHEMA,
     response: RESP_RESTART_REQUIRED,
     permission: PERM_UPDATE,
-    description: 'Smoke.SetConfig — alarm config (mute, thresholds, name).'
+    description:
+        'Smoke.SetConfig updates the sensor name. Use Smoke.Mute to silence the alarm.'
 });
 b.registerMethod('GetConfig', {
     params: SMOKE_GET_CONFIG_PARAMS_SCHEMA,

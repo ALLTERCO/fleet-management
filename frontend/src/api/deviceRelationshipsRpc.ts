@@ -1,8 +1,9 @@
+import {sendRPC} from '@/tools/websocket';
+
 import type {
     HostParams,
     HostResult
 } from '@/shell/template-host/generated/contract';
-import {sendRPC} from '@/tools/websocket';
 
 const FM = 'FLEET_MANAGER';
 

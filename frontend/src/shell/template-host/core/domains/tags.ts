@@ -9,14 +9,16 @@
 // same visual rule devices use: the host resolves the picture, the template
 // renders the descriptor and never computes an address.
 
+import {namespaceCaller} from '../namespace-caller';
+import {visualField} from '../visual';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess, HostVisual} from '../types';
-import {visualField} from '../visual';
+import type {FleetRpcAccess} from '../rpc-access';
+import type {HostVisual} from '../visual';
 
 type TagMethod = Extract<HostMethod, `tag.${string}`>;
 

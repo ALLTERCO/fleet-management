@@ -76,6 +76,7 @@ import {
     watch
 } from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import NodeRedFlowList from '@/components/automations/NodeRedFlowList.vue';
 import Button from '@/components/core/Button.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
@@ -95,6 +96,7 @@ import {
     rememberNodeRedView,
     startingNodeRedView
 } from '@/helpers/nodeRedViewPreference';
+
 import type {RouteTab} from '@/types/page-template';
 
 const automationsTabs = inject<RouteTab[] | ComputedRef<RouteTab[]>>(

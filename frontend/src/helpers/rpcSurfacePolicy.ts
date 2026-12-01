@@ -21,6 +21,7 @@ type RpcSurfaceRule = {
 const INSTANT_COMMAND_METHODS = new Set([
     'Entity.InvokeAction',
     'Switch.Toggle',
+    'Camera.PlaySound',
     'virtualdevice.Command.Invoke'
 ]);
 
@@ -37,6 +38,8 @@ const TRANSPORT_INFRASTRUCTURE_METHODS = new Set([
 ]);
 
 const BACKEND_JOB_METHODS = new Set([
+    'Organization.RequestDeletion',
+    'Organization.RequestExport',
     'Backup.StartDownloadJob',
     'Backup.StartRestoreJob',
     'Firmware.StartUpdateJob',
@@ -72,7 +75,6 @@ const ACCESS_READ_METHODS = new Set([
     'assignment.listforsubject',
     'authz_audit.list',
     'permission.GetIdentityPolicies',
-    'permission.GetRoles',
     'persona.get',
     'persona.list',
     'user_group.get',
@@ -123,8 +125,6 @@ const ACCESS_CHANGE_METHODS = new Set([
     'deviceIngress.Rotation.Cancel',
     'deviceIngress.Rotation.Start',
     'mcp_approval.Revoke',
-    'permission.GrantRoles',
-    'permission.RevokeRoles',
     'persona.create',
     'persona.delete',
     'persona.update',

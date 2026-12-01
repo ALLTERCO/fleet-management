@@ -1,3 +1,16 @@
+export const MESSAGE_TEXT_TYPES = [
+    {value: 'init', label: 'Welcome'},
+    {value: 'password_reset', label: 'Reset password'},
+    {value: 'verify_email', label: 'Verify email'},
+    {value: 'verify_phone', label: 'Verify phone'},
+    {value: 'verify_sms_otp', label: 'SMS verification code'},
+    {value: 'verify_email_otp', label: 'Email verification code'},
+    {value: 'domain_claimed', label: 'Domain claimed'},
+    {value: 'passwordless_registration', label: 'Register a passkey'},
+    {value: 'password_change', label: 'Password changed'},
+    {value: 'invite_user', label: 'Invitation'}
+] as const;
+
 // Zitadel message_text placeholders + field definitions per message type.
 // Pulled out of pages/settings/branding.vue so adding a new message type
 // is one row here, not a code edit in the settings page.
@@ -7,8 +20,8 @@ const PLACEHOLDERS_COMMON = ['{{.FirstName}}', '{{.LastName}}', '{{.OrgName}}'];
 // Allow-listed per type so we never suggest a placeholder that won't
 // resolve at delivery time. URL only exists where Zitadel sends a link.
 export const PLACEHOLDERS_BY_TYPE: Record<string, string[]> = {
-    passwordreset: [...PLACEHOLDERS_COMMON, '{{.URL}}'],
-    verifyemail: [...PLACEHOLDERS_COMMON, '{{.URL}}'],
+    password_reset: [...PLACEHOLDERS_COMMON, '{{.URL}}'],
+    verify_email: [...PLACEHOLDERS_COMMON, '{{.URL}}'],
     invite_user: [...PLACEHOLDERS_COMMON, '{{.URL}}', '{{.ApplicationName}}'],
     password_change: [...PLACEHOLDERS_COMMON]
 };
@@ -30,6 +43,16 @@ export interface MessageTextField {
 // Answer — fields rendered by the message-text editor for a given type.
 // Button-text intentionally has no placeholders; it's a CTA label.
 export function messageTextFieldsFor(type: string): MessageTextField[] {
+    if (type === 'verify_sms_otp') {
+        return [
+            {
+                key: 'text',
+                label: 'Message',
+                multiline: true,
+                placeholders: ['{{.OTP}}', '{{.VerifyURL}}']
+            }
+        ];
+    }
     const placeholders = PLACEHOLDERS_BY_TYPE[type] ?? [];
     return [
         {key: 'title', label: 'Title', multiline: false, placeholders},

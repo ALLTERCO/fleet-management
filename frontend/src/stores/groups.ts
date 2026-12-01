@@ -1,12 +1,7 @@
-import type {
-    Group as ApiGroup,
-    GroupActivityEntry,
-    GroupDeviceMembership,
-    GroupMemberRef
-} from '@api/group';
-import {GROUP_MEMBERS_MAX_PER_CALL} from '@api/group';
 import {defineStore} from 'pinia';
 import {ref} from 'vue';
+
+import {GROUP_MEMBERS_MAX_PER_CALL} from '@api/group';
 import {toastRpcError} from '@/helpers/domainErrors';
 import {deviceMembers} from '@/helpers/groupMembers';
 import {type PagedEnvelope, paginate} from '@/helpers/pagination';
@@ -17,9 +12,17 @@ import {
 } from '@/shell/template-host/core/pagination';
 import {runOptimisticMutation} from '@/stores/optimisticMutation';
 import {createStaleGuard} from '@/stores/staleGuard';
+
 import * as ws from '../tools/websocket';
 import {GROUP_EVENT} from '../tools/wsEvents';
 import {useToastStore} from './toast';
+
+import type {
+    Group as ApiGroup,
+    GroupActivityEntry,
+    GroupDeviceMembership,
+    GroupMemberRef
+} from '@api/group';
 
 // ApiGroup + UI `devices` — populated via group.listDeviceMemberships.
 export type StoreGroup = ApiGroup & {

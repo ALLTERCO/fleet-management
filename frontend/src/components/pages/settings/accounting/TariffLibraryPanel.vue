@@ -123,15 +123,17 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
 import EnergyTariffEditor from '@/components/dashboard/energy/EnergyTariffEditor.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
-import type {HostResult} from '@/shell/template-host/generated/contract';
 import {useAuthStore} from '@/stores/auth';
 import {useOrganizationStore} from '@/stores/organization';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
+import type {HostResult} from '@/shell/template-host/generated/contract';
 
 type Tariff = HostResult<'tariff.list'>['items'][number];
 type CommodityFilter = 'all' | Tariff['commodity'];

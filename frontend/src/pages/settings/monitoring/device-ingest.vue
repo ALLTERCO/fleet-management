@@ -38,15 +38,15 @@
                             title="Initialization Queue"
                         />
                         <MonitoringGrid :columns="4">
-                            <StatCard label="Active Inits" :value="store.latest.initActive" :spark-data="cachedHistory.initActive" :color="chartColors.warning" :warn="store.latest.initActive > 50" :critical="store.latest.initActive > 100" />
+                            <StatCard label="Active Inits" :value="store.latest.initActive" :spark-data="cachedHistory.initActive" :color="chartColors.warning" :warn="(store.latest.initActive !== null && store.latest.initActive > 50)" :critical="(store.latest.initActive !== null && store.latest.initActive > 100)" />
                             <StatCard label="Queued" :value="store.latest.initQueued" />
                             <StatCard label="Started/min" :value="fmtRate(store.counterRates.device_inits_started)" />
                             <StatCard label="Failures/min" :value="fmtRate(store.counterRates.device_inits_failed)" :spark-data="cachedHistory.initFailureRate" :color="chartColors.danger" :warn="(store.counterRates.device_inits_failed ?? 0) > 2" :critical="(store.counterRates.device_inits_failed ?? 0) > 10" />
-                            <StatCard label="Oldest Held" :value="fmtSecs(store.latest.initOldestHeldMs)" suffix="s" :warn="store.latest.initOldestHeldMs > 30000" :critical="store.latest.initOldestHeldMs > 90000" />
-                            <StatCard label="Oldest Queued" :value="fmtSecs(store.latest.initOldestQueuedMs)" suffix="s" :warn="store.latest.initOldestQueuedMs > 10000" :critical="store.latest.initOldestQueuedMs > 30000" />
-                            <StatCard label="Reclaimed" :value="store.latest.initReclaimedTotal" :warn="store.latest.initReclaimedTotal > 0" />
-                            <StatCard label="Slow Builds" :value="store.latest.buildSlowCount" :warn="store.latest.buildSlowCount > 0" />
-                            <StatCard label="Slowest Build" :value="fmtSecs(store.latest.buildSlowestMs)" suffix="s" :warn="store.latest.buildSlowestMs > 10000" :critical="store.latest.buildSlowestMs > 30000" />
+                            <StatCard label="Oldest Held" :value="fmtSecs(store.latest.initOldestHeldMs)" suffix="s" :warn="(store.latest.initOldestHeldMs !== null && store.latest.initOldestHeldMs > 30000)" :critical="(store.latest.initOldestHeldMs !== null && store.latest.initOldestHeldMs > 90000)" />
+                            <StatCard label="Oldest Queued" :value="fmtSecs(store.latest.initOldestQueuedMs)" suffix="s" :warn="(store.latest.initOldestQueuedMs !== null && store.latest.initOldestQueuedMs > 10000)" :critical="(store.latest.initOldestQueuedMs !== null && store.latest.initOldestQueuedMs > 30000)" />
+                            <StatCard label="Reclaimed" :value="store.latest.initReclaimedTotal" :warn="(store.latest.initReclaimedTotal !== null && store.latest.initReclaimedTotal > 0)" />
+                            <StatCard label="Slow Builds" :value="store.latest.buildSlowCount" :warn="(store.latest.buildSlowCount !== null && store.latest.buildSlowCount > 0)" />
+                            <StatCard label="Slowest Build" :value="fmtSecs(store.latest.buildSlowestMs)" suffix="s" :warn="(store.latest.buildSlowestMs !== null && store.latest.buildSlowestMs > 10000)" :critical="(store.latest.buildSlowestMs !== null && store.latest.buildSlowestMs > 30000)" />
                         </MonitoringGrid>
                     </div>
                 </BasicBlock>
@@ -58,6 +58,7 @@
                             <div>
                                 <div class="di-chart-label">Active Inits (of 100 max)</div>
                                 <TimeSeriesChart
+                                    :timestamps="historyTimestamps"
                                     :data="cachedHistory.initActive"
                                     label="Active Inits"
                                     :color="chartColors.warning"
@@ -68,6 +69,7 @@
                             <div>
                                 <div class="di-chart-label">Init Failures per Minute</div>
                                 <TimeSeriesChart
+                                    :timestamps="historyTimestamps"
                                     :data="cachedHistory.initFailureRate"
                                     label="Failures/min"
                                     :color="chartColors.danger"
@@ -141,10 +143,10 @@
 
 <script setup lang="ts">
 import {type ComputedRef, computed, inject } from 'vue';
+
 import BasicBlock from '@/components/core/BasicBlock.vue';
 import ErrorBoundary from '@/components/core/ErrorBoundary.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
-import type {Insight} from '@/components/monitoring/InsightPanel.vue';
 import InsightPanel from '@/components/monitoring/InsightPanel.vue';
 import MonitoringEmptyState from '@/components/monitoring/MonitoringEmptyState.vue';
 import MonitoringGrid from '@/components/monitoring/MonitoringGrid.vue';
@@ -155,11 +157,15 @@ import TimeSeriesChart from '@/components/monitoring/TimeSeriesChart.vue';
 import {chartColors} from '@/helpers/chartUtils';
 import {formatMs, formatTimeOfDay} from '@/helpers/format';
 import {useMonitoringStore} from '@/stores/monitoring';
+
+import type {Insight} from '@/components/monitoring/InsightPanel.vue';
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');
 
 const store = useMonitoringStore();
+
+const historyTimestamps = computed(() => store.history.map((point) => point.ts));
 
 const cachedHistory = computed(() => ({
     devicesTotal: store.historyField('devicesTotal'),
@@ -204,13 +210,13 @@ const insights = computed<Insight[]>(() => {
     const list: Insight[] = [];
     const s = store.latest;
     if (!s) return list;
-    if (s.initActive > 80) {
+    if ((s.initActive !== null && s.initActive > 80)) {
         list.push({
             icon: 'fas fa-triangle-exclamation',
             title: 'Init Queue Near Capacity',
-            description: `${s.initActive}/100 concurrent init slots in use. ${s.initQueued} devices are queued waiting for a slot.`,
+            description: `${s.initActive}/100 concurrent init slots in use. ${s.initQueued === null ? 'Queue count is unavailable.' : `${s.initQueued} devices are queued waiting for a slot.`}`,
             action: 'Check network connectivity to devices. Consider staggering device reconnections.',
-            severity: s.initActive >= 100 ? 'critical' : 'warning'
+            severity: (s.initActive !== null && s.initActive >= 100) ? 'critical' : 'warning'
         });
     }
     if (s.initFailureRate > 2) {
@@ -241,8 +247,8 @@ function fmtRate(rate?: number): string | number {
     return rate ?? 0;
 }
 
-function fmtSecs(ms?: number): number {
-    return Math.round((ms ?? 0) / 1000);
+function fmtSecs(ms: number | null): string | number | null {
+    return ms === null ? null : Math.round(ms / 1000);
 }
 
 </script>

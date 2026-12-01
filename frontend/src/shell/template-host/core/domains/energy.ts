@@ -1,14 +1,15 @@
 // Curated energy: live totals, history, logical meters and topology.
 // No per-device fan-out and no client-side summing.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {EnergyQueryParams, EnergyQueryResponse} from '@api/energy';
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 export type FleetEnergyDomain = ReturnType<typeof createEnergyDomain>;
 

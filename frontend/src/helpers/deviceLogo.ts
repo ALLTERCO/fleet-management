@@ -1,7 +1,8 @@
 // Resolves how to render a device's identifying glyph.
 
-import type {shelly_device_t} from '@/types';
 import {GENERIC_LOGO, getLogo, getLogoFromModel} from './device';
+
+import type {shelly_device_t} from '@/types';
 
 const SYNTHETIC_BLU_LOGO = '/images/devices/generic-blu-device.png';
 

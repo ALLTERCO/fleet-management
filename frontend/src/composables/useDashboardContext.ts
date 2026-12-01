@@ -1,5 +1,6 @@
-import type {ComputedRef, InjectionKey, Ref} from 'vue';
 import {computed, inject, ref} from 'vue';
+
+import type {ComputedRef, InjectionKey, Ref} from 'vue';
 
 export interface DashboardContext {
     locationId: number | null;

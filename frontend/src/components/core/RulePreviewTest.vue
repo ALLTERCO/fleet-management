@@ -44,15 +44,17 @@
 </template>
 
 <script setup lang="ts">
+import {ref} from 'vue';
+
+import Button from '@/components/core/Button.vue';
+import {useAlertsStore} from '@/stores/alerts';
+
 import type {
     AlertRuleKind,
     AlertRulePreviewMatch,
     AlertSeverity,
     ScopeSelector
 } from '@api/alert';
-import {ref} from 'vue';
-import Button from '@/components/core/Button.vue';
-import {useAlertsStore} from '@/stores/alerts';
 
 const props = defineProps<{
     kind: AlertRuleKind;

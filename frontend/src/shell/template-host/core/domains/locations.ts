@@ -1,5 +1,7 @@
 // Curated location namespace as a factory over injected RPC access.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     LocationCustomFields,
     LocationKind,
@@ -12,8 +14,7 @@ import type {
     HostResult
 } from '../../generated/contract';
 import type {HostLocationListParams} from '../data-contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 export type LocationCreateInput = {
     name: string;

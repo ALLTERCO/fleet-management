@@ -1,9 +1,25 @@
+import {defineStore} from 'pinia';
+import {computed, ref} from 'vue';
+
 import {roundCurrencyAmount} from '@api/_currency';
 import {
     AC_ACTIVE_POWER_COMPONENTS,
     componentActivePower,
     devicePhaseChannels
 } from '@api/componentPower';
+import {normaliseDashboardSettings} from '@/helpers/dashboardSettings';
+import {getDeviceName} from '@/helpers/device';
+import {domainErrorKind, toastRpcError} from '@/helpers/domainErrors';
+import {
+    computePhaseMetrics,
+    extractEmChannels,
+    tariffLocalTime
+} from '@/helpers/liveMetrics';
+import {useAuthStore} from '@/stores/auth';
+import {createStaleGuard} from '@/stores/staleGuard';
+import {useToastStore} from '@/stores/toast';
+import * as ws from '@/tools/websocket';
+
 import type {
     EnergyProjectionResponse,
     EnergyQueryPricingSummary,
@@ -11,20 +27,7 @@ import type {
     EnergyQueryRow
 } from '@api/energy';
 import type {DashboardScope, FleetMetricsDevice} from '@api/fleet';
-import {defineStore} from 'pinia';
-import {computed, ref} from 'vue';
-import {normaliseDashboardSettings} from '@/helpers/dashboardSettings';
-import {getDeviceName} from '@/helpers/device';
-import {toastRpcError} from '@/helpers/domainErrors';
 import type {EmChannel, PhaseMetrics} from '@/helpers/liveMetrics';
-import {
-    computePhaseMetrics,
-    extractEmChannels,
-    tariffLocalTime
-} from '@/helpers/liveMetrics';
-import {createStaleGuard} from '@/stores/staleGuard';
-import {useToastStore} from '@/stores/toast';
-import * as ws from '@/tools/websocket';
 import type {DashboardSettings} from '@/types/dashboard';
 
 export type {EmChannel, PhaseMetrics};
@@ -81,7 +84,7 @@ export interface EnergyPeriodData {
 
 /**
  * What the dashboard asks the backend to project. The run rate itself has one
- * home — `energy.projection`, over `model/report/projection.ts` — so nothing
+ * home — `energy.projection`, over `modules/reports/utils/report/projection.ts` — so nothing
  * here decides how thin is too thin.
  */
 export interface ProjectionRequest {
@@ -331,8 +334,11 @@ interface LiveDevice {
     hasEm1Channels: boolean;
 }
 
+const REPORTS_READ_DENIED = 'This role cannot read reports.';
+
 export const useEnergyDashboardStore = defineStore('energyDashboard', () => {
     const toast = useToastStore();
+    const auth = useAuthStore();
     const loading = ref(false);
     const settings = ref<DashboardSettings | null>(null);
     const periodData = ref<EnergyPeriodData | null>(null);
@@ -563,6 +569,14 @@ export const useEnergyDashboardStore = defineStore('energyDashboard', () => {
         pricingError.value = null;
         periodPricing.value = null;
         previousPeriodPricing.value = null;
+        // The server's reports.read answer is the check that refuses pricing; unloaded, let the server decide.
+        if (
+            auth.permissionsLoaded &&
+            auth.uiCapabilities.components.reports?.read !== true
+        ) {
+            pricingError.value = REPORTS_READ_DENIED;
+            return;
+        }
         const span =
             new Date(request.to).getTime() - new Date(request.from).getTime();
         if (!(span > 0) || request.devices?.length === 0) {
@@ -585,7 +599,8 @@ export const useEnergyDashboardStore = defineStore('energyDashboard', () => {
             electricalSource: 'ac_mains' as const,
             bucket: '1 day' as const,
             perDevice: false,
-            pricing: {}
+            // The kWh come from the period read, so pricing reads only its price rows.
+            pricing: {summaryOnly: true}
         };
         const priceRange = async (from: string, to: string) => {
             const pages = await Promise.all(
@@ -624,7 +639,9 @@ export const useEnergyDashboardStore = defineStore('energyDashboard', () => {
             periodPricing.value = null;
             previousPeriodPricing.value = null;
             pricingError.value =
-                err?.message ?? 'Stored-tariff pricing is unavailable.';
+                domainErrorKind(err) === 'PermissionDenied'
+                    ? REPORTS_READ_DENIED
+                    : (err?.message ?? 'Stored-tariff pricing is unavailable.');
         }
     }
 

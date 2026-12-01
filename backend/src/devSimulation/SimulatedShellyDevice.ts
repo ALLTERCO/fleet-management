@@ -1,10 +1,11 @@
 import {createHash} from 'node:crypto';
+
 import {
     BLU_TRV_MODEL_ID,
     bluHeartbeatFloorSec,
     bthomeObjectInfos
-} from '../config/BTHomeData';
-import {EM_DEVICE_HISTORY_SECONDS} from '../config/energy';
+} from '../modules/devices/application/services/BTHomeData';
+import {EM_DEVICE_HISTORY_SECONDS} from '../platform/config/energy';
 import {
     DEFAULT_POWER_FACTOR,
     EM_PHASES,
@@ -13,6 +14,7 @@ import {
 } from './electrical';
 import {oasisPrecipitationMm, soilMoisturePct} from './scenarios';
 import {buildTelemetryPatch, virtualRoles} from './telemetry';
+
 import type {
     ExpandedDeviceProfile,
     JsonObject,
@@ -24,16 +26,21 @@ import type {
 } from './types';
 
 const INVALID_ARGUMENT = -103;
-const METHOD_NOT_FOUND = -104;
+const NOT_FOUND = -105;
+// Real Gen2+ firmware answers an unknown method with 404 "No handler for <method>".
+const METHOD_NOT_FOUND = 404;
 const COMPONENT_PAGE_SIZE = 10;
 export const EM_DATA_PERIOD_SECONDS = 60;
 export const BLU_STATE_CHANGE_MAX_INTERVAL_MS = 60_000;
 // Real Shelly EM meters keep 60 days of 1-minute records on-device.
 export const EM_DATA_RETENTION_SECONDS = EM_DEVICE_HISTORY_SECONDS;
-// One GetData call is chunked when the response is large. This caps the records
-// per call so a backlogged device forces the FM catch-up loop to iterate, the
-// same as real firmware. 240 = 4 hours of 1-minute records.
-export const EM_DATA_MAX_RECORDS_PER_CALL = 240;
+// Real meters stop adding rows once the answer text would pass a byte size,
+// not a row count. Measured on a Pro EM-50 (fw 1.7.4) and a Mini EM G4 (fw 1.7.0),
+// next_record_ts not counted; test/fixtures/devices/em1data-real-answers.json.
+export const EM_DATA_ANSWER_MAX_BYTES = 3168;
+export const NET_ENERGY_ANSWER_MAX_BYTES = 3084;
+// EMData/EM1Data.GetNetEnergies accepts only these periods (shelly-api-docs).
+const NET_ENERGY_PERIODS = [300, 900, 1800, 3600];
 
 // Per-phase fields a real Pro 3EM returns from EMData.GetData, in order.
 // Source: shelly-api-docs EMData.GetData (16 per phase + 3 neutral currents =
@@ -171,6 +178,72 @@ function recordKeys(namespace: string): string[] {
         : [...EM1_DATA_FIELDS];
 }
 
+// Decimals firmware prints for a record key, measured on EM1Data; on EMData they give 6 rows per GetData answer, within the 6 to 7 a Pro 3EM sent (decision simulator-fault-injection).
+function firmwareDecimals(key: string): number {
+    if (key.includes('energy')) return 4;
+    return key.includes('power') ? 1 : 3;
+}
+
+// One row as firmware prints it: fixed decimals, and GetData rows end in ' ]'.
+function firmwareRowBytes(
+    row: number[],
+    keys: string[],
+    period: number
+): number {
+    const text = row
+        .map((value, i) => value.toFixed(firmwareDecimals(keys[i])))
+        .join(',');
+    return text.length + (period === EM_DATA_PERIOD_SECONDS ? 3 : 2);
+}
+
+function firmwareBlockHeaderBytes(ts: number, period: number): number {
+    return `{"ts": ${ts},"period": ${period},"values":[]}`.length;
+}
+
+// Length of a GetData/GetNetEnergies answer as firmware prints it, without
+// next_record_ts. keys name the row columns even when the answer omits them.
+export function emDataAnswerBytes(
+    answer: {
+        keys?: string[];
+        data: Array<{ts: number; period: number; values: number[][]}>;
+    },
+    keys: string[]
+): number {
+    const head = JSON.stringify(
+        answer.keys ? {keys: answer.keys, data: []} : {data: []}
+    ).length;
+    return answer.data.reduce(
+        (total, block, i) =>
+            total +
+            (i > 0 ? 1 : 0) +
+            firmwareBlockHeaderBytes(block.ts, block.period) +
+            block.values.reduce(
+                (sum, row, j) =>
+                    sum +
+                    (j > 0 ? 1 : 0) +
+                    firmwareRowBytes(row, keys, block.period),
+                0
+            ),
+        head
+    );
+}
+
+class SimulatorRpcError extends Error {
+    constructor(
+        readonly code: number,
+        message: string
+    ) {
+        super(message);
+    }
+}
+
+function idNotFound(id: number): SimulatorRpcError {
+    return new SimulatorRpcError(
+        NOT_FOUND,
+        `Argument 'id', value ${id} not found!`
+    );
+}
+
 function namespaceFromMethod(method: string): string {
     return method.slice(0, method.indexOf('.')).toLowerCase();
 }
@@ -252,6 +325,10 @@ export class SimulatedShellyDevice {
     readonly #recordPushDropShare: number;
     readonly #random: () => number;
     #lastPushedRecordTs: number | undefined;
+    // Power-loss windows: the meter saved no record for these minutes.
+    readonly #recordGaps: ReadonlyArray<{fromTs: number; toTs: number}>;
+    // Per data component: first minute kept after its DeleteAllData.
+    readonly #recordsFromTs = new Map<string, number>();
 
     constructor(
         profile: ExpandedDeviceProfile,
@@ -263,8 +340,16 @@ export class SimulatedShellyDevice {
             /** 0..1 share of per-minute record pushes not sent. */
             recordPushDropShare?: number;
             random?: () => number;
+            /** Power-loss windows in UNIX seconds, toTs exclusive: no records saved. */
+            recordGaps?: ReadonlyArray<{fromTs: number; toTs: number}>;
         } = {}
     ) {
+        this.#recordGaps = options.recordGaps ?? [];
+        for (const gap of this.#recordGaps) {
+            if (!(gap.fromTs < gap.toTs)) {
+                throw new Error('record gap must end after it starts');
+            }
+        }
         this.#energyHistorySeconds =
             options.energyHistorySeconds ?? EM_DATA_RETENTION_SECONDS;
         this.#nowMs = options.nowMs ?? Date.now;
@@ -353,6 +438,10 @@ export class SimulatedShellyDevice {
             ['GetStatus', (request) => this.#getStatus(request)],
             ['GetConfig', (request) => this.#getConfig(request)],
             ['GetData', (request) => this.#getEnergyData(request)],
+            ['GetRecords', (request) => this.#getRecords(request)],
+            ['GetNetEnergies', (request) => this.#getNetEnergies(request)],
+            ['DeleteAllData', (request) => this.#deleteAllData(request)],
+            ['ResetCounters', (request) => this.#resetCounters(request)],
             ['SetConfig', (request) => this.#setConfig(request)],
             ['Set', (request) => this.#setState(request)],
             ['Trigger', (request) => this.#triggerButton(request)],
@@ -441,6 +530,11 @@ export class SimulatedShellyDevice {
         }
         this.#lastPushedRecordTs = minuteTs;
         const events = this.#recordComponents()
+            .filter(({component}) =>
+                this.#heldSpans(component, nowMs).some(
+                    (span) => span.from <= minuteTs && minuteTs < span.to
+                )
+            )
             .filter(() => this.#random() >= this.#recordPushDropShare)
             .map(({component, namespace, id}) => ({
                 component,
@@ -649,7 +743,7 @@ export class SimulatedShellyDevice {
         if (!canonicalMethod) {
             return this.#error(request, {
                 code: METHOD_NOT_FOUND,
-                message: `method not found: ${request.method}`
+                message: `No handler for ${request.method}`
             });
         }
 
@@ -659,7 +753,11 @@ export class SimulatedShellyDevice {
         } catch (error) {
             const message =
                 error instanceof Error ? error.message : 'invalid arguments';
-            return this.#error(normalized, {code: INVALID_ARGUMENT, message});
+            const code =
+                error instanceof SimulatorRpcError
+                    ? error.code
+                    : INVALID_ARGUMENT;
+            return this.#error(normalized, {code, message});
         }
     }
 
@@ -843,72 +941,293 @@ export class SimulatedShellyDevice {
     }
 
     #getStatus(request: SimulatorRpcRequest): SimulatorRpcResult {
-        const key = componentKey(request.method, request.params ?? {});
+        const params = request.params ?? {};
+        const key = componentKey(request.method, params);
+        if (typeof params.id === 'number' && !this.#profile.status[key]) {
+            throw idNotFound(params.id);
+        }
         return this.#success(request, {
             result: clone(this.#requireStatus(key))
         });
     }
 
     #getConfig(request: SimulatorRpcRequest): SimulatorRpcResult {
-        const key = componentKey(request.method, request.params ?? {});
+        const params = request.params ?? {};
+        const key = componentKey(request.method, params);
+        if (typeof params.id === 'number' && !this.#profile.config[key]) {
+            throw idNotFound(params.id);
+        }
         return this.#success(request, {
             result: clone(this.#requireConfig(key))
         });
     }
 
     // Serve on-device meter history the way real firmware does: 1-minute
-    // records from the requested cursor forward, chunked, with next_record_ts
-    // pointing at the first record NOT returned (omitted once caught up). Each
-    // record's energy is derived from the meter's own stated power, so the
-    // series is self-consistent and a caller can compute the expected total
-    // independently. Records are steady across the window — a constant load —
-    // which keeps the drained total exact and hand-checkable.
+    // records from the minute holding ts forward, cut at a byte size, with
+    // next_record_ts pointing at the first record NOT returned (omitted once
+    // caught up). A power-loss gap ends one data block and starts the next.
+    // Each record's energy is derived from the meter's own stated power, so
+    // the series is self-consistent; records are steady across the window (a
+    // constant load), which keeps the drained total exact and hand-checkable.
     #getEnergyData(request: SimulatorRpcRequest): SimulatorRpcResult {
+        const target = this.#recordTarget(request);
+        const params = request.params ?? {};
+        const ts = params.ts;
+        if (typeof ts !== 'number') {
+            throw new Error("Missing or bad argument 'ts'!");
+        }
+        if (typeof params.end_ts === 'number' && params.end_ts < ts) {
+            throw new Error("Missing or bad argument 'end_ts'!");
+        }
+        this.#requireRecordComponent(target);
+        const period = EM_DATA_PERIOD_SECONDS;
+        return this.#success(request, {
+            result: this.#recordResult({
+                component: target.component,
+                ts,
+                params,
+                period,
+                // Firmware steps from ts itself, so end_ts cuts by ts's offset in its minute.
+                lastOffset: ts - Math.floor(ts / period) * period,
+                budget: EM_DATA_ANSWER_MAX_BYTES,
+                keys: recordKeys(target.namespace),
+                row: this.#recordRow(target.namespace, target.id)
+            })
+        });
+    }
+
+    // The held 1-minute intervals from ts, oldest first; a gap splits them.
+    // The block holding ts starts at ts itself and counts only the whole
+    // minutes left after it. The docs chunk a too-large answer; the caller
+    // asks again from the end of the last block.
+    // shortcut: chunk size reuses the measured GetData byte budget, as no meter with that many gaps was measured; re-measure on one.
+    #getRecords(request: SimulatorRpcRequest): SimulatorRpcResult {
+        const target = this.#recordTarget(request);
+        this.#requireRecordComponent(target);
+        const ts =
+            typeof request.params?.ts === 'number' ? request.params.ts : 0;
+        const period = EM_DATA_PERIOD_SECONDS;
+        const blocks = this.#heldSpans(target.component)
+            .filter((span) => span.to >= ts)
+            .map((span) => {
+                const from = Math.max(span.from, ts);
+                return {
+                    ts: from,
+                    period,
+                    records: Math.floor((span.to - from) / period)
+                };
+            });
+        // Firmware prints GetRecords as compact JSON (devSimulationRealMeter.spec.ts), so stringify length is its byte size.
+        let size = JSON.stringify({data_blocks: []}).length;
+        const sent = blocks.filter((block, i) => {
+            size += JSON.stringify(block).length + (i > 0 ? 1 : 0);
+            return i === 0 || size <= EM_DATA_ANSWER_MAX_BYTES;
+        });
+        return this.#success(request, {result: {data_blocks: sent}});
+    }
+
+    // Net active energy (import minus export, Wh) per period. A period is
+    // served only when the meter holds every minute of it.
+    #getNetEnergies(request: SimulatorRpcRequest): SimulatorRpcResult {
+        const target = this.#recordTarget(request);
+        const params = request.params ?? {};
+        const {period, ts} = params;
+        if (typeof ts !== 'number') {
+            throw new Error("Missing or bad argument 'ts'!");
+        }
+        if (
+            typeof period !== 'number' ||
+            !NET_ENERGY_PERIODS.includes(period)
+        ) {
+            throw new Error(
+                "Invalid argument 'period': 'period' not in allowed values: '300', '900', '1800', '3600'"
+            );
+        }
+        if (ts % period !== 0) {
+            throw new Error(
+                "Invalid argument 'ts': doesn't align with the selected 'period' granularity!"
+            );
+        }
+        if (typeof params.end_ts === 'number' && params.end_ts <= ts) {
+            throw new Error("Missing or bad argument 'end_ts'!");
+        }
+        this.#requireRecordComponent(target);
+        const {namespace, id} = target;
+        const keys = recordKeys(namespace);
+        const record = this.#recordRow(namespace, id);
+        const prefixes =
+            namespace === 'emdata'
+                ? EM_PHASES.map((phase) => `${phase}_`)
+                : [''];
+        const minutes = period / EM_DATA_PERIOD_SECONDS;
+        const row = prefixes.map((prefix) =>
+            round(
+                minutes *
+                    (record[keys.indexOf(`${prefix}total_act_energy`)] -
+                        record[keys.indexOf(`${prefix}total_act_ret_energy`)]),
+                4
+            )
+        );
+        return this.#success(request, {
+            result: this.#recordResult({
+                component: target.component,
+                ts,
+                params,
+                period,
+                // A period is served when its last minute starts by end_ts.
+                lastOffset: period - EM_DATA_PERIOD_SECONDS,
+                budget: NET_ENERGY_ANSWER_MAX_BYTES,
+                keys: prefixes.map((prefix) => `${prefix}net_act_energy`),
+                row
+            })
+        });
+    }
+
+    // Wipes the component's saved records and zeroes its counters.
+    #deleteAllData(request: SimulatorRpcRequest): SimulatorRpcResult {
+        const target = this.#recordTarget(request);
+        this.#requireRecordComponent(target);
+        const period = EM_DATA_PERIOD_SECONDS;
+        this.#recordsFromTs.set(
+            target.component,
+            Math.floor(this.#nowMs() / 1000 / period) * period
+        );
+        return this.#resetCounters(request);
+    }
+
+    // Zeroes the component's energy totals; saved records stay.
+    #resetCounters(request: SimulatorRpcRequest): SimulatorRpcResult {
+        const target = this.#recordTarget(request);
+        const status = this.#requireRecordComponent(target);
+        const delta: JsonObject = {};
+        for (const [field, value] of Object.entries(status)) {
+            if (field !== 'id' && typeof value === 'number') delta[field] = 0;
+        }
+        mergeObject(status, delta);
+        // Firmware reports the counters it saved as a status change.
+        return this.#success(request, {
+            result: null,
+            notifications: [
+                this.#statusNotification({[target.component]: delta})
+            ]
+        });
+    }
+
+    // Firmware checks the arguments first and the id's component last.
+    #recordTarget(request: SimulatorRpcRequest): {
+        namespace: string;
+        id: number;
+        component: string;
+    } {
         const namespace = namespaceFromMethod(request.method);
         if (namespace !== 'emdata' && namespace !== 'em1data') {
             throw new Error(`unsupported operation: ${request.method}`);
         }
-        const params = request.params ?? {};
-        if (typeof params.id !== 'number' || typeof params.ts !== 'number') {
-            throw new Error('numeric id and ts are required');
+        const id = request.params?.id;
+        if (typeof id !== 'number') {
+            throw new Error("Missing or bad argument 'id'!");
         }
-        this.#requireStatus(`${namespace}:${params.id}`);
+        return {namespace, id, component: `${namespace}:${id}`};
+    }
 
+    #requireRecordComponent(target: {id: number; component: string}) {
+        const status = this.#profile.status[target.component];
+        if (!status) throw idNotFound(target.id);
+        return status;
+    }
+
+    // The minutes a data component holds, as [from, to) spans, oldest first.
+    #heldSpans(
+        component: string,
+        nowMs = this.#nowMs()
+    ): Array<{from: number; to: number}> {
         const period = EM_DATA_PERIOD_SECONDS;
-        const alignDown = (value: number) =>
-            Math.floor(value / period) * period;
-        const alignUp = (value: number) => Math.ceil(value / period) * period;
-        const now = alignDown(this.#nowMs() / 1000);
-        // The most recent COMPLETE minute; the current minute is still filling.
-        const lastRecordTs = now - period;
-        const firstRecordTs = alignUp(now - this.#energyHistorySeconds);
-        const requestedEnd =
-            typeof params.end_ts === 'number'
-                ? alignDown(params.end_ts)
-                : lastRecordTs;
-        const end = Math.min(requestedEnd, lastRecordTs);
-        const start = Math.max(alignUp(params.ts), firstRecordTs);
-
-        const keys = recordKeys(namespace);
-
-        if (start > end) {
-            // Nothing in range — caught up. No next_record_ts, as real firmware.
-            return this.#success(request, {result: {keys, data: []}});
+        // The current minute is still filling, so the newest record ends here.
+        const to = Math.floor(nowMs / 1000 / period) * period;
+        const from = Math.max(
+            Math.ceil((to - this.#energyHistorySeconds) / period) * period,
+            this.#recordsFromTs.get(component) ?? Number.NEGATIVE_INFINITY
+        );
+        let spans = [{from, to}].filter((span) => span.from < span.to);
+        for (const gap of this.#recordGaps) {
+            // A minute the outage touched holds no record.
+            const gapFrom = Math.floor(gap.fromTs / period) * period;
+            const gapTo = Math.ceil(gap.toTs / period) * period;
+            spans = spans
+                .flatMap((span) => [
+                    {from: span.from, to: Math.min(span.to, gapFrom)},
+                    {from: Math.max(span.from, gapTo), to: span.to}
+                ])
+                .filter((span) => span.from < span.to);
         }
+        return spans;
+    }
 
-        const available = (end - start) / period + 1;
-        const count = Math.min(EM_DATA_MAX_RECORDS_PER_CALL, available);
-        const blockEnd = start + (count - 1) * period;
-        const row = this.#recordRow(namespace, params.id);
-        const values = Array.from({length: count}, () => [...row]);
-
-        const result: JsonObject = {
-            keys,
-            data: [{ts: start, period, values}]
-        };
-        // More records remain past this block → point at the next one.
-        if (blockEnd < end) result.next_record_ts = blockEnd + period;
-        return this.#success(request, {result});
+    // GetData-shaped answer for params ts/end_ts/add_keys: keys unless
+    // add_keys is false, one data block per held span, the same row in every
+    // slot. Slots run from the one holding ts while slot + lastOffset <=
+    // end_ts, and stop when the next row would pass budget bytes.
+    #recordResult(input: {
+        component: string;
+        ts: number;
+        params: JsonObject;
+        period: number;
+        lastOffset: number;
+        budget: number;
+        keys: string[];
+        row: number[];
+    }): JsonObject {
+        const {params, period: step} = input;
+        const lastAllowed =
+            typeof params.end_ts === 'number'
+                ? Math.floor((params.end_ts - input.lastOffset) / step) * step
+                : Number.POSITIVE_INFINITY;
+        const result: JsonObject = {};
+        if (params.add_keys !== false) result.keys = input.keys;
+        const rowCost = firmwareRowBytes(input.row, input.keys, step);
+        let used = emDataAnswerBytes(
+            {
+                keys: params.add_keys !== false ? input.keys : undefined,
+                data: []
+            },
+            input.keys
+        );
+        const blocks: Array<{ts: number; period: number; values: number[][]}> =
+            [];
+        const startSlot = Math.floor(input.ts / step) * step;
+        for (const span of this.#heldSpans(input.component)) {
+            const first =
+                Math.ceil(Math.max(span.from, startSlot) / step) * step;
+            const last = Math.min(
+                Math.floor((span.to - step) / step) * step,
+                lastAllowed
+            );
+            if (first > last) continue;
+            const header =
+                (blocks.length > 0 ? 1 : 0) +
+                firmwareBlockHeaderBytes(first, step);
+            // n rows cost n * rowCost plus n - 1 commas.
+            const room = Math.floor(
+                (input.budget - used - header + 1) / (rowCost + 1)
+            );
+            const count = Math.min((last - first) / step + 1, room);
+            if (count <= 0) {
+                result.next_record_ts = first;
+                break;
+            }
+            blocks.push({
+                ts: first,
+                period: step,
+                values: Array.from({length: count}, () => [...input.row])
+            });
+            used += header + count * (rowCost + 1) - 1;
+            if (first + (count - 1) * step < last) {
+                result.next_record_ts = first + count * step;
+                break;
+            }
+        }
+        result.data = blocks;
+        return result;
     }
 
     // One record of a meter channel, values in its GetData key order.

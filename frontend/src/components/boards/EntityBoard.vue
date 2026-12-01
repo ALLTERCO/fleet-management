@@ -55,21 +55,7 @@
                     </span>
                 </div>
 
-                <section class="eb-controls" :aria-label="`${resolvedEntity.name} controls`">
-                    <!-- Entity-type template — events dispatched via registry -->
-                    <component
-                        :is="entityTemplate"
-                        v-if="entityTemplate && device.online"
-                        :status="entityStatus"
-                        :settings="entitySettings"
-                        :can-execute="canExecute"
-                        v-bind="templateExtraProps"
-                        v-on="templateListeners"
-                    />
-
-                    <!-- Fallback: generic tags for types without a dedicated template -->
-                    <EntityWidget v-if="!entityTemplate" vertical :entity="resolvedEntity" />
-                </section>
+                <EntityControls :entity="resolvedEntity" />
             </div>
         </template>
         <template #debug>
@@ -103,29 +89,26 @@
 
 <script setup lang="ts">
 import '@/styles/card-system.css';
-import {computed, onMounted, ref} from 'vue';
+
+import {computed, ref} from 'vue';
+
 import Collapse from '@/components/core/Collapse.vue';
 import JSONViewer from '@/components/core/JSONViewer.vue';
+import EntityControls from '@/components/devices/EntityControls.vue';
 import VirtualEditModal from '@/components/modals/VirtualEditModal.vue';
-import EntityWidget from '@/components/widgets/EntityWidget.vue';
 import {
-    getEntityActions,
-    getEntityExtraProps,
-    getEntityTemplate
+    getEntityTemplate,
+    getPredefinedImageForEntity
 } from '@/config/entity-registry';
-import {DeviceBoard} from '@/helpers/components';
-import {getDeviceName, getPredefinedImageForEntity} from '@/helpers/device';
-import {rpcErrorMessage} from '@/helpers/rpcError';
-import {useAuthStore} from '@/stores/auth';
+import {getDeviceName} from '@/helpers/device';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useRightSideMenuStore} from '@/stores/right-side';
-import {useToastStore} from '@/stores/toast';
-import {debugWarn} from '@/tools/debug';
-import * as ws from '@/tools/websocket';
-import type {entity_t} from '@/types';
+
 import Spinner from '../core/Spinner.vue';
 import BoardTabs from './BoardTabs.vue';
+
+import type {entity_t} from '@/types';
 
 const VIRTUAL_ENTITY_TYPES = new Set([
     'boolean',
@@ -143,14 +126,13 @@ const props = defineProps<props_t>();
 const entityId = computed(() => props.entity.id);
 
 const entityStore = useEntityStore();
-const toastStore = useToastStore();
 const deviceStore = useDevicesStore();
 const rightSideStore = useRightSideMenuStore();
 
 function goBackToDevice() {
     const shellyID = props.entity.source;
     if (shellyID) {
-        rightSideStore.showInspector(DeviceBoard, {shellyID});
+        rightSideStore.showBoard('device', {shellyID});
     } else {
         rightSideStore.clearInspector();
     }
@@ -172,35 +154,12 @@ const entityTypeLabel = computed(() =>
 const deviceLabel = computed(() =>
     getDeviceName(device.value?.info, resolvedEntity.value.source)
 );
-const entityStatus = computed(() => {
-    const st = device.value?.status;
-    if (!st) return undefined;
-    // Embedded temperature: data lives inside the parent component's status
-    const e = resolvedEntity.value;
-    if (e.type === 'temperature' && e.properties.embeddedIn) {
-        return st[e.properties.embeddedIn]?.temperature;
-    }
-    return deviceStore.statusOf(e.source, statusKey.value);
-});
-
-const authStore = useAuthStore();
-const canExecute = computed(() =>
-    authStore.canExecuteDevice(resolvedEntity.value.source)
-);
-
-const deviceProfile = computed(
-    () => resolvedEntity.value.properties.deviceProfile
-);
-
+// Only types without a dedicated template show the errors banner
 const entityTemplate = computed(() =>
-    getEntityTemplate(resolvedEntity.value.type, deviceProfile.value)
-);
-
-const entitySettings = computed(
-    () =>
-        device.value?.settings?.[
-            `${resolvedEntity.value.type}:${resolvedEntity.value.properties.id}`
-        ]
+    getEntityTemplate(
+        resolvedEntity.value.type,
+        resolvedEntity.value.properties.deviceProfile
+    )
 );
 
 const statusKey = computed(() => {
@@ -219,95 +178,6 @@ const virtualComponentKey = computed(() => statusKey.value);
 
 const showDetails = ref(false);
 
-// Fetch full device data (including settings) — the initial list load
-// uses toListJSON() which strips settings for performance.
-onMounted(() => {
-    const shellyID = resolvedEntity.value.source;
-    void loadEntityDeviceDetails(shellyID);
-});
-
-async function loadEntityDeviceDetails(shellyID: string): Promise<void> {
-    try {
-        const fullDevice = await ws.sendRPC('FLEET_MANAGER', 'device.Get', {
-            shellyID
-        });
-        if (fullDevice) deviceStore.handleNewDevice(fullDevice as never);
-    } catch (error) {
-        debugWarn('Entity board full-device load failed', {
-            shellyID,
-            error
-        });
-    }
-}
-
-async function dispatchAction(call: {
-    kind: 'entityAction';
-    action: string;
-    params?: Record<string, any>;
-}) {
-    try {
-        await entityStore.invokeAction(
-            resolvedEntity.value.id,
-            call.action,
-            call.params
-        );
-    } catch (error) {
-        const msg = rpcErrorMessage(error);
-        if (msg.includes('timeout')) {
-            toastStore.error(`${call.action} timed out — device may be busy`);
-        } else {
-            toastStore.error(`${call.action} failed: ${msg}`);
-        }
-        debugWarn('Entity action failed', {action: call.action, error});
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Registry-driven template listeners & extra props
-// ---------------------------------------------------------------------------
-
-/** Extra props — resolved with profile override, plus device-level data for profiles */
-const templateExtraProps = computed(() => {
-    const fn = getEntityExtraProps(
-        resolvedEntity.value.type,
-        deviceProfile.value
-    );
-    const base = fn?.(resolvedEntity.value) ?? {};
-
-    // Profile-specific device-level data injection
-    if (deviceProfile.value === 'dali' && device.value) {
-        return {
-            ...base,
-            daliStatus: device.value.status?.dali,
-            daliConfig: device.value.settings?.dali
-        };
-    }
-
-    // Camera: inject storage status + camera zones from device
-    if (resolvedEntity.value.type === 'camera' && device.value) {
-        const zones: Array<{
-            id: number;
-            motion?: boolean;
-            config?: Record<string, any>;
-        }> = [];
-        const st = device.value.status ?? {};
-        const cfg = device.value.settings ?? {};
-        for (const key of Object.keys(st)) {
-            if (key.startsWith('camerazone:')) {
-                const zoneId = Number(key.split(':')[1]);
-                zones.push({id: zoneId, ...st[key], config: cfg[key]});
-            }
-        }
-        return {
-            ...base,
-            storageStatus: st['storage:0'],
-            cameraZones: zones
-        };
-    }
-
-    return base;
-});
-
 /** Which sensor produced the reading. Implicit for bthomesensor (always BLU). */
 const sensorSource = computed(() => {
     if (resolvedEntity.value.type === 'bthomesensor') return 'blu';
@@ -319,28 +189,6 @@ const sensorSource = computed(() => {
 
 /** The device's own chip temperature — health, not the air around it. */
 const isInternalTemp = computed(() => sensorSource.value === 'internal');
-
-/** Event listeners — resolved with profile override (profile actions merge on top) */
-const templateListeners = computed(() => {
-    const actions = getEntityActions(
-        resolvedEntity.value.type,
-        deviceProfile.value
-    );
-    if (!actions) return {};
-
-    const listeners: Record<string, (...args: any[]) => void> = {};
-    for (const [eventName, handler] of Object.entries(actions)) {
-        listeners[eventName] = (...args: any[]) => {
-            const call = handler(
-                resolvedEntity.value.properties.id,
-                entityStatus.value,
-                ...args
-            );
-            void dispatchAction(call);
-        };
-    }
-    return listeners;
-});
 </script>
 
 <style scoped>
@@ -455,12 +303,6 @@ const templateListeners = computed(() => {
     padding: var(--space-3);
     color: var(--color-warning-text);
     font-size: var(--type-body);
-}
-.eb-controls {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: var(--space-2);
 }
 
 .eb-source {

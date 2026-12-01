@@ -69,8 +69,10 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {useDeviceConfigPanel} from '@/composables/useDeviceConfigPanel';
 import {useToastStore} from '@/stores/toast';
+
 import Button from './Button.vue';
 import ConfigPanelFooter from './ConfigPanelFooter.vue';
 

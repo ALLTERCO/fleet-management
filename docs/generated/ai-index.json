@@ -133,8 +133,8 @@
       "audience": "frontend-agents",
       "kind": "stable-doc",
       "format": "markdown",
-      "role": "Guide for BM template UIs and fully separate UIs using Fleet Manager.",
-      "aiUse": "Use before building a separate UI, BM template UI, or Host SDK adapter.",
+      "role": "Guide for template UIs and fully separate UIs using Fleet Manager.",
+      "aiUse": "Use before building a separate UI, a template UI, or a Host SDK adapter.",
       "readFirst": true
     },
     {

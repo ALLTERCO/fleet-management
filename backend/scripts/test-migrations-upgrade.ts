@@ -14,7 +14,8 @@ import {execFileSync} from 'node:child_process';
 import {cpSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
-import {MIGRATION_DIRS} from '../src/config/migrationLayout';
+
+import {MIGRATION_DIRS} from '../src/platform/config/migrationLayout';
 import {
     applyMigrations,
     type PgConfig,

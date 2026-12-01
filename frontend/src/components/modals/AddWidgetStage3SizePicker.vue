@@ -18,6 +18,7 @@
                     v-for="sz in sizeOptionsFor(ent)"
                     :key="sz.value"
                     class="awm-pv"
+                    :style="previewStyle(sz.value)"
                     :class="{
                         [`awm-pv--${sz.value}`]: true,
                         'awm-pv--sel':
@@ -29,7 +30,7 @@
                     <div class="awm-pv-inner" inert>
                         <div
                             class="awm-pv-grid"
-                            :style="previewGridStyle(sz.value)"
+                            :style="previewStyle(sz.value)"
                         >
                             <component
                                 :is="resolveCard(ent).component"
@@ -47,9 +48,9 @@
 </template>
 
 <script setup lang="ts">
-import type {Component} from 'vue';
 import CardValue_Info from '@/components/cards/CardValue_Info.vue';
 import CardValue_Sensor from '@/components/cards/CardValue_Sensor.vue';
+import {footprintFor} from '@/composables/useDashboardGrid';
 import {
     BTHOME_OBJNAME_CARDS,
     resolveEntityCard
@@ -61,6 +62,9 @@ import {
     defaultSizeForEntity,
     WIDGET_SIZES
 } from '@/helpers/widgetCatalog';
+
+import type {Component} from 'vue';
+import type {CardSize} from '@/helpers/widgetCatalog';
 import type {entity_t} from '@/types';
 
 const props = defineProps<{
@@ -118,19 +122,8 @@ function resolveCard(entity: entity_t): {
     return {component: mapping.component, extraProps};
 }
 
-function previewGridStyle(size: string): Record<string, string> {
-    if (size === '1x1') {
-        return {
-            display: 'grid',
-            gridTemplateColumns: '200px',
-            gridTemplateRows: '200px'
-        };
-    }
-    return {
-        display: 'grid',
-        gridTemplateColumns: 'repeat(2, 200px)',
-        gridTemplateRows: size === '2x2' ? 'repeat(2, 200px)' : '200px',
-        gap: '14px'
-    };
+function previewStyle(size: CardSize): Record<string, string> {
+    const {w, h} = footprintFor(size);
+    return {'--preview-w': String(w), '--preview-h': String(h)};
 }
 </script>

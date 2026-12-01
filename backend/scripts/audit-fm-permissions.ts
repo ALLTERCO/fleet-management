@@ -17,8 +17,8 @@
  *   npx tsx backend/scripts/audit-fm-permissions.ts --only-issues
  */
 
-import {stableHash} from '../src/modules/authz/stableJson';
-import {zitadelService} from '../src/modules/zitadel';
+import {zitadelService} from '../src/modules/identity-access/application/utils/zitadel';
+import {stableHash} from '../src/platform/shared/utils/stableJson';
 
 const args = process.argv.slice(2);
 const OUTPUT = (args.find((a) => a.startsWith('--output='))?.split('=')[1] ??

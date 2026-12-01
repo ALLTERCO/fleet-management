@@ -1,14 +1,17 @@
+import {defineStore} from 'pinia';
+import {ref} from 'vue';
+
+import {formatRpcError} from '@/helpers/domainErrors';
+import {createStaleGuard} from '@/stores/staleGuard';
+
+import * as ws from '../tools/websocket';
+
 import type {
     McpApprovalEntry,
     McpApprovalListParams,
     McpApprovalListScope,
     McpApprovalRevokeResult
 } from '@api/mcp_approval';
-import {defineStore} from 'pinia';
-import {ref} from 'vue';
-import {formatRpcError} from '@/helpers/domainErrors';
-import {createStaleGuard} from '@/stores/staleGuard';
-import * as ws from '../tools/websocket';
 
 export type {McpApprovalEntry, McpApprovalListScope};
 

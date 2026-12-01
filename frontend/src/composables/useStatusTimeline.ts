@@ -1,6 +1,8 @@
-import type {MaybeRefOrGetter} from 'vue';
 import {computed, onScopeDispose, ref, toValue, watch} from 'vue';
+
 import * as ws from '@/tools/websocket';
+
+import type {MaybeRefOrGetter} from 'vue';
 
 export type TimelineRange = '6h' | '24h';
 

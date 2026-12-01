@@ -40,10 +40,12 @@
 </template>
 
 <script setup lang="ts">
-import type {Group} from '@api/group';
 import {computed} from 'vue';
+
 import AlertSeverityBadge from '@/components/core/AlertSeverityBadge.vue';
 import PolicySourceBadge from '@/components/core/PolicySourceBadge.vue';
+
+import type {Group} from '@api/group';
 
 // Pure presentation; source provenance comes from backend.
 const props = defineProps<{group: Group}>();

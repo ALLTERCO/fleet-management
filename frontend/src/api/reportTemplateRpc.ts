@@ -1,11 +1,9 @@
 // Typed wrappers for the reporttemplate.* RPC surface — saved, named report
 // configurations an org can re-run.
 
-import {pollUntilReady, type ReportFileRef} from '@/helpers/reportGeneration';
 import {sendRPC} from '@/tools/websocket';
 
 const FM = 'FLEET_MANAGER';
-const rpcClient = {sendRPC};
 
 export type ReportTemplateKind = 'energy' | 'interval';
 
@@ -66,38 +64,4 @@ export function updateReportTemplate(
 
 export function deleteReportTemplate(id: string): Promise<{deleted: boolean}> {
     return sendRPC(FM, 'reporttemplate.delete', {id});
-}
-
-// Run a template through the one report entrypoint: start the job, then poll
-// report.GetReport until the file is ready (same flow as the report builders).
-export async function runReportTemplate(
-    id: string,
-    name: string
-): Promise<ReportFileRef> {
-    const {jobId} = await sendRPC<{jobId: string}>(FM, 'reporttemplate.run', {
-        id
-    });
-    return pollUntilReady(rpcClient, jobId, name);
-}
-
-// Download a finished report file with the user's auth token
-// (/api/reports/download/<file>).
-export async function downloadReportFile(ref: ReportFileRef): Promise<void> {
-    if (!ref.file) throw new Error('Report produced no file');
-    const token =
-        localStorage.getItem('dev_mode_token') ??
-        sessionStorage.getItem('access_token') ??
-        '';
-    const res = await fetch(`/api/reports/download/${ref.file}`, {
-        credentials: 'include',
-        headers: token ? {Authorization: `Bearer ${token}`} : {}
-    });
-    if (!res.ok) throw new Error(`Download failed: ${res.status}`);
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${ref.name}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
 }

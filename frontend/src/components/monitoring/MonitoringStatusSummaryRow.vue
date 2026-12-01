@@ -11,6 +11,7 @@
 
 <script setup lang="ts">
 import HealthDot from '@/components/monitoring/HealthDot.vue';
+
 import type {FlowStatus} from '@/stores/monitoring';
 
 defineProps<{

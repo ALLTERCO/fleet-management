@@ -1,12 +1,14 @@
 import {defineStore} from 'pinia';
-import type {Raw} from 'vue';
 import {computed, markRaw, reactive} from 'vue';
-import type {Actor} from 'xstate';
-import {assign, createActor, setup, type Snapshot} from 'xstate';
+import {assign, createActor, type Snapshot, setup } from 'xstate';
+
 import {BG_OPS_SNAPSHOT_KEY} from '@/constants';
 import {useToastStore} from '@/stores/toast';
 import {debugWarn} from '@/tools/debug';
 import * as ws from '@/tools/websocket';
+
+import type {Raw} from 'vue';
+import type {Actor} from 'xstate';
 
 const JOB_TYPES = ['firmware', 'backup', 'certificate'] as const;
 const JOB_STATUSES = ['running', 'done', 'failed', 'cancelled'] as const;

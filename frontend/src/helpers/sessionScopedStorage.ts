@@ -3,9 +3,13 @@
 
 import {clearRegistryCaches} from '@/composables/useRegistry';
 import {clearRpcCaches} from '@/composables/useWsRpc';
+import {DEV_MODE_STORAGE_KEYS} from '@/helpers/devModeToken';
+import {clearNavigationCache} from '@/shell/serviceWorkerCache';
 
 /** Names a device, a tenant object, or the live connection. */
 export const SESSION_SCOPED_STORAGE_KEYS: readonly string[] = [
+    'fleet-organization-closure',
+    'fleet-organization-receipt-sign-in',
     'fm-device-filters',
     'fm-dashboard-order',
     'cam-live-pref',
@@ -71,9 +75,7 @@ export const GLOBAL_STORAGE_KEYS: readonly string[] = [
 
 /** Owned by the sign-in and sign-out paths, not by the sweep below. */
 export const CREDENTIAL_STORAGE_KEYS: readonly string[] = [
-    'dev_mode_token',
-    'dev_mode_username',
-    'dev_mode_refresh_token',
+    ...DEV_MODE_STORAGE_KEYS,
     'access_token',
     // The silent re-auth counter: left behind, it refuses the next retry.
     '_oidc_reauth_retry'
@@ -107,6 +109,7 @@ export function clearCredentialStorage(): void {
 export function clearSessionScopedStorage(): void {
     clearRpcCaches();
     clearRegistryCaches();
+    void clearNavigationCache();
     // Nothing pins a key to one store, so a survivor in the other one would
     // still be the previous identity's data.
     for (const store of [localStorage, sessionStorage]) {

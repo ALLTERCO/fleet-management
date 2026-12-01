@@ -6,6 +6,7 @@ import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useGroupsStore} from '@/stores/groups';
 import {useLocationsStore} from '@/stores/locations';
+
 import type {TagAssignmentRef} from '@/stores/tags';
 
 export function useTagSubjectName() {

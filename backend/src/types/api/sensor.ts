@@ -2,15 +2,21 @@
 //   - Query  — numeric history (temperature/humidity/co2/pressure/...) from the
 //              forever 15-minute rollup (device_sensor.numeric_15min). The
 //              numeric twin of Events; mirrors Energy.Query's scope/bucket/
-//              pagination shape. Energy.Query still exposes the same readings
-//              for the dashboard until its env branch is migrated here.
+//              pagination shape. The only sensor history read.
 //   - Events — discrete state changes (door/window/motion/flood/smoke/button/
 //              ...), append-only with no bucket dimension.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema, JsonSchemaType} from './_schema';
 import {ENERGY_BUCKETS, type EnergyBucket} from './energy';
 import {DASHBOARD_SCOPE_SCHEMA, type DashboardScope} from './fleet';
+
+import type {JsonSchema, JsonSchemaType} from './_schema';
+
+// Sensor rows are stored in 15-minute steps, so finer buckets would only relabel them.
+export type SensorBucket = Exclude<EnergyBucket, '1 minute' | '5 minutes'>;
+export const SENSOR_BUCKETS = ENERGY_BUCKETS.filter(
+    (b): b is SensorBucket => b !== '1 minute' && b !== '5 minutes'
+);
 
 export const SENSOR_EVENTS_LIMITS = {
     maxDevicesPerQuery: 500,
@@ -88,6 +94,8 @@ export interface SensorEventRow {
     channel: number | null;
     /** Binary sensors: 0/1. Buttons: push code (1 single, 2 double, 3 triple, 4 long). */
     state: number;
+    /** State observed at reconnect; ts is the observation time, not a known transition time. */
+    observation?: 'reconnect';
     /** Present for a custom-device projection; distinguishes same-kind roles. */
     roleKey?: string;
 }
@@ -126,6 +134,12 @@ export const SENSOR_EVENTS_RESPONSE_SCHEMA: JsonSchema = {
                     kind: {type: 'string'},
                     channel: {type: ['number', 'null'] as JsonSchemaType[]},
                     state: {type: 'number'},
+                    observation: {
+                        type: 'string',
+                        enum: ['reconnect'],
+                        description:
+                            'Alarm state observed at reconnect; ts is the observation time, not the time the alarm changed.'
+                    },
                     roleKey: {type: 'string'}
                 }
             }
@@ -228,8 +242,8 @@ export interface SensorQueryParams {
     scope?: DashboardScope;
     /** Scope: explicit device shellyIDs (mutually exclusive with scope) */
     devices?: string[];
-    /** Bucket interval — defaults to '1 hour' */
-    bucket?: EnergyBucket;
+    /** Bucket interval, 15 minutes or coarser — defaults to '1 hour' */
+    bucket?: SensorBucket;
     /** Page size, max 50000. Omit to return the full set; set to paginate. */
     limit?: number;
     /** Default 0 */
@@ -264,7 +278,7 @@ export interface SensorQueryRow {
 export interface SensorQueryMeta {
     from: string;
     to: string;
-    bucket: EnergyBucket;
+    bucket: SensorBucket;
     /** Server-side execution time in ms */
     executionMs: number;
 }
@@ -307,8 +321,9 @@ export const SENSOR_QUERY_PARAMS_SCHEMA: JsonSchema = {
         },
         bucket: {
             type: 'string',
-            enum: [...ENERGY_BUCKETS],
-            description: 'Bucket interval — defaults to 1 hour'
+            enum: [...SENSOR_BUCKETS],
+            description:
+                'Bucket interval, 15 minutes or coarser (sensor rows are stored in 15-minute steps) — defaults to 1 hour'
         },
         limit: {
             type: 'integer',
@@ -419,7 +434,9 @@ export const SENSOR_DESCRIBE: DescribeOutput = new DescribeBuilder('sensor', {
         },
         description:
             'Discrete event history from device_sensor.events (append-only: binary sensors record ' +
-            'on state change, buttons record every push). devices is a required shellyID allowlist — ' +
+            'on state change, buttons record every push). Flood and Smoke reconnect readings also appear, ' +
+            'marked observation=reconnect; their timestamp is when the state was observed. ' +
+            'devices is a required shellyID allowlist — ' +
             'no group/location/tag/fleet scope yet. kind narrows to one event kind; omit for all kinds. ' +
             'Paged newest-first by limit (default 5000, max 20000) + offset; unlike Energy.Query an omitted ' +
             'limit still pages at the default. total is a lower bound — has_more is authoritative.'

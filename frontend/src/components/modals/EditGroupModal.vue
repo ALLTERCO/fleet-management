@@ -369,9 +369,9 @@
 </template>
 
 <script setup lang="ts">
-import {ALERT_SEVERITIES, type AlertSeverity} from '@api/alert';
-import type {GroupMemberRef} from '@api/group';
 import {computed, defineAsyncComponent, ref, watch} from 'vue';
+
+import {ALERT_SEVERITIES, type AlertSeverity} from '@api/alert';
 import DeviceFleetCard from '@/components/cards/DeviceFleetCard.vue';
 import Button from '@/components/core/Button.vue';
 import DecorationAvatar from '@/components/core/DecorationAvatar.vue';
@@ -421,6 +421,8 @@ import {useScopeModelStore} from '@/stores/scopeModel';
 import {useToastStore} from '@/stores/toast';
 import {debugWarn} from '@/tools/debug';
 import {getRegistry} from '@/tools/websocket';
+
+import type {GroupMemberRef} from '@api/group';
 
 const GroupTreeNode = defineAsyncComponent(() => import('./GroupTreeNode.vue'));
 

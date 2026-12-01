@@ -1,18 +1,21 @@
+import {defineStore} from 'pinia';
+import {ref} from 'vue';
+
+import {toastRpcError} from '@/helpers/domainErrors';
+import {useAuthStore} from '@/stores/auth';
+import {runOptimisticMutation} from '@/stores/optimisticMutation';
+import {debugWarn} from '@/tools/debug';
+
+import * as ws from '../tools/websocket';
+import {createRefreshCoordinator} from './refreshCoordinator';
+import {createStaleGuard} from './staleGuard';
+import {useToastStore} from './toast';
+
 import type {
     UserGroupCreateParams,
     UserGroupResponse,
     UserGroupUpdateParams
 } from '@api/user_group';
-import {defineStore} from 'pinia';
-import {ref} from 'vue';
-import {toastRpcError} from '@/helpers/domainErrors';
-import {useAuthStore} from '@/stores/auth';
-import {runOptimisticMutation} from '@/stores/optimisticMutation';
-import {debugWarn} from '@/tools/debug';
-import * as ws from '../tools/websocket';
-import {createRefreshCoordinator} from './refreshCoordinator';
-import {createStaleGuard} from './staleGuard';
-import {useToastStore} from './toast';
 
 export type {UserGroupResponse};
 

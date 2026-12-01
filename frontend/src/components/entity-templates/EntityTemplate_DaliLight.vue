@@ -153,10 +153,12 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+
 import HorizontalSlider from '@/components/core/HorizontalSlider.vue';
 import {resolveOptional} from '@/helpers/promiseUtils';
 import {useEntityStore} from '@/stores/entities';
 import {sendRPC} from '@/tools/websocket';
+
 import EntityTemplate_Light from './EntityTemplate_Light.vue';
 
 const props = defineProps<{

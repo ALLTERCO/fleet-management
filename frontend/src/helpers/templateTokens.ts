@@ -1,5 +1,5 @@
 // Alert-notification template tokens — mirror of backend TEMPLATE_TOKENS
-// (see backend/src/modules/alert/templateRenderer.ts).
+// (see backend/src/modules/alerts-notifications/application/services/alert/templateRenderer.ts).
 //
 // Adding a token = update this AND the backend catalogue. Keeping the two
 // in sync manually is the price for not introducing a shared package; a

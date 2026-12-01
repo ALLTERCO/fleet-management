@@ -100,14 +100,16 @@
 
 <script setup lang="ts">
 import {computed, defineAsyncComponent, ref, useId, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Input from '@/components/core/Input.vue';
-import type {TemplateField} from '@/components/core/IntegrationTemplateEditor.vue';
 import ModalFooter from '@/components/core/ModalFooter.vue';
 import ModalHeader from '@/components/core/ModalHeader.vue';
 import {useOptimisticSave} from '@/composables/useOptimisticSave';
 import {useRequiredNameField} from '@/composables/useRequiredNameField';
 import {type EmailTemplate, useNotificationsStore} from '@/stores/notifications';
+
+import type {TemplateField} from '@/components/core/IntegrationTemplateEditor.vue';
 
 const IntegrationTemplateEditor = defineAsyncComponent(
     () => import('@/components/core/IntegrationTemplateEditor.vue')

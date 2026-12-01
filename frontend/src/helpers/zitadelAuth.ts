@@ -9,7 +9,9 @@ import {
     WebStorageStateStore
 } from 'oidc-client-ts';
 import {type Ref, ref} from 'vue';
+
 import {isRoutePath} from '@/helpers/appPath';
+import {purgeDevModeStorage} from '@/helpers/devModeToken';
 import {debug} from '@/tools/debug';
 
 interface AuthLifecycleHandlers {
@@ -46,9 +48,7 @@ const IDENTITY_KEY = 'fm_oidc_identity';
 function purgeStaleAuthState(reason: string): void {
     console.warn('[auth] purging stale auth state:', reason);
     sessionStorage.removeItem('access_token');
-    localStorage.removeItem('dev_mode_token');
-    localStorage.removeItem('dev_mode_refresh_token');
-    localStorage.removeItem('dev_mode_username');
+    purgeDevModeStorage();
     localStorage.removeItem('_oidc_debug');
     for (const store of [localStorage, sessionStorage]) {
         for (let i = store.length - 1; i >= 0; i--) {
@@ -73,6 +73,7 @@ function reconcileOidcIdentity(authority: string, clientId: string): void {
 // silently reusing a browser session the backend has already refused.
 interface SignInOptions {
     prompt?: 'login';
+    operator?: boolean;
 }
 
 interface OidcAuthShape {
@@ -93,6 +94,7 @@ interface ZitadelAuthInstance {
 
 type RuntimeOidcSettings = UserManagerSettings & {
     project_resource_id?: string;
+    operator_scope?: string;
 };
 
 let instance: ZitadelAuthInstance | undefined;
@@ -160,6 +162,10 @@ export function initZitadelAuth(): Promise<ZitadelAuthInstance | undefined> {
                 const args: SigninRedirectArgs = {};
                 if (to) args.state = {to};
                 if (options?.prompt) args.prompt = options.prompt;
+                // Refresh reuses the scope stored on the user, so the session keeps the operator org.
+                if (options?.operator && oidc.operator_scope) {
+                    args.scope = oidc.operator_scope;
+                }
                 return mgr.signinRedirect(args);
             },
             signOut: async () => {

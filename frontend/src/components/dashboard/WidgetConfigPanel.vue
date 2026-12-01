@@ -79,6 +79,8 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
+
+import SizePicker from '@/components/cards/SizePicker.vue';
 import AddWidgetCfgForm from '@/components/modals/AddWidgetCfgForm.vue';
 import {useWidgetDeviceList} from '@/composables/useWidgetDeviceList';
 import {
@@ -88,9 +90,10 @@ import {
 } from '@/helpers/widgetBuilders';
 import {allowedSizesForWidget, type CardSize} from '@/helpers/widgetCatalog';
 import {UI_WIDGET_META, WIDGET_SAMPLE_CONFIG} from '@/helpers/widgetSamples';
-import type {DashboardEntry, UiWidgetId} from '@/types/dashboard-entry';
-import SizePicker from '@/components/cards/SizePicker.vue';
+
 import CardPreview from './CardPreview.vue';
+
+import type {DashboardEntry, UiWidgetId} from '@/types/dashboard-entry';
 
 const props = defineProps<{
     config: Record<string, any>;

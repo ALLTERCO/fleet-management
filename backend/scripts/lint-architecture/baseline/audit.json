@@ -1,0 +1,5 @@
+[
+    "app-through-wiring|src/app/boot/legacyPortSlots.ts|src/modules/audit/audit.module",
+    "module-folder-suffix|src/modules/audit/application/services/AuditLogger.ts|AuditLogger.ts",
+    "module-name-prefix|src/modules/audit/application/services/AuditLogger.ts|AuditLogger.ts"
+]

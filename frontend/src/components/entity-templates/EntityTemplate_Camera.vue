@@ -30,6 +30,7 @@
             <button
                 class="et-camera__ctrl-btn"
                 :class="isArmed && 'et-camera__ctrl-btn--active'"
+                :disabled="!armStateKnown"
                 @click="emit('toggle-arm', !isArmed)"
             >
                 <i :class="isArmed ? 'fas fa-shield-halved' : 'fas fa-shield'" />
@@ -38,6 +39,7 @@
             <button
                 class="et-camera__ctrl-btn"
                 :class="isPrivacy && 'et-camera__ctrl-btn--warn'"
+                :disabled="!privacyStateKnown"
                 @click="emit('toggle-privacy', !isPrivacy)"
             >
                 <i :class="isPrivacy ? 'fas fa-eye' : 'fas fa-eye-slash'" />
@@ -73,6 +75,12 @@
             <div class="et-camera__section-header">
                 <i class="fas fa-video" /> Live View
                 <span v-if="webrtc.streaming.value" class="et-camera__live-badge">LIVE</span>
+                <Button type="blue-hollow" size="sm" class="ml-auto shrink-0"
+                    :aria-label="webrtc.diagnosticsEnabled.value ? 'Hide stream statistics' : 'Show stream statistics'"
+                    :aria-pressed="webrtc.diagnosticsEnabled.value" :aria-controls="statisticsId"
+                    @click="webrtc.diagnosticsEnabled.value = !webrtc.diagnosticsEnabled.value">
+                    Stats
+                </Button>
             </div>
             <!-- Video area — always visible as a viewfinder -->
             <div class="et-camera__viewfinder" :class="webrtc.streaming.value && 'et-camera__viewfinder--active'">
@@ -125,9 +133,43 @@
                     </div>
                 </div>
             </div>
+            <section v-if="webrtc.diagnosticsEnabled.value" :id="statisticsId"
+                class="et-camera__section" aria-label="Stream statistics">
+                <p v-if="webrtc.diagnosticsError.value" role="status">{{ webrtc.diagnosticsError.value }}</p>
+                <p v-else-if="!webrtc.diagnostics.value" role="status">Waiting for stream statistics</p>
+                <template v-else>
+                    <h4 class="et-camera__section-header">Playback</h4>
+                    <dl class="et-camera__stats grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+                        <dt>Codec / resolution</dt><dd>{{ webrtc.diagnostics.value.codec ?? 'Unavailable' }} / {{ webrtc.diagnostics.value.width ?? '?' }} × {{ webrtc.diagnostics.value.height ?? '?' }}</dd>
+                        <dt>Decoded frame rate</dt><dd>{{ statisticValue(webrtc.diagnostics.value.fps, {unit: 'fps'}) }}</dd>
+                        <dt>Rendered frame rate</dt><dd>{{ statisticValue(webrtc.diagnostics.value.renderedFps, {unit: 'fps'}) }}</dd>
+                        <dt>Jitter-buffer delay</dt><dd>{{ statisticValue(webrtc.diagnostics.value.jitterBufferMs, {unit: 'ms'}) }}</dd>
+                        <dt>Decode time per frame</dt><dd>{{ statisticValue(webrtc.diagnostics.value.decodeMs, {unit: 'ms'}) }}</dd>
+                    </dl>
+                    <h4 class="et-camera__section-header">Network</h4>
+                    <dl class="et-camera__stats grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+                        <dt>Receive bitrate</dt><dd>{{ statisticValue(webrtc.diagnostics.value.bitrateKbps, {unit: 'kbps', digits: 0}) }}</dd>
+                        <dt>Round-trip time / jitter</dt><dd>{{ statisticValue(webrtc.diagnostics.value.rttMs, {unit: 'ms'}) }} / {{ statisticValue(webrtc.diagnostics.value.jitterMs, {unit: 'ms'}) }}</dd>
+                        <dt>Selected route</dt><dd>{{ webrtc.diagnostics.value.localCandidateType ?? '?' }} / {{ webrtc.diagnostics.value.localProtocol ?? '?' }} → {{ webrtc.diagnostics.value.remoteCandidateType ?? '?' }} / {{ webrtc.diagnostics.value.remoteProtocol ?? '?' }}</dd>
+                    </dl>
+                    <h4 class="et-camera__section-header">Session <span class="et-camera__stats-note">(this connection)</span></h4>
+                    <dl class="et-camera__stats grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+                        <dt>Connection / stream</dt><dd>{{ webrtc.diagnostics.value.connection }} / #{{ webrtc.diagnostics.value.streamId }}</dd>
+                        <dt>Freezes / frozen time</dt><dd>{{ webrtc.diagnostics.value.freezeCount ?? 'Unavailable' }} / {{ statisticValue(webrtc.diagnostics.value.freezeDurationSeconds, {unit: 's'}) }}</dd>
+                        <dt>Dropped frames / lost packets</dt><dd>{{ webrtc.diagnostics.value.framesDropped ?? 'Unavailable' }} / {{ webrtc.diagnostics.value.packetsLost ?? 'Unavailable' }}</dd>
+                    </dl>
+                </template>
+            </section>
             <div v-if="webrtc.error.value" class="et-camera__error-msg">
                 <i class="fas fa-triangle-exclamation" /> <span>{{ webrtc.error.value }}</span>
             </div>
+        </div>
+
+        <div v-if="settings?.name !== undefined" class="et-camera__section">
+            <div class="et-camera__section-header"><i class="fas fa-gear" /> Camera name</div>
+            <input v-if="canExecute" class="et-camera__select" aria-label="Camera name" :value="settings.name"
+                @change="(e: Event) => setCameraConfig({name: (e.target as HTMLInputElement).value})" />
+            <span v-else>{{ settings.name }}</span>
         </div>
 
         <!-- Video Settings (editable) -->
@@ -153,6 +195,13 @@
             <HorizontalSlider :value="videoConfig.temperature ?? 0" :min="-256" :max="256" @change="(v: number) => setVideoSetting('temperature', v)">
                 <template #title>Color Temp ({{ videoConfig.temperature ?? 0 }})</template>
             </HorizontalSlider>
+            <div v-if="videoConfig.antiflicker != null" class="et-camera__toggle-row">
+                <span class="et-camera__toggle-label">Anti-flicker</span>
+                <select class="et-camera__select" aria-label="Anti-flicker" :value="videoConfig.antiflicker"
+                    @change="(e: Event) => setVideoSetting('antiflicker', (e.target as HTMLSelectElement).value)">
+                    <option value="50Hz">50 Hz</option><option value="60Hz">60 Hz</option>
+                </select>
+            </div>
             <div class="et-camera__toggle-row">
                 <span class="et-camera__toggle-label">Flip</span>
                 <button class="et-camera__toggle-btn" :class="videoConfig.flip && 'et-camera__toggle-btn--on'" @click="setVideoSetting('flip', !videoConfig.flip)">
@@ -186,7 +235,7 @@
         <div v-if="audioConfig && canExecute" class="et-camera__section">
             <div class="et-camera__section-header">
                 <i class="fas fa-volume-high" /> Audio
-                <button class="et-camera__toggle-btn" :class="audioConfig.input?.enable && 'et-camera__toggle-btn--on'" style="margin-left:auto" @click="setCameraConfig({audio: {input: {enable: !audioConfig.input?.enable}}})">
+                <button class="et-camera__toggle-btn et-camera__trailing" :class="audioConfig.input?.enable && 'et-camera__toggle-btn--on'" @click="setCameraConfig({audio: {input: {enable: !audioConfig.input?.enable}}})">
                     {{ audioConfig.input?.enable ? 'ON' : 'OFF' }}
                 </button>
             </div>
@@ -205,6 +254,38 @@
                 <div class="et-camera__kv"><span>Enabled</span><span>{{ audioConfig.input?.enable ? 'Yes' : 'No' }}</span></div>
                 <div v-if="audioConfig.output?.volume != null" class="et-camera__kv"><span>Volume</span><span>{{ audioConfig.output.volume }}%</span></div>
             </div>
+        </div>
+
+        <div v-if="rtspConfig || soundsConfig" class="et-camera__section">
+            <div class="et-camera__section-header"><i class="fas fa-gear" /> Camera services</div>
+            <div v-if="typeof rtspConfig?.enable === 'boolean'" class="et-camera__toggle-row">
+                <span class="et-camera__toggle-label">RTSP server</span>
+                <button v-if="canExecute" class="et-camera__toggle-btn" aria-label="RTSP server" :class="rtspConfig.enable && 'et-camera__toggle-btn--on'"
+                    @click="setCameraConfig({rtsp: {enable: !rtspConfig.enable}})">{{ rtspConfig.enable ? 'ON' : 'OFF' }}</button>
+                <span v-else>{{ rtspConfig.enable ? 'ON' : 'OFF' }}</span>
+            </div>
+            <div v-if="typeof soundsConfig?.enable === 'boolean'" class="et-camera__toggle-row">
+                <span class="et-camera__toggle-label">Event sounds</span>
+                <button v-if="canExecute" class="et-camera__toggle-btn" aria-label="Event sounds" :class="soundsConfig.enable && 'et-camera__toggle-btn--on'"
+                    @click="setCameraConfig({sounds: {enable: !soundsConfig.enable}})">{{ soundsConfig.enable ? 'ON' : 'OFF' }}</button>
+                <span v-else>{{ soundsConfig.enable ? 'ON' : 'OFF' }}</span>
+            </div>
+        </div>
+
+        <div v-if="canExecute && supportsPlaySound" class="et-camera__section">
+            <div class="et-camera__section-header"><i class="fas fa-volume-high" /> Play sound</div>
+            <select v-model="soundSource" class="et-camera__select" aria-label="Sound source">
+                <option value="sound">Built-in sound</option><option value="file">SD card Opus file</option>
+            </select>
+            <select v-if="soundSource === 'sound'" v-model="selectedSound" class="et-camera__select" aria-label="Built-in sound">
+                <option value="alert">Alert</option><option value="ding-dong">Doorbell</option><option value="notification">Notification</option>
+            </select>
+            <input v-else v-model="soundFile" class="et-camera__select" aria-label="Opus file" placeholder="audio/doorbell.opus" />
+            <button class="et-camera__ctrl-btn" aria-label="Play sound"
+                :disabled="playingSound || isPrivacy || soundsConfig?.enable !== true || (soundSource === 'file' && !soundFile)" @click="playSound">
+                {{ playingSound ? 'Playing...' : 'Play' }}
+            </button>
+            <span v-if="soundsConfig?.enable !== true" class="et-camera__toggle-label">Enable event sounds to play a sound.</span>
         </div>
 
         <!-- Stream Configuration (editable) -->
@@ -286,16 +367,18 @@
             </div>
             <!-- File listing -->
             <template v-if="storageStatus?.present && storageStatus?.active">
-                <div class="et-camera__section-header" style="margin-top: 0.5rem;">
+                <div class="et-camera__section-header et-camera__section-header--spaced">
                     <i class="fas fa-folder-open" /> Recordings
-                    <button class="et-camera__cap-badge" style="cursor:pointer" @click="loadFiles">
+                    <button class="et-camera__cap-badge et-camera__refresh" aria-label="Refresh recordings" :disabled="filesLoading" @click="loadFiles()">
                         <i :class="filesLoading ? 'fas fa-spinner fa-spin' : 'fas fa-rotate'" />
                     </button>
                 </div>
                 <div v-if="storageFiles.length" class="et-camera__file-list">
                     <div v-for="file in storageFiles" :key="file.media_id" class="et-camera__file-row">
                         <span class="et-camera__file-name">{{ (file.type || 'clip') }} · {{ formatFileTs(file.ts) }}</span>
-                        <span class="et-camera__file-size">{{ formatBytes(file.size ?? 0, 0) }}</span>
+                        <span v-if="file.duration != null" class="et-camera__file-size">{{ file.duration }} sec</span>
+                        <span v-if="file.trigger?.component" class="et-camera__file-size">{{ file.trigger.component }}</span>
+                        <span v-if="file.size != null" class="et-camera__file-size">{{ formatBytes(file.size, 0) }}</span>
                         <button v-if="canExecute" class="et-camera__zone-del" @click="deleteFile(file.media_id)">
                             <i class="fas fa-trash" />
                         </button>
@@ -303,6 +386,11 @@
                 </div>
                 <div v-else-if="!filesLoading && filesLoaded" class="et-camera__storage-empty">
                     <span>No recordings</span>
+                </div>
+                <div v-if="filesLoaded && filesTotal != null" class="et-camera__toggle-row">
+                    <span class="et-camera__toggle-label">{{ storageFiles.length ? filesOffset + 1 : 0 }}–{{ filesOffset + storageFiles.length }} of {{ filesTotal }}</span>
+                    <button v-if="nextFilesOffset != null" class="et-camera__ctrl-btn" aria-label="Next recordings page" :disabled="filesLoading" @click="loadFiles(nextFilesOffset)">Next page</button>
+                    <button v-if="filesOffset > 0" class="et-camera__ctrl-btn" :disabled="filesLoading" @click="loadFiles()">First page</button>
                 </div>
             </template>
             <div v-if="storageError" class="et-camera__error-msg">
@@ -357,7 +445,7 @@
             </div>
             <div class="et-camera__nv-modes">
                 <button
-                    v-for="mode in ['auto', 'on', 'off']" :key="mode"
+                    v-for="mode in nightVisionModes" :key="mode"
                     class="et-camera__nv-btn"
                     :class="nightVisionMode === mode && 'et-camera__nv-btn--active'"
                     @click="setNightVision(mode)"
@@ -366,7 +454,7 @@
                     {{ mode.charAt(0).toUpperCase() + mode.slice(1) }}
                 </button>
             </div>
-            <div class="et-camera__nv-modes" style="margin-top:0.5rem">
+            <div v-if="legacyNightVision" class="et-camera__nv-modes">
                 <button
                     v-for="p in NV_SENSITIVITY_PRESETS" :key="p.value"
                     class="et-camera__nv-btn"
@@ -376,6 +464,21 @@
                     {{ p.label }} sensitivity
                 </button>
             </div>
+            <template v-if="modernNightVision">
+                <HorizontalSlider v-if="typeof nightVisionConfig.sensitivity === 'number'" :value="nightVisionConfig.sensitivity" :min="0" :max="100"
+                    @change="(v: number) => setCameraConfig({night_vision: {sensitivity: v}})">
+                    <template #title>Day/night sensitivity ({{ nightVisionConfig.sensitivity }})</template>
+                </HorizontalSlider>
+                <HorizontalSlider v-if="typeof nightVisionConfig.light_threshold === 'number'" :value="nightVisionConfig.light_threshold" :min="0" :max="100"
+                    @change="(v: number) => setCameraConfig({night_vision: {light_threshold: v}})">
+                    <template #title>Light threshold ({{ nightVisionConfig.light_threshold }})</template>
+                </HorizontalSlider>
+                <div v-if="typeof nightVisionConfig.ir_leds === 'boolean'" class="et-camera__toggle-row">
+                    <span class="et-camera__toggle-label">IR LEDs</span>
+                    <button class="et-camera__toggle-btn" aria-label="IR LEDs" :class="nightVisionConfig.ir_leds && 'et-camera__toggle-btn--on'"
+                        @click="setCameraConfig({night_vision: {ir_leds: !nightVisionConfig.ir_leds}})">{{ nightVisionConfig.ir_leds ? 'ON' : 'OFF' }}</button>
+                </div>
+            </template>
         </div>
         <div v-else-if="nightVisionConfig" class="et-camera__section">
             <div class="et-camera__section-header"><i class="fas fa-moon" /> Night Vision</div>
@@ -389,17 +492,17 @@
             <div class="et-camera__section-header">
                 <i class="fas fa-person-walking" /> Motion Detection
                 <button
-                    class="et-camera__toggle-btn"
+                    v-if="typeof motionConfig.enable === 'boolean'"
+                    class="et-camera__toggle-btn et-camera__trailing"
                     :class="motionConfig.enable !== false && 'et-camera__toggle-btn--on'"
-                    style="margin-left:auto"
                     @click="toggleMotionDetection(motionConfig.enable === false)"
                 >
                     {{ motionConfig.enable !== false ? 'ON' : 'OFF' }}
                 </button>
             </div>
-            <div v-if="motionConfig.enable !== false" class="et-camera__nv-modes">
+            <div v-if="motionConfig.sensitivity != null && motionConfig.enable !== false" class="et-camera__nv-modes">
                 <button
-                    v-for="preset in MOTION_SENSITIVITY_PRESETS" :key="preset"
+                    v-for="preset in motionSensitivityPresets" :key="preset"
                     class="et-camera__nv-btn"
                     :class="motionConfig.sensitivity === preset && 'et-camera__nv-btn--active'"
                     @click="setMotionSensitivity(preset)"
@@ -407,11 +510,16 @@
                     {{ preset.replace('_', ' ') }}
                 </button>
             </div>
+            <div v-if="typeof motionConfig.recording?.enable === 'boolean'" class="et-camera__toggle-row">
+                <span class="et-camera__toggle-label">Record on motion</span>
+                <button class="et-camera__toggle-btn" aria-label="Motion recording" :class="motionConfig.recording.enable && 'et-camera__toggle-btn--on'"
+                    @click="setCameraConfig({motion: {recording: {enable: !motionConfig.recording.enable}}})">{{ motionConfig.recording.enable ? 'ON' : 'OFF' }}</button>
+            </div>
         </div>
         <div v-else-if="motionConfig" class="et-camera__section">
             <div class="et-camera__section-header"><i class="fas fa-person-walking" /> Motion Detection</div>
             <div class="et-camera__kv-grid">
-                <div class="et-camera__kv"><span>Enabled</span><span>{{ motionConfig.enable !== false ? 'Yes' : 'No' }}</span></div>
+                <div v-if="typeof motionConfig.enable === 'boolean'" class="et-camera__kv"><span>Enabled</span><span>{{ motionConfig.enable !== false ? 'Yes' : 'No' }}</span></div>
                 <div v-if="motionConfig.sensitivity != null" class="et-camera__kv"><span>Sensitivity</span><span>{{ motionConfig.sensitivity }}</span></div>
             </div>
         </div>
@@ -424,13 +532,20 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, toRef} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, toRef, useId} from 'vue';
+
+import Button from '@/components/core/Button.vue';
 import HorizontalSlider from '@/components/core/HorizontalSlider.vue';
 import {useWebRtcStream} from '@/composables/useWebRtcStream';
 import apiClient from '@/helpers/axios';
+import {formatRpcError} from '@/helpers/domainErrors';
 import {formatBytes} from '@/helpers/format';
 import {useDevicesStore} from '@/stores/devices';
 import {sendRPC} from '@/tools/websocket';
+
+import type {CameraStorageMedia} from '@api/camera';
+
+const statisticsId = `camera-stream-statistics-${useId()}`;
 
 const props = defineProps<{
     status: Record<string, any> | undefined;
@@ -466,15 +581,14 @@ const storageError = ref<string | null>(null);
 const zoneError = ref<string | null>(null);
 const storageLoading = ref(false);
 const newZoneName = ref('');
-const storageFiles = ref<
-    {
-        media_id: string;
-        type?: string;
-        ts?: number;
-        size?: number;
-        duration?: number;
-    }[]
->([]);
+const storageFiles = ref<CameraStorageMedia[]>([]);
+const filesTotal = ref<number | null>(null);
+const filesOffset = ref(0);
+const filesRevision = ref<number | null>(null);
+const nextFilesOffset = computed(() => {
+    const next = filesOffset.value + storageFiles.value.length;
+    return filesTotal.value !== null && storageFiles.value.length > 0 && next < filesTotal.value ? next : null;
+});
 const filesLoading = ref(false);
 const filesLoaded = ref(false);
 const capabilities = ref<Record<string, any> | null>(null);
@@ -484,12 +598,34 @@ const snapshotUrl = ref<string | null>(null);
 let snapshotObjectUrl: string | null = null;
 const capturing = ref(false);
 
+const soundSource = ref<'sound' | 'file'>('sound');
+const selectedSound = ref<'alert' | 'ding-dong' | 'notification'>('alert');
+const soundFile = ref('');
+const playingSound = ref(false);
+const supportsPlaySound = computed(() => props.shellyID && deviceStore.devices[props.shellyID]?.methods?.includes('Camera.PlaySound'));
+
+async function playSound() {
+    if (!props.shellyID || !props.canExecute || !supportsPlaySound.value || isPrivacy.value || soundsConfig.value?.enable !== true || playingSound.value) return;
+    configError.value = null;
+    playingSound.value = true;
+    try {
+        const target = {shellyID: props.shellyID, id: props.status?.id ?? 0};
+        await deviceStore.playCameraSound(soundSource.value === 'sound' ? {...target, sound: selectedSound.value} : {...target, file: soundFile.value});
+    } catch (error: unknown) {
+        configError.value = formatRpcError(error, 'Failed to play camera sound.');
+    } finally {
+        playingSound.value = false;
+    }
+}
+
 const nfsHost = ref('');
 const nfsPath = ref('');
 
 // -- Computed --
-const isArmed = computed(() => props.settings?.arm ?? false);
-const isPrivacy = computed(() => props.settings?.privacy ?? false);
+const armStateKnown = computed(() => typeof props.status?.arm === 'boolean' || typeof props.settings?.arm === 'boolean');
+const privacyStateKnown = computed(() => typeof props.status?.privacy === 'boolean' || typeof props.settings?.privacy === 'boolean');
+const isArmed = computed(() => props.status?.arm ?? props.settings?.arm ?? false);
+const isPrivacy = computed(() => props.status?.privacy ?? props.settings?.privacy ?? false);
 // Status carries `recordings` (object keyed by rec_id), not a boolean `recording`.
 const isRecording = computed(() => {
     const r = props.status?.recordings;
@@ -511,16 +647,23 @@ const motionConfig = computed(() => props.settings?.motion ?? null);
 const ledConfig = computed(() => props.settings?.led ?? null);
 
 // Device motion presets (from Camera.SetConfig allowed values).
-const MOTION_SENSITIVITY_PRESETS = ['very_low', 'low', 'medium', 'high', 'very_high'];
+const motionSensitivityPresets = computed(() =>
+    typeof motionConfig.value?.enable === 'boolean'
+        ? ['very_low', 'low', 'medium', 'high', 'very_high']
+        : ['low', 'medium', 'high']
+);
 
-// The device models night vision as {auto, ir_leds}; the UI shows one of three
-// modes. Derive the active mode so the buttons reflect real device state.
+const modernNightVision = computed(() => typeof nightVisionConfig.value?.mode === 'string');
+const legacyNightVision = computed(() => !modernNightVision.value && typeof nightVisionConfig.value?.auto === 'boolean');
+const nightVisionModes = computed(() => modernNightVision.value ? ['auto', 'day', 'night'] : legacyNightVision.value ? ['auto', 'on', 'off'] : []);
 const nightVisionMode = computed(() => {
     const nv = nightVisionConfig.value;
-    if (!nv) return 'off';
-    if (nv.auto) return 'auto';
-    return nv.ir_leds ? 'on' : 'off';
+    if (modernNightVision.value) return nv.mode;
+    if (!legacyNightVision.value) return 'Unknown';
+    return nv.auto ? 'auto' : nv.ir_leds ? 'on' : 'off';
 });
+const rtspConfig = computed(() => props.settings?.rtsp ?? null);
+const soundsConfig = computed(() => props.settings?.sounds ?? null);
 
 const streams = computed(() => {
     const s = props.settings?.streams;
@@ -533,7 +676,7 @@ const streams = computed(() => {
 });
 
 async function setCameraConfig(config: Record<string, any>) {
-    if (!props.shellyID) return;
+    if (!props.shellyID || !props.canExecute) return;
     configError.value = null;
     try {
         await sendRPC('FLEET_MANAGER', 'Camera.SetConfig', {
@@ -600,7 +743,7 @@ async function captureSnapshot() {
     capturing.value = true;
     try {
         const res = await apiClient.get(
-            `/api/device-proxy/${props.shellyID}/camera/${props.status?.id ?? 0}/snapshot`,
+            `/api/device-proxy/${encodeURIComponent(props.shellyID)}/camera/${encodeURIComponent(props.status?.id ?? 0)}/snapshot`,
             {responseType: 'blob'}
         );
         closeSnapshot();
@@ -628,12 +771,14 @@ function toggleRecording() {
     }
 }
 
-// Map the three UI modes onto the device's {auto, ir_leds} fields.
 function setNightVision(mode: string) {
-    if (mode === 'auto') setCameraConfig({night_vision: {auto: true}});
-    else if (mode === 'on')
-        setCameraConfig({night_vision: {auto: false, ir_leds: true}});
-    else setCameraConfig({night_vision: {auto: false, ir_leds: false}});
+    if (!nightVisionModes.value.includes(mode)) return;
+    if (modernNightVision.value) {
+        setCameraConfig({night_vision: {mode}});
+    } else if (legacyNightVision.value) {
+        if (mode === 'auto') setCameraConfig({night_vision: {auto: true}});
+        else setCameraConfig({night_vision: {auto: false, ir_leds: mode === 'on'}});
+    }
 }
 
 function setMotionSensitivity(sensitivity: string) {
@@ -701,26 +846,33 @@ async function addZone() {
     }
 }
 
-async function loadFiles() {
-    if (!props.shellyID) return;
+async function loadFiles(offset = 0) {
+    if (!props.shellyID || filesLoading.value) return;
+    const requestedDevice = props.shellyID;
     filesLoading.value = true;
     storageError.value = null;
     try {
-        const result = await sendRPC<{
-            items?: Array<{
-                media_id: string;
-                type?: string;
-                ts?: number;
-                size?: number;
-                duration?: number;
-            }>;
-        }>('FLEET_MANAGER', 'Camera.Storage.List', {
-            shellyID: props.shellyID
-        });
-        storageFiles.value = result?.items ?? [];
+        const result = await deviceStore.listCameraStorage({shellyID: requestedDevice, offset});
+        if (requestedDevice !== props.shellyID) return;
+        if (!Array.isArray(result?.items)) throw new Error('The camera returned an invalid recordings page.');
+        if (offset > 0 && filesRevision.value !== null && result.rev !== filesRevision.value) {
+            storageFiles.value = [];
+            filesLoaded.value = false;
+            filesTotal.value = null;
+            filesOffset.value = 0;
+            filesRevision.value = null;
+            storageError.value = 'Recordings changed on the camera. Refresh to start again.';
+            return;
+        }
+        const pageOffset = result.offset ?? offset;
+        if (!Number.isInteger(pageOffset) || pageOffset !== offset) throw new Error('The camera returned an unexpected recordings offset.');
+        storageFiles.value = result.items;
+        filesOffset.value = pageOffset;
+        filesTotal.value = Number.isInteger(result.total) && (result.total ?? -1) >= 0 ? result.total! : null;
+        filesRevision.value = Number.isInteger(result.rev) ? result.rev! : null;
         filesLoaded.value = true;
-    } catch (e: any) {
-        storageError.value = e.message || 'Failed to list files';
+    } catch (error: unknown) {
+        if (requestedDevice === props.shellyID) storageError.value = formatRpcError(error, 'Failed to list files.');
     } finally {
         filesLoading.value = false;
     }
@@ -735,9 +887,7 @@ async function deleteFile(mediaId: string) {
             shellyID: props.shellyID,
             media_id: mediaId
         });
-        storageFiles.value = storageFiles.value.filter(
-            (f) => f.media_id !== mediaId
-        );
+        await loadFiles();
     } catch (e: any) {
         storageError.value = e.message || 'Failed to delete file';
     }
@@ -829,6 +979,10 @@ function formatFileTs(ts?: number): string {
     return new Date(ts * 1000).toLocaleString();
 }
 
+function statisticValue(value: number | null, format: {unit: string; digits?: number}): string {
+    return value === null ? 'Unavailable' : `${value.toFixed(format.digits ?? 1)} ${format.unit}`;
+}
+
 function zoneColor(rgb?: number[]): string {
     if (!rgb || rgb.length < 3) return 'var(--color-text-disabled)';
     return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
@@ -836,6 +990,16 @@ function zoneColor(rgb?: number[]): string {
 </script>
 
 <style scoped>
+.et-camera__trailing {
+    margin-left: auto;
+}
+.et-camera__section-header--spaced {
+    margin-top: var(--space-2);
+}
+.et-camera__refresh {
+    cursor: pointer;
+}
+
 .et-camera {
     display: flex;
     flex-direction: column;
@@ -946,6 +1110,16 @@ function zoneColor(rgb?: number[]): string {
     flex-direction: column;
     gap: var(--space-1-5);
 }
+.et-camera__stats dd {
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.et-camera__stats dt,
+.et-camera__stats-note {
+    color: var(--color-text-tertiary);
+    font-weight: var(--font-normal);
+}
 .et-camera__section-header {
     display: flex;
     align-items: center;
@@ -962,7 +1136,6 @@ function zoneColor(rgb?: number[]): string {
     gap: var(--space-1-5);
 }
 .et-camera__live-badge {
-    margin-left: auto;
     font-size: var(--type-body);
     font-weight: var(--font-bold);
     color: var(--color-status-off);

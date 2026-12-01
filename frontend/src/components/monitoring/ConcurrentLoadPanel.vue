@@ -2,6 +2,7 @@
     <div class="cl-stack">
         <MonitoringSectionHeader
             title="Concurrent Browser Load"
+            description="Counts from the server process that answered"
             :status="loadStatus"
         />
         <MonitoringGrid :columns="3">
@@ -12,11 +13,11 @@
                 :color="chartColors.primary"
             />
             <StatCard
-                label="Struggling Clients"
-                :value="latest.wsStrugglingClients"
-                :spark-data="hist.wsStrugglingClients"
+                label="Recent retained incidents"
+                :value="latest.wsRetainedIncidents ?? 'Not recorded at this level'"
+                :suffix="retainedSuffix"
+                :spark-data="hist.wsRetainedIncidents"
                 :color="chartColors.danger"
-                :warn="latest.wsStrugglingClients > 0"
             />
             <StatCard
                 label="Worst Buffer"
@@ -31,7 +32,7 @@
                 suffix="ms"
                 :spark-data="hist.broadcastMaxMs"
                 :color="chartColors.success"
-                :warn="latest.broadcastMaxMs > 100"
+                :warn="latest.broadcastMaxMs !== null && latest.broadcastMaxMs > 100"
             />
             <StatCard
                 label="Serialize Max"
@@ -55,6 +56,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import MonitoringGrid from '@/components/monitoring/MonitoringGrid.vue';
 import MonitoringSectionHeader from '@/components/monitoring/MonitoringSectionHeader.vue';
 import StatCard from '@/components/monitoring/StatCard.vue';
@@ -66,29 +68,49 @@ const store = useMonitoringStore();
 // Zeroed defaults so the cards render before the first snapshot.
 const EMPTY = {
     wsClients: 0,
-    wsStrugglingClients: 0,
+    wsRetainedIncidents: null,
+    wsRetainedOldestTs: null,
+    wsRetainedNewestTs: null,
     wsWorstBufferedKB: 0,
-    broadcastMaxMs: 0,
-    serializeMaxMs: 0,
+    broadcastMaxMs: null,
+    serializeMaxMs: null,
     eventLoopLagMs: 0
 };
 const latest = computed(() => store.latest ?? EMPTY);
 
 const hist = computed(() => ({
     wsClients: store.historyField('wsClients'),
-    wsStrugglingClients: store.historyField('wsStrugglingClients'),
+    wsRetainedIncidents: store.historyField('wsRetainedIncidents'),
     wsWorstBufferedKB: store.historyField('wsWorstBufferedKB'),
     broadcastMaxMs: store.historyField('broadcastMaxMs'),
     serializeMaxMs: store.historyField('serializeMaxMs'),
     eventLoopLagMs: store.historyField('eventLoopLagMs')
 }));
 
-// Breaking point: any client dropping/lagging, or the server itself stalling.
+// Spread between the oldest and newest retained entry, as the data gives it.
+const retainedSuffix = computed(() => {
+    const {
+        wsRetainedIncidents: count,
+        wsRetainedOldestTs: oldest,
+        wsRetainedNewestTs: newest
+    } = latest.value;
+    if (typeof count !== 'number') return '';
+    if (typeof oldest !== 'number' || typeof newest !== 'number') return '';
+    const min = Math.round((newest - oldest) / 60_000);
+    if (min < 1) return 'spread under 1 min';
+    return min < 120
+        ? `spread over ${min} min`
+        : `spread over ${Math.round(min / 60)} h`;
+});
+
+// Breaking point: a client struggling now, or the server itself stalling.
+// Retained incidents are history and never set the status; no live count is unknown.
 const loadStatus = computed<FlowStatus>(() => {
-    const s = latest.value;
-    if (s.wsStrugglingClients > 0 || s.eventLoopLagMs > 200) return 'critical';
-    if (s.broadcastMaxMs > 100 || s.eventLoopLagMs > 50) return 'warning';
-    return 'healthy';
+    const s = store.latest;
+    if (typeof s?.wsCurrentStrugglingClients !== 'number') return 'unknown';
+    if (s.wsCurrentStrugglingClients > 0 || s.eventLoopLagMs > 200) return 'critical';
+    if ((s.broadcastMaxMs !== null && s.broadcastMaxMs > 100) || s.eventLoopLagMs > 50) return 'warning';
+    return s.broadcastMaxMs === null ? 'unknown' : 'healthy';
 });
 </script>
 

@@ -1,6 +1,8 @@
 import {computed} from 'vue';
+
 import {getDeviceName, isDiscovered} from '@/helpers/device';
 import {useDevicesStore} from '@/stores/devices';
+
 import type {shelly_device_t} from '@/types';
 
 // The device list a widget config form offers: real (non-discovered) devices,

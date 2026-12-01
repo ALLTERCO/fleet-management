@@ -1,14 +1,13 @@
 <template>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
+    <!-- Same screen as the first paint, so sign-in reads as one place. -->
+    <SessionBootScreen v-if="!error" text="Signing you in…" />
+    <div v-else class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
         <div
             class="bg-[var(--color-surface-2)] border border-[var(--color-border-strong)] shadow-none rounded px-8 pt-6 pb-8 mb-4 flex flex-col gap-4"
         >
             <p class="text-xl font-semibold pb-2 text-center text-[var(--color-text-secondary)]">
                 {{ status || 'Logging you in, please wait' }}
             </p>
-            <div v-if="!error" class="w-full flex justify-around">
-                <Spinner />
-            </div>
             <p v-if="error" class="text-center text-[var(--color-danger-text)] text-sm">{{ error }}</p>
             <pre v-if="debugInfo" class="text-2xs text-[var(--color-text-tertiary)] bg-[var(--color-surface-1)] rounded p-2 overflow-auto max-h-40 whitespace-pre-wrap break-all">{{ debugInfo }}</pre>
             <button
@@ -26,8 +25,16 @@
 <script setup lang="ts">
 import {nextTick, onMounted, ref} from 'vue';
 import {useRouter} from 'vue-router';
-import Spinner from '@/components/core/Spinner.vue';
+
+import SessionBootScreen from '@/components/core/SessionBootScreen.vue';
 import {LOGIN_PATH} from '@/constants';
+import {localReturnPath} from '@/helpers/authReturn';
+import {
+    endOrganizationReceiptSignIn,
+    isOrganizationReceiptContext,
+    isOrganizationReceiptReturn,
+    organizationReceiptHref
+} from '@/helpers/organizationReceiptRecovery';
 import {getZitadelAuth} from '@/helpers/zitadelAuth';
 import {debug, debugWarn} from '@/tools/debug';
 
@@ -164,7 +171,7 @@ onMounted(() => {
             // Retry with increasing delays — some browsers need more ticks for the
             // reactive isAuthenticated computed to update.
             const state = data.state as {to?: string} | undefined;
-            const redirect = state?.to || '/dash/1';
+            const redirect = localReturnPath(state?.to) ?? '/dash/1';
             let authenticated = false;
             for (const delay of [0, 50, 150, 300]) {
                 if (delay > 0) await new Promise((r) => setTimeout(r, delay));
@@ -175,6 +182,12 @@ onMounted(() => {
 
             dbg.push(`isAuthenticated=${authenticated} redirect=${redirect}`);
             flushDbg();
+            if (isOrganizationReceiptReturn(redirect)) {
+                endOrganizationReceiptSignIn();
+                window.location.replace(organizationReceiptHref());
+                return;
+            }
+            endOrganizationReceiptSignIn();
             if (authenticated) {
                 debug('OIDC: authenticated, navigating to', redirect);
             } else {
@@ -215,8 +228,8 @@ onMounted(() => {
                 return;
             }
 
-            // /api/* is server-served — real navigation, not Vue router.
-            if (redirect.startsWith('/api/')) {
+            // Separate bundles and server pages need document navigation.
+            if (redirect.startsWith('/api/') || redirect.startsWith('/templates/')) {
                 window.location.replace(redirect);
             } else {
                 router.replace(redirect);
@@ -258,7 +271,11 @@ onMounted(() => {
                     debug(
                         'OIDC: stale state detected, auto re-authenticating'
                     );
-                    zitadelAuth.oidcAuth.signIn();
+                    zitadelAuth.oidcAuth.signIn(
+                        isOrganizationReceiptContext()
+                            ? organizationReceiptHref()
+                            : undefined
+                    );
                     return;
                 }
                 // Already retried once — show the error to avoid infinite loop

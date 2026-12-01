@@ -3,13 +3,6 @@
 // Naming: `namespaceKind` (device vs FM) and `declarationKind`
 // (provenance) — never a bare `kind`; the two meanings collide.
 
-import type {
-    CrudOp,
-    DescribeOutput,
-    MethodSafety,
-    NamespaceKind,
-    PermissionRequirement
-} from '../../src/types/api/_describe';
 import {describeMethodIds, loadAllDescribes} from './_describes.js';
 import {domainWrapperMap, moduleRpcLiterals} from './_hostSdkSource.js';
 import {
@@ -20,6 +13,14 @@ import {
     rpcIndex
 } from './_inventories.js';
 import {mdEscape, provenanceHeader, writeOutputs} from './_shared.js';
+
+import type {
+    CrudOp,
+    DescribeOutput,
+    MethodSafety,
+    NamespaceKind,
+    PermissionRequirement
+} from '../../src/types/api/_describe';
 import type {RpcInventory, RpcMethod} from './backend-rpc-inventory.js';
 
 export interface ApiCatalogSafety {
@@ -216,7 +217,7 @@ function catalogMethod(
 ): ApiCatalogMethod {
     const method = contract.methods[methodName];
     if (!contract.kind) {
-        // gated by apiDescribeMeta.test.ts — never emit without a kind
+        // gated by apiDescribeMeta.spec.ts — never emit without a kind
         throw new Error(`${contract.namespace}: namespace kind missing`);
     }
     const namespaceKind = contract.kind;

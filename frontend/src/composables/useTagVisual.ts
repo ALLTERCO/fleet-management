@@ -1,6 +1,8 @@
-import type {Tag as ApiTag} from '@api/tag';
 import {computed, ref, watch} from 'vue';
+
 import {resolveAssetSrc} from '@/helpers/deviceLogo';
+
+import type {Tag as ApiTag} from '@api/tag';
 
 type TagVisualInput = Pick<ApiTag, 'icon' | 'imageAssetId'>;
 

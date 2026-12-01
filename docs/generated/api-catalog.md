@@ -10,7 +10,7 @@ Regenerate with `cd backend && npm run generate`.
 ## Totals
 
 - Namespaces: **140**
-- Methods: **1380**
+- Methods: **1395**
 - Rule: Custom UIs call the Host SDK first; raw RPC is for extending the SDK or backend integration.
 
 Per-method detail (schemas, permissions, safety hints, recommended
@@ -52,7 +52,7 @@ the MCP tool `get_api_method`.
 | `branding` | fleet-manager | 16 | Manage per-organization login branding policy, theme colors, logo, and icon. |
 | `bthome` | device | 35 | Pair, configure, and control BTHome gateways, sensors, and BLU controls. |
 | `button` | device | 5 | Configure and trigger the virtual button component and its push events. |
-| `camera` | device | 24 | Capture, record, and stream camera video plus manage zones and storage. |
+| `camera` | device | 27 | Capture, record, and stream camera video plus manage zones and storage. |
 | `carbon` | fleet-manager | 7 | Versioned emission factors and separate carbon valuations. Carbon prices never modify utility bills. |
 | `cb` | device | 6 | Monitor and configure the circuit breaker state, trip cause, and events. |
 | `cct` | device | 9 | Control and dim a CCT light channel including brightness and color temperature. |
@@ -65,9 +65,9 @@ the MCP tool `get_api_method`.
 | `cury` | device | 10 | Control and monitor Cury vial-slot heating, modes, boost, and away mode. |
 | `dali` | device | 10 | Configure, scan, and control DALI lighting groups and known devices. |
 | `dashboard` | fleet-manager | 40 | Manage and serve device dashboards, their items, templates, and pins. |
-| `device` | fleet-manager | 26 | List, inspect, and manage fleet devices, their assets, images, and status history. |
+| `device` | fleet-manager | 28 | List, inspect, and manage fleet devices, their assets, images, and status history. |
 | `deviceevents` | fleet-manager | 2 | Query the device change journal — every device-reported state change, kept with the device timestamp verbatim. |
-| `deviceIngress` | fleet-manager | 29 | Manage device ingress identities, credentials, Waiting Room, Rejected connections, and provisioning. |
+| `deviceIngress` | fleet-manager | 31 | Manage device ingress identities, credentials, Waiting Room, Rejected connections, and provisioning. |
 | `devicepower` | device | 4 | Report battery and external-power state for a device. |
 | `discovery` | fleet-manager | 4 | Probe, scan, and admit LAN-reachable Shelly devices into the fleet. |
 | `domain_policy` | fleet-manager | 6 | Read and write per-org and instance-wide Zitadel domain policy. |
@@ -109,7 +109,7 @@ the MCP tool `get_api_method`.
 | `mail` | fleet-manager | 2 | Send email through the configured server SMTP transport. |
 | `matter` | device | 6 | Relay Matter config, status, setup code, and factory reset to a Shelly device. |
 | `mbrtuclient` | device | 11 | Relay Modbus RTU client config plus register/coil read-write calls to a Shelly device. |
-| `mcp_approval` | fleet-manager | 3 | List and revoke the remembered approvals a person gave AI agents over MCP. |
+| `mcp_approval` | fleet-manager | 5 | List and revoke the remembered approvals a person gave AI agents over MCP. |
 | `mdns` | device | 4 | Relay mDNS responder status and enable/disable config to a Shelly device. |
 | `media` | device | 32 | Relay media playback, volume, radio, and library control to a Shelly device. |
 | `message_text` | fleet-manager | 5 | Manage per-type, per-language notification message text, proxied to Zitadel. |
@@ -120,9 +120,9 @@ the MCP tool `get_api_method`.
 | `notification` | fleet-manager | 56 | Manage push tokens, inbox state, destination groups, channels, and delivery history. |
 | `object` | device | 5 | Relay XT1 typed-value object config, status, and writes to a Shelly device. |
 | `operations` | fleet-manager | 31 | Evaluate configured operational policies from Fleet data and history. |
-| `organization` | fleet-manager | 5 | Read and update the caller organization profile, defaults, and scope model. |
+| `organization` | fleet-manager | 13 | Read and update the caller organization profile, defaults, and scope model. |
 | `ota` | device | 8 | Relay staged firmware updates to a Shelly device via url-based or chunked upload. |
-| `permission` | fleet-manager | 6 | Read and write user authorization via Zitadel roles and identity policies. |
+| `permission` | fleet-manager | 3 | Organization administrators and identity policies from Zitadel. Rights come from Fleet assignments. |
 | `persona` | fleet-manager | 6 | Manage authorization personas and their permission statements. |
 | `pill` | device | 4 | Relay Pill sensor config and status RPCs to a Shelly device. |
 | `pilluart` | device | 4 | Relay Pill UART config and status RPCs to a Shelly device. |
@@ -151,7 +151,7 @@ the MCP tool `get_api_method`.
 | `storage` | fleet-manager | 7 | Registry-backed key/value storage with registry-specific permissions. |
 | `switch` | device | 7 | Control and configure switch output channels on the target device. |
 | `sys` | device | 11 | Read and update device-side system config, time, and diagnostics. |
-| `system` | fleet-manager | 25 | Fleet-manager runtime: bootstrap, subscriptions, health, and observability. |
+| `system` | fleet-manager | 26 | Fleet-manager runtime: bootstrap, subscriptions, health, and observability. |
 | `tag` | fleet-manager | 10 | Manage labels and their subject assignments within the organization. |
 | `tariff` | fleet-manager | 14 | Manage reusable electricity tariffs. |
 | `temperature` | device | 4 | Read and configure the temperature-sensor component on the device. |

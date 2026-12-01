@@ -6,7 +6,6 @@ export const VIRTUAL_ROLE_COMPONENTS = [
     'Enum',
     'Text'
 ] as const;
-export type VirtualRoleComponent = (typeof VIRTUAL_ROLE_COMPONENTS)[number];
 
 export const VIRTUAL_ADD_TYPES = [
     'boolean',
@@ -16,4 +15,3 @@ export const VIRTUAL_ADD_TYPES = [
     'group',
     'button'
 ] as const;
-export type VirtualAddType = (typeof VIRTUAL_ADD_TYPES)[number];

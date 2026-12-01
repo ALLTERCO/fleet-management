@@ -170,6 +170,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
@@ -178,9 +179,10 @@ import FormSection from '@/components/core/FormSection.vue';
 import Input from '@/components/core/Input.vue';
 import Modal from '@/components/modals/Modal.vue';
 import ServiceUserAccessPanel from '@/components/panels/ServiceUserAccessPanel.vue';
-import type {ServiceUserAccessAssignment} from '@/helpers/serviceUserAccessPlan';
 import {usePersonasStore} from '@/stores/personas';
 import {useUserGroupsStore} from '@/stores/userGroups';
+
+import type {ServiceUserAccessAssignment} from '@/helpers/serviceUserAccessPlan';
 
 export type CreateUserField =
     | 'email'

@@ -63,7 +63,8 @@ reconcile_user_password() {
     fi
 
     echo "  Re-applying configured password to $label..."
-    body=$(jq -cn --arg password "$password" \
+    # --rawfile reads secrets from a pipe so they never show in the jq argv.
+    body=$(jq -cn --rawfile password <(printf '%s' "$password") \
         '{newPassword:{password:$password, changeRequired:false}}')
     response=$(zitadel_api "POST" "/v2/users/${user_id}/password" \
         "$body" "$TOKEN" "$ZITADEL_URL")
@@ -357,7 +358,7 @@ ensure_platform_admin_user() {
             --arg organizationId "$PLATFORM_ORGANIZATION_ID" \
             --arg username "$FM_PLATFORM_ADMIN_USER" \
             --arg email "$FM_PLATFORM_ADMIN_EMAIL" \
-            --arg password "$PLATFORM_ADMIN_PASSWORD" \
+            --rawfile password <(printf '%s' "$PLATFORM_ADMIN_PASSWORD") \
             --argjson changeRequired "$change_required" \
             '{
                 organizationId: $organizationId,
@@ -385,6 +386,7 @@ ensure_platform_admin_user() {
         "$FM_PLATFORM_ADMIN_ROLE" \
         "provider support role"
 
+    if ! saas_runtime_permissions; then
     # Puts FM project in this user's PAT aud via the cross-org grant.
     echo "  Granting admin role on FM project (via cross-org project grant)..."
     ensure_project_authorization \
@@ -392,6 +394,7 @@ ensure_platform_admin_user() {
         "$PROJECT_ID" \
         "$PLATFORM_ORGANIZATION_ID" \
         "admin"
+    fi
 
     echo "  Platform admin ready"
 }
@@ -426,7 +429,7 @@ ensure_fm_admin_user() {
             --arg organizationId "$ORGANIZATION_ID" \
             --arg username "$TEST_USER_NAME" \
             --arg email "$TENANT_ADMIN_EMAIL" \
-            --arg password "$TEST_USER_PASSWORD" \
+            --rawfile password <(printf '%s' "$TEST_USER_PASSWORD") \
             --argjson changeRequired "$change_required" \
             '{
                 organizationId: $organizationId,
@@ -462,13 +465,12 @@ ensure_fm_admin_user() {
         echo "  → login will fail with 'Multiple users found' — clean up stale users in Zitadel" >&2
         exit 1
     fi
-
-    echo "  Granting admin role on project..."
-    ensure_project_authorization "$TEST_USER_ID" "$PROJECT_ID" "$ORGANIZATION_ID" "admin"
-    echo "  Admin role granted"
+    # No project role: rights come from the Fleet assignment the install writes
+    # once Fleet runs (ensure_install_admin_assignment).
 }
 
 ensure_root_admin_user() {
+    if saas_runtime_permissions; then return 0; fi
     local root_user_id root_email root_user_json existing_email email_response
 
     echo "  Granting root user admin role on project..."
@@ -504,6 +506,178 @@ ensure_root_admin_user() {
     fi
 }
 
+saas_runtime_role_keys() {
+    printf '["ORG_FLEET_RUNTIME"]'
+}
+
+saas_runtime_permission_keys() {
+    local artifact
+    artifact="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/zitadel-role-permissions-v4.20.0.json"
+    jq -ec '[.[]|select(.Role=="ORG_FLEET_RUNTIME")] | select(length==1) | .[0].Permissions |
+        select(type=="array" and length>0 and all(.[]; type=="string")) |
+        select(index("user.global.read")==null and index("user.membership.read")==null) | sort | unique' "$artifact"
+}
+
+assert_saas_runtime_permission_restriction() {
+    local credential="$1" response expected
+    local ZITADEL_ORG_HEADER="$ORGANIZATION_ID"
+    expected="$(saas_runtime_permission_keys)" || return 1
+    response="$(zitadel_api POST /auth/v1/permissions/zitadel/me/_search '{}' "$credential" "$ZITADEL_URL")" || return 1
+    jq -e --argjson expected "$expected" '.result | select(type=="array" and all(.[]; type=="string")) | sort | unique | .==$expected' <<< "$response" >/dev/null
+}
+
+saas_runtime_permissions() {
+    case "${FM_DEPLOYMENT_MODE:-oss}" in
+        shared_saas|dedicated_saas) return 0 ;;
+        oss)
+            if [ -n "$(state_var ZITADEL_RUNTIME_PERMISSION_MODEL)" ]; then
+                echo "ERROR: Tenant-scoped runtime state cannot restore instance privileges" >&2; exit 1
+            fi
+            return 1 ;;
+        *) echo "ERROR: Invalid deployment mode for runtime identity" >&2; exit 1 ;;
+    esac
+}
+
+runtime_permission_pages() {
+    local path="$1" filter="$2" offset=0 total="" response rows count reported body all='[]' section collection
+    section=pagination
+    case "$path" in
+        /zitadel.internal_permission.*) collection=administrators ;;
+        */ListProjects) collection=projects ;;
+        */ListProjectGrants) collection=projectGrants ;;
+        */ListAuthorizations) collection=authorizations ;;
+        *) section=query; collection=result ;;
+    esac
+    while :; do
+        body="$(jq -cn --arg section "$section" --argjson offset "$offset" --argjson filter "$filter" \
+            '$filter + {($section):{limit:500,offset:($offset|tostring)}}')" || return 1
+        response="$(zitadel_api POST "$path" "$body" "$TOKEN" "$ZITADEL_URL")" || return 1
+        rows="$(jq -ec --arg collection "$collection" 'select((has("code") or has("error"))|not) | .[$collection] // [] | select(type=="array")' <<< "$response")" || return 1
+        if [ "$section" = pagination ]; then
+            reported="$(jq -er '.pagination | select(type=="object" and (.appliedLimit|tostring|test("^[1-9][0-9]*$")) and (.appliedLimit|tonumber)<=500) | .totalResult // "0"' <<< "$response")" || return 1
+        else
+            reported="$(jq -er '.details | select(type=="object") | if .totalResult!=null then .totalResult elif (.viewTimestamp|type)=="string" then "0" else error("missing result count") end' <<< "$response")" || return 1
+            if [ "$path" = /admin/v1/members/_search ]; then
+                rows="$(jq -ec 'map(. + {id:.userId})' <<< "$rows")" || return 1
+            fi
+        fi
+        [[ "$reported" =~ ^[0-9]+$ ]] && [ "${#reported}" -le 15 ] || return 1
+        [ -z "$total" ] && total="$reported"
+        [ "$reported" = "$total" ] || return 1
+        count="$(jq length <<< "$rows")"
+        [ "$count" -le 500 ] && [ $((offset + count)) -le "$total" ] || return 1
+        all="$(jq -cn --argjson all "$all" --argjson rows "$rows" '$all+$rows')" || return 1
+        offset=$((offset + count))
+        [ "$offset" -eq "$total" ] && break
+        [ "$count" -gt 0 ] || return 1
+    done
+    jq -ec --arg collection "$collection" '
+        def valid: type=="string" and test("^[a-zA-Z0-9_-]+$");
+        def resource: [.instance==true,.organization!=null,.project!=null,.projectGrant!=null]|map(select(.))|length;
+        def admin: (.user.id|valid) and resource==1 and .organizationId==null and .projectId==null and .resource==null and (if .instance==true then true elif .organization!=null then (.organization.id|valid) elif .project!=null then (.project.id|valid) and (.project.organizationId|valid) else (.projectGrant.id|valid) and (.projectGrant.projectId|valid) and (.projectGrant.organizationId|valid) and (.projectGrant.grantedOrganizationId|valid) end);
+        def id: if $collection=="administrators" then [.user.id,(.instance // false),(.organization.id // ""),(.project.id // ""),(.projectGrant.id // "")]|tojson elif $collection=="projects" then [.projectId,(.grantedOrganizationId // "")]|tojson elif $collection=="projectGrants" then [.projectId,.grantedOrganizationId]|tojson else .id end;
+        select(all(.[]; if $collection=="administrators" then admin elif $collection=="projectGrants" then (.projectId|valid) and (.grantedOrganizationId|valid) elif $collection=="projects" then (.projectId|valid) and (.organizationId|valid) and ((.grantedOrganizationId // "")=="" or (.grantedOrganizationId|valid)) else (id|valid) end)) |
+        select((map(id)|unique|length)==length)' <<< "$all"
+}
+
+runtime_instance_members() {
+    local members
+    members="$(runtime_permission_pages '/admin/v1/members/_search' '{}')" || return 1
+    jq -ec 'select(all(.[]; (.roles|type)=="array" and all(.roles[]; type=="string"))) | map({user:{id:.id},roles:.roles})' <<< "$members"
+}
+
+runtime_operator_preflight() {
+    local permitted_runtime="$1" members="$2" operator subject owner user member
+    operator="$(zitadel_api GET /auth/v1/users/me '' "$TOKEN" "$ZITADEL_URL")" || return 1
+    subject="$(jq -er '.user | select(.state=="USER_STATE_ACTIVE" and (.machine|type)=="object") | .id | select(type=="string" and test("^[a-zA-Z0-9_-]+$"))' <<< "$operator")" || return 1
+    [ "$subject" = "$(jq -er .userId "$MACHINEKEY_PATH")" ] && [ "$subject" != "${SERVICE_USER_ID:-}" ] || return 1
+    owner="$(jq -er '.user.details.resourceOwner | select(type=="string" and length>0)' <<< "$operator")" || return 1
+    [ "$owner" != "$ORGANIZATION_ID" ] && { [ "$owner" = "$PLATFORM_ORGANIZATION_ID" ] || [ "$owner" = "$DEFAULT_ORGANIZATION_ID" ]; } || return 1
+    jq -e --arg id "$subject" 'any(.[]; .user.id==$id and (.roles|index("IAM_OWNER"))!=null)' <<< "$members" >/dev/null || return 1
+    while IFS= read -r member; do
+        user="$(zitadel_api GET "/v2/users/$member" '' "$TOKEN" "$ZITADEL_URL")" || return 1
+        owner="$(jq -er --arg id "$member" '.user | select((.userId // .id)==$id and (.id // $id)==$id) | .details.resourceOwner | select(type=="string" and length>0)' <<< "$user")" || return 1
+        [ "$owner" != "$ORGANIZATION_ID" ] || [ "$member" = "$permitted_runtime" ] || return 1
+    done < <(jq -r '.[].user.id' <<< "$members")
+}
+
+assess_saas_runtime_memberships() {
+    local memberships query
+    [ -n "$SERVICE_USER_ID" ] || return 0
+    query="$(jq -cn --arg id "$SERVICE_USER_ID" '{filters:[{inUserIdsFilter:{ids:[$id]}}]}')" || return 1
+    memberships="$(runtime_permission_pages '/zitadel.internal_permission.v2.InternalPermissionService/ListAdministrators' "$query")" || return 1
+    jq -e --arg id "$SERVICE_USER_ID" --arg org "$ORGANIZATION_ID" 'all(.[]; .user.id==$id and (.roles|type)=="array" and all(.roles[]; type=="string") and ((.instance==true and .organization==null and .project==null and .projectGrant==null) or (.organization.id==$org and (.instance // false)==false and .project==null and .projectGrant==null)))' <<< "$memberships" >/dev/null
+}
+
+prepare_saas_runtime_identity() {
+    local existing="$1" saved user members permitted=''
+    if [ "$ZITADEL_SERVICE_KEY_FILE" = "$MACHINEKEY_PATH" ] || [ "$ZITADEL_SERVICE_KEY_FILE" -ef "$MACHINEKEY_PATH" ]; then return 1; fi
+    SERVICE_USER_ID="$(jq -r '.userId // .id // empty' <<< "${existing:-null}")" || return 1
+    saved="$(state_var ZITADEL_SERVICE_USER_ID)"
+    [ -z "$saved" ] || [ -n "$SERVICE_USER_ID" ] || return 1
+    if [ -n "$SERVICE_USER_ID" ]; then
+        [[ "$SERVICE_USER_ID" =~ ^[a-zA-Z0-9_-]+$ ]] || return 1
+        [ -z "$saved" ] || [ "$saved" = "$SERVICE_USER_ID" ] || return 1
+        user="$(zitadel_api GET "/v2/users/$SERVICE_USER_ID" '' "$TOKEN" "$ZITADEL_URL")" || return 1
+        jq -e --arg id "$SERVICE_USER_ID" --arg owner "$ORGANIZATION_ID" \
+            '.user | (.userId // .id)==$id and (.id // $id)==$id and (.machine|type)=="object" and .state=="USER_STATE_ACTIVE" and .details.resourceOwner==$owner' <<< "$user" >/dev/null || return 1
+        [ "$saved" != "$SERVICE_USER_ID" ] || permitted="$SERVICE_USER_ID"
+    fi
+    members="$(runtime_instance_members)" || return 1
+    runtime_operator_preflight "$permitted" "$members" || return 1
+    assess_saas_project_boundary "$permitted" "$members" || return 1
+    assess_saas_runtime_memberships || return 1
+}
+
+reconcile_saas_runtime_grants() {
+    local body response roles members
+    local ZITADEL_ORG_HEADER="$ORGANIZATION_ID"
+    roles="$(saas_runtime_role_keys)" || return 1
+    body="$(jq -cn --arg id "$SERVICE_USER_ID" --arg org "$ORGANIZATION_ID" --argjson roles "$roles" '{userId:$id,resource:{organizationId:$org},roles:$roles}')"
+    response="$(zitadel_api POST '/zitadel.internal_permission.v2.InternalPermissionService/CreateAdministrator' "$body" "$TOKEN" "$ZITADEL_URL")" || return 1
+    if ! jq -e '.creationDate' <<< "$response" >/dev/null; then
+        is_zitadel_already_exists <<< "$response" || return 1
+        response="$(zitadel_api POST '/zitadel.internal_permission.v2.InternalPermissionService/UpdateAdministrator' "$body" "$TOKEN" "$ZITADEL_URL")" || return 1
+        jq -e '.changeDate' <<< "$response" >/dev/null || is_zitadel_no_change <<< "$response" || return 1
+    fi
+    members="$(runtime_instance_members)" || return 1
+    if jq -e --arg id "$SERVICE_USER_ID" 'any(.[]; .user.id==$id)' <<< "$members" >/dev/null; then
+        body="$(jq -cn --arg id "$SERVICE_USER_ID" '{userId:$id,resource:{instance:true}}')"
+        response="$(zitadel_api POST '/zitadel.internal_permission.v2.InternalPermissionService/DeleteAdministrator' "$body" "$TOKEN" "$ZITADEL_URL")" || return 1
+        jq -e '((has("code") or has("error"))|not)' <<< "$response" >/dev/null || return 1
+    fi
+    assert_saas_runtime_grants
+}
+
+assert_saas_runtime_grants() {
+    local members roles
+    members="$(runtime_instance_members)" || return 1
+    runtime_operator_preflight '' "$members" || return 1
+    roles="$(runtime_permission_pages '/zitadel.internal_permission.v2.InternalPermissionService/ListAdministrators' \
+        "$(jq -cn --arg org "$ORGANIZATION_ID" '{filters:[{resource:{organizationId:$org}}]}')")" || return 1
+    jq -e --arg id "$SERVICE_USER_ID" --argjson expected "$(saas_runtime_role_keys)" '[.[]|select(.user.id==$id)|.roles[]]|sort == ($expected|sort)' <<< "$roles" >/dev/null || return 1
+    assess_saas_runtime_memberships || return 1
+}
+
+reconcile_saas_runtime_permissions() {
+    local response
+    local ZITADEL_ORG_HEADER="$ORGANIZATION_ID"
+    reconcile_saas_runtime_grants || return 1
+    SERVICE_PAT="$(state_var ZITADEL_SERVICE_TOKEN)"
+    if [ -n "$SERVICE_PAT" ]; then
+        response="$(zitadel_api GET /auth/v1/users/me '' "$SERVICE_PAT" "$ZITADEL_URL")" || return 1
+        if ! jq -e --arg id "$SERVICE_USER_ID" --arg org "$ORGANIZATION_ID" '.user | .id==$id and .state=="USER_STATE_ACTIVE" and (.machine|type)=="object" and .details.resourceOwner==$org' <<< "$response" >/dev/null; then
+            jq -e '.code==16 or .code=="unauthenticated"' <<< "$response" >/dev/null || return 1
+            SERVICE_PAT=''
+        fi
+    fi
+    if [ -z "$SERVICE_PAT" ]; then
+        SERVICE_PAT="$(create_service_pat "$SERVICE_USER_ID")" || return 1
+    fi
+    assert_saas_runtime_permission_restriction "$SERVICE_PAT" || return 1
+    export ZITADEL_RUNTIME_PERMISSION_MODEL=tenant-runtime-v2
+}
+
 ensure_service_user() {
     local pat_expiry_days pat_expiry existing_service_user create_machine_body
     local su_response existing_user svc_key_dir svc_key_response svc_key_details
@@ -531,6 +705,10 @@ ensure_service_user() {
         "{\"query\":{\"limit\":1},\"queries\":[{\"userNameQuery\":{\"userName\":\"${SERVICE_USER_NAME}\",\"method\":\"TEXT_QUERY_METHOD_EQUALS\"}}]}" \
         "result")
 
+    if saas_runtime_permissions; then
+        prepare_saas_runtime_identity "$existing_service_user" || { echo "ERROR: Runtime identity operator preflight failed" >&2; return 1; }
+    fi
+
     if [ -n "$existing_service_user" ]; then
         SERVICE_USER_ID=$(echo "$existing_service_user" | jq -r '.userId')
         echo "  Service user exists: $SERVICE_USER_ID"
@@ -539,7 +717,9 @@ ensure_service_user() {
             SERVICE_PAT=$(grep -oP '^ZITADEL_SERVICE_TOKEN=\K.*' "$STATE_FILE" 2>/dev/null || true)
         fi
 
-        if [ -n "$SERVICE_PAT" ]; then
+        if saas_runtime_permissions; then
+            SERVICE_PAT=""
+        elif [ -n "$SERVICE_PAT" ]; then
             echo "  Using saved PAT from state file"
         else
             echo "  No saved PAT found — generating new PAT..."
@@ -570,9 +750,24 @@ ensure_service_user() {
         fi
         echo "  Created service user: $SERVICE_USER_ID"
 
-        echo "  Generating PAT..."
-        SERVICE_PAT=$(create_service_pat "$SERVICE_USER_ID")
-        echo "  PAT generated"
+        if ! saas_runtime_permissions; then
+            echo "  Generating PAT..."
+            SERVICE_PAT=$(create_service_pat "$SERVICE_USER_ID")
+            echo "  PAT generated"
+        fi
+    fi
+
+    if saas_runtime_permissions; then
+        reconcile_saas_runtime_permissions || { echo "ERROR: Runtime permission reconciliation failed" >&2; return 1; }
+    fi
+
+    if saas_runtime_permissions && [ "$FM_ZITADEL_SERVICE_AUTH" = jwt-profile ] && [ -f "$ZITADEL_SERVICE_KEY_FILE" ]; then
+        local installed_keys saved_key_id
+        installed_keys="$(ZITADEL_ORG_HEADER="$ORGANIZATION_ID" runtime_permission_pages "/management/v1/users/$SERVICE_USER_ID/keys/_search" '{}')" || return 1
+        saved_key_id="$(jq -er --arg id "$SERVICE_USER_ID" 'select(.userId==$id) | .keyId' "$ZITADEL_SERVICE_KEY_FILE")" || return 1
+        if ! jq -e --arg id "$saved_key_id" 'any(.[]; .id==$id)' <<< "$installed_keys" >/dev/null; then
+            rm -f "$ZITADEL_SERVICE_KEY_FILE" || return 1
+        fi
     fi
 
     if [ "$FM_ZITADEL_SERVICE_AUTH" = "jwt-profile" ] && [ -n "$SERVICE_USER_ID" ]; then
@@ -610,7 +805,7 @@ ensure_service_user() {
         fi
     fi
 
-    if [ -n "$SERVICE_USER_ID" ]; then
+    if [ -n "$SERVICE_USER_ID" ] && ! saas_runtime_permissions; then
         echo "  Granting ORG_USER_MANAGER role..."
         grant_internal_org_role \
             "$SERVICE_USER_ID" \
@@ -637,7 +832,7 @@ ensure_service_user() {
 }
 
 # stdout: the operator's own permission list, or nothing. Empty means the
-# Fleet Manager default (backend/src/modules/nodeRed/servicePermissions.ts).
+# Fleet Manager default (backend/src/modules/identity-access/application/utils/authn/nodeRedServicePermissions.ts).
 node_red_permission_override() {
     printf '%s' "${FM_NODE_RED_PERMISSIONS:-$(state_var FM_NODE_RED_PERMISSIONS)}"
 }

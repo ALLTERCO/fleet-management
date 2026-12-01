@@ -60,6 +60,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {useFieldId} from '@/composables/useFieldId';
 
 // A wrapping FormField owns the id; standalone use falls back to its own.

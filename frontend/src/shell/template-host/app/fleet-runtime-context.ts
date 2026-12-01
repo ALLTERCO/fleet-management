@@ -2,12 +2,12 @@
 // Templates receive a projection of Fleet state, never the Pinia store.
 
 import {type ComputedRef, computed} from 'vue';
-import type {RouteLocationNormalizedLoaded, Router} from 'vue-router';
+
 import {resolveDeviceLogo, resolveVisualDecoration} from '@/helpers/deviceLogo';
 import {useCustomization as useShellCustomization} from '@/shell/customization';
 import {useOperationalBindings as useShellOperationalBindings} from '@/shell/operational-bindings';
 import {useOrganizationStore} from '@/stores/organization';
-import type {shelly_device_t} from '@/types';
+
 import {adminDestinationHref} from '../core/admin-destinations';
 import {createFleetClient, createTemplateRuntimeContext} from '../core/client';
 import {setDeviceLogoResolver} from '../core/device-logo';
@@ -18,14 +18,6 @@ import {
     type FleetSessionIdentity,
     sameSessionIdentity
 } from '../core/session';
-import type {
-    FleetOrganizationProfile,
-    FleetPermissions,
-    FleetRouteLocation,
-    FleetUser,
-    TemplateCustomization,
-    TemplateRuntimeContext
-} from '../core/types';
 import {setVisualResolver} from '../core/visual';
 import {useCurrentUser} from '../currentUser';
 import {usePermissions} from '../permissions';
@@ -34,6 +26,17 @@ import {createFleetConnection} from './fleet-connection';
 import {fleetControlSubmitter} from './fleet-controls';
 import {createFleetLiveEvents} from './fleet-live-events';
 import {fleetAppTransport} from './fleet-transport';
+
+import type {RouteLocationNormalizedLoaded, Router} from 'vue-router';
+import type {shelly_device_t} from '@/types';
+import type {
+    FleetOrganizationProfile,
+    FleetPermissions,
+    FleetRouteLocation,
+    FleetUser,
+    TemplateCustomization,
+    TemplateRuntimeContext
+} from '../core/types';
 
 export type FleetRuntimeContextOptions = {
     hostVersion: string;

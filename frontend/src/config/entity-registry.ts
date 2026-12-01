@@ -1,41 +1,119 @@
 import {type Component, defineAsyncComponent} from 'vue';
-import EntityTemplate_BluGw from '@/components/entity-templates/EntityTemplate_BluGw.vue';
-import EntityTemplate_BluTrv from '@/components/entity-templates/EntityTemplate_BluTrv.vue';
-import EntityTemplate_BM from '@/components/entity-templates/EntityTemplate_BM.vue';
-import EntityTemplate_Boolean from '@/components/entity-templates/EntityTemplate_Boolean.vue';
-import EntityTemplate_BthomeSensor from '@/components/entity-templates/EntityTemplate_BthomeSensor.vue';
-import EntityTemplate_Bulb from '@/components/entity-templates/EntityTemplate_Bulb.vue';
-import EntityTemplate_Camera from '@/components/entity-templates/EntityTemplate_Camera.vue';
-import EntityTemplate_CameraZone from '@/components/entity-templates/EntityTemplate_CameraZone.vue';
-import EntityTemplate_CB from '@/components/entity-templates/EntityTemplate_CB.vue';
-import EntityTemplate_Cover from '@/components/entity-templates/EntityTemplate_Cover.vue';
-import EntityTemplate_Cury from '@/components/entity-templates/EntityTemplate_Cury.vue';
-import EntityTemplate_DaliLight from '@/components/entity-templates/EntityTemplate_DaliLight.vue';
-import EntityTemplate_EM from '@/components/entity-templates/EntityTemplate_EM.vue';
-import EntityTemplate_Enum from '@/components/entity-templates/EntityTemplate_Enum.vue';
-import EntityTemplate_Illuminance from '@/components/entity-templates/EntityTemplate_Illuminance.vue';
-import EntityTemplate_Input from '@/components/entity-templates/EntityTemplate_Input.vue';
-import EntityTemplate_IrDevice from '@/components/entity-templates/EntityTemplate_IrDevice.vue';
-import EntityTemplate_LedStrip from '@/components/entity-templates/EntityTemplate_LedStrip.vue';
-import EntityTemplate_Light from '@/components/entity-templates/EntityTemplate_Light.vue';
-import EntityTemplate_Matter from '@/components/entity-templates/EntityTemplate_Matter.vue';
-import EntityTemplate_Media from '@/components/entity-templates/EntityTemplate_Media.vue';
-import EntityTemplate_Meter from '@/components/entity-templates/EntityTemplate_Meter.vue';
-import EntityTemplate_Number from '@/components/entity-templates/EntityTemplate_Number.vue';
-import EntityTemplate_Object from '@/components/entity-templates/EntityTemplate_Object.vue';
-import EntityTemplate_Presence from '@/components/entity-templates/EntityTemplate_Presence.vue';
-import EntityTemplate_PresenceZone from '@/components/entity-templates/EntityTemplate_PresenceZone.vue';
-import EntityTemplate_Schedule from '@/components/entity-templates/EntityTemplate_Schedule.vue';
-import EntityTemplate_Script from '@/components/entity-templates/EntityTemplate_Script.vue';
-import EntityTemplate_Sensor from '@/components/entity-templates/EntityTemplate_Sensor.vue';
-import EntityTemplate_Service from '@/components/entity-templates/EntityTemplate_Service.vue';
-import EntityTemplate_Switch from '@/components/entity-templates/EntityTemplate_Switch.vue';
-import EntityTemplate_Text from '@/components/entity-templates/EntityTemplate_Text.vue';
-import EntityTemplate_Thermostat from '@/components/entity-templates/EntityTemplate_Thermostat.vue';
-import EntityTemplate_Ui from '@/components/entity-templates/EntityTemplate_Ui.vue';
-import EntityTemplate_VirtualButton from '@/components/entity-templates/EntityTemplate_VirtualButton.vue';
-import BTHomeDeviceEntityView from '@/components/pages/devices/BTHomeDeviceEntityView.vue';
+
 import {getBThomeIcon} from '@/config/bthome-presentation';
+
+// Each card type's code loads only when a card of that type is shown.
+const EntityTemplate_BluGw = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_BluGw.vue')
+);
+const EntityTemplate_BluTrv = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_BluTrv.vue')
+);
+const EntityTemplate_BM = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_BM.vue')
+);
+const EntityTemplate_Boolean = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Boolean.vue')
+);
+const EntityTemplate_BthomeSensor = defineAsyncComponent(
+    () =>
+        import('@/components/entity-templates/EntityTemplate_BthomeSensor.vue')
+);
+const EntityTemplate_Bulb = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Bulb.vue')
+);
+const EntityTemplate_Camera = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Camera.vue')
+);
+const EntityTemplate_CameraZone = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_CameraZone.vue')
+);
+const EntityTemplate_CB = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_CB.vue')
+);
+const EntityTemplate_Cover = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Cover.vue')
+);
+const EntityTemplate_Cury = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Cury.vue')
+);
+const EntityTemplate_DaliLight = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_DaliLight.vue')
+);
+const EntityTemplate_EM = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_EM.vue')
+);
+const EntityTemplate_Enum = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Enum.vue')
+);
+const EntityTemplate_Illuminance = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Illuminance.vue')
+);
+const EntityTemplate_Input = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Input.vue')
+);
+const EntityTemplate_IrDevice = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_IrDevice.vue')
+);
+const EntityTemplate_LedStrip = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_LedStrip.vue')
+);
+const EntityTemplate_Light = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Light.vue')
+);
+const EntityTemplate_Matter = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Matter.vue')
+);
+const EntityTemplate_Media = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Media.vue')
+);
+const EntityTemplate_Meter = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Meter.vue')
+);
+const EntityTemplate_Number = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Number.vue')
+);
+const EntityTemplate_Object = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Object.vue')
+);
+const EntityTemplate_Presence = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Presence.vue')
+);
+const EntityTemplate_PresenceZone = defineAsyncComponent(
+    () =>
+        import('@/components/entity-templates/EntityTemplate_PresenceZone.vue')
+);
+const EntityTemplate_Schedule = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Schedule.vue')
+);
+const EntityTemplate_Script = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Script.vue')
+);
+const EntityTemplate_Sensor = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Sensor.vue')
+);
+const EntityTemplate_Service = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Service.vue')
+);
+const EntityTemplate_Switch = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Switch.vue')
+);
+const EntityTemplate_Text = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Text.vue')
+);
+const EntityTemplate_Thermostat = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Thermostat.vue')
+);
+const EntityTemplate_Ui = defineAsyncComponent(
+    () => import('@/components/entity-templates/EntityTemplate_Ui.vue')
+);
+const EntityTemplate_VirtualButton = defineAsyncComponent(
+    () =>
+        import('@/components/entity-templates/EntityTemplate_VirtualButton.vue')
+);
+const BTHomeDeviceEntityView = defineAsyncComponent(
+    () => import('@/components/pages/devices/BTHomeDeviceEntityView.vue')
+);
 
 // ---------------------------------------------------------------------------
 // Types
@@ -726,15 +804,15 @@ export const ENTITY_REGISTRY: Record<string, EntityDef> = {
     },
     group: {
         icon: 'fas fa-object-group',
-        // Async: the group template imports this registry back, and a static
-        // cycle would leave `template` undefined.
+        // Async keeps the group template out of the main registry chunk.
         template: defineAsyncComponent(
             () =>
                 import('@/components/entity-templates/EntityTemplate_Group.vue')
         ),
         extraProps: (entity) => ({
             source: entity.source,
-            members: entity.properties?.members
+            members: entity.properties?.members,
+            lookup: entityMemberLookup
         }),
         tags: (status, properties) => {
             const tags: Tag[] = [];
@@ -874,7 +952,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDef> = {
 
     // --- Backend-composed types without a bespoke board template ---
     // These mirror the backend COMPONENT_REGISTRY generic pass-throughs and
-    // the `object` virtual component (backend/src/modules/EntityComposer.ts).
+    // the `object` virtual component (backend/src/modules/devices/services/EntityComposer.ts).
     // Each is a real Shelly component; the entry gives the device board a
     // meaningful icon and the generic EntityWidget tag builder instead of the
     // default 'fas fa-power-off' fallback. template:null → generic widget
@@ -1027,6 +1105,25 @@ export function getEntityIcon(
     }
     return ENTITY_REGISTRY[type]?.icon ?? 'fas fa-power-off';
 }
+
+export function getPredefinedImageForEntity(
+    entityType?: string,
+    properties?: Record<string, any>
+) {
+    if (!entityType) return '/images/branding/shelly_logo.png';
+    return getEntityIcon(entityType, properties);
+}
+
+/** What a group template needs to render its members; handed to it as a prop. */
+export const entityMemberLookup = {
+    template: (type: string, profile?: string) =>
+        getEntityTemplate(type, profile),
+    icon: (type: string, properties?: Record<string, any>) =>
+        getEntityIcon(type, properties),
+    extraProps: (type: string, profile?: string) =>
+        getEntityExtraProps(type, profile),
+    actions: (type: string, profile?: string) => getEntityActions(type, profile)
+};
 
 /** Get the board template component for an entity type, with optional profile override. */
 export function getEntityTemplate(

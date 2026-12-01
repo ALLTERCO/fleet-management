@@ -5,8 +5,9 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {listResponseSchema, SUCCESS_RESPONSE_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const EMPTY_PARAMS: JsonSchema = {type: 'object', properties: {}};
 

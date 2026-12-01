@@ -111,6 +111,7 @@ import {
     onMounted,
     ref
 } from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
@@ -118,6 +119,7 @@ import EditMessageTemplateModal from '@/components/modals/EditMessageTemplateMod
 import {useFuzzySearch} from '@/composables/useFuzzySearch';
 import {usePermissions} from '@/composables/usePermissions';
 import {type MessageTemplate, useAlertsStore} from '@/stores/alerts';
+
 import type {RouteTab, StatItem} from '@/types/page-template';
 
 const store = useAlertsStore();

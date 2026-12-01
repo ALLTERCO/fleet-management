@@ -3,6 +3,7 @@
 
 import {defineStore} from 'pinia';
 import {computed, ref, watch} from 'vue';
+
 import {moveToFront} from '@/helpers/recentList';
 import {useAuthStore} from '@/stores/auth';
 

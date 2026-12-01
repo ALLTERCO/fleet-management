@@ -16,11 +16,13 @@
 </template>
 
 <script setup lang="ts">
-import type {LocationBreadcrumbEntry} from '@api/location';
 import {computed, ref, watch} from 'vue';
 import {useRoute} from 'vue-router';
+
 import {useDashboardContext} from '@/composables/useDashboardContext';
 import {useLocationsStore} from '@/stores/locations';
+
+import type {LocationBreadcrumbEntry} from '@api/location';
 
 const context = useDashboardContext();
 const locationsStore = useLocationsStore();

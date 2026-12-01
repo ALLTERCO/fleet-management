@@ -24,6 +24,7 @@
 <script setup lang="ts">
 import {type ComputedRef, computed, inject} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import type {RouteTab} from '@/types/page-template';
 
 const tabsRef = inject<ComputedRef<RouteTab[]>>(

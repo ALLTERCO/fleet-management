@@ -9,13 +9,11 @@
             </details>
             <button type="button" class="template-host__reload" @click="reloadView">Reload</button>
         </div>
-        <div v-else-if="!profileReady" class="template-host__loading">
-            Loading organization settings...
-        </div>
+        <SessionBootScreen v-else-if="!profileReady" />
         <Suspense v-else-if="vueRoot">
-            <component :is="vueRoot" />
+            <component :is="vueRoot" :composition="customization.composition" />
             <template #fallback>
-                <div class="template-host__loading">Loading fleet view...</div>
+                <SessionBootScreen />
             </template>
         </Suspense>
         <div v-else ref="mountPoint" class="template-host__mount" />
@@ -34,14 +32,19 @@ import {
     watch
 } from 'vue';
 import {routerKey} from 'vue-router';
+
+import SessionBootScreen from '@/components/core/SessionBootScreen.vue';
 import {useOrganizationStore} from '@/stores/organization';
+
+import {useCustomization} from './customization';
 import {resolveTemplateEntry} from './template-entry';
 import {createFleetRuntimeContext} from './template-host/app/fleet-runtime-context';
+import {provideFleetRuntime} from './template-host/vue/provider';
+
 import type {
     MountedTemplate,
     TemplateRuntimeContext
 } from './template-host/core/types';
-import {provideFleetRuntime} from './template-host/vue/provider';
 
 declare const NPM_APP_VERSION: string;
 
@@ -51,6 +54,7 @@ const error = ref<{message: string; stack?: string} | null>(null);
 const mountPoint = ref<HTMLElement | null>(null);
 const vueRoot = shallowRef<unknown>(null);
 const organization = useOrganizationStore();
+const customization = useCustomization();
 const profileReady = computed(() => organization.profile !== null);
 
 let runtime: TemplateRuntimeContext | null = null;
@@ -158,7 +162,6 @@ function reloadView() {
     min-height: 100vh;
 }
 
-.template-host__loading,
 .template-host__error {
     display: grid;
     min-height: 100vh;

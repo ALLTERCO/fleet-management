@@ -1,14 +1,16 @@
 // Curated group namespace as a factory over injected RPC access.
 
+import {namespaceCaller} from '../namespace-caller';
+import {visualField} from '../visual';
+
 import type {Group} from '@api/group';
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess, HostVisual} from '../types';
-import {visualField} from '../visual';
+import type {FleetRpcAccess} from '../rpc-access';
+import type {HostVisual} from '../visual';
 
 export type GroupListParams = {
     parentGroupId?: number | null;

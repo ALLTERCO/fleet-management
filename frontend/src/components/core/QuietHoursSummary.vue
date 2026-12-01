@@ -81,13 +81,8 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
-import {mutesAnything} from '@/helpers/channelDraft';
 
-export interface QuietHoursForm {
-    start: string;
-    end: string;
-    timezone: string;
-}
+import {mutesAnything, type QuietHoursForm} from '@/helpers/channelDraft';
 
 const form = defineModel<QuietHoursForm>({
     default: () => ({start: '', end: '', timezone: ''})

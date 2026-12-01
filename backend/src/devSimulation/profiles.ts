@@ -10,6 +10,7 @@ import {PLUS_PROFILES} from './profiles/plus';
 import {PRO_PROFILES} from './profiles/pro';
 import {DEVICE_ID, DEVICE_MAC, DEVICE_NAME} from './profiles/shared';
 import {VIRTUAL_PROFILES} from './profiles/virtual';
+
 import type {
     DeviceProfile,
     ExpandedDeviceProfile,

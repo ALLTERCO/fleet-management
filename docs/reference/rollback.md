@@ -47,6 +47,41 @@ docker exec -i fleet-public-fleet-db-1 psql -U postgres -d fleet <<< "YOUR SQL F
 
 > **Note:** Automatic migration rollback is not supported. If a migration created destructive changes (dropped columns, etc.), you need a database backup to recover. See [Backups](../deployment.md#backups) in the deployment guide.
 
+### Missing migration completion records
+
+Do not replay shipped SQL or mark it complete because one column already exists.
+From a healthy, fully migrated database, save a private ledger snapshot using
+the matching Fleet source checkout:
+
+```bash
+cd backend
+# Supply PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD privately.
+# PGOPTIONS can set PostgreSQL lock_timeout and statement_timeout.
+node --import tsx scripts/migration-ledger-recovery.ts snapshot /private/ledger.json
+```
+
+If that database later loses ledger records, stop Fleet and use the same source
+and snapshot:
+
+```bash
+node --import tsx scripts/migration-ledger-recovery.ts restore /private/ledger.json
+```
+
+Recovery checks the server/database identity, migration-file hash and application-schema fingerprint,
+then restores only missing metadata in one transaction. Existing completion
+records must agree. It can recreate the ledger table without changing device
+data. Repeat recovery adds nothing. Restart Fleet normally after success.
+
+Two limits. The snapshot has no signature, so recovery cannot tell whether
+someone changed it: keep it in private storage only you can write. The schema
+check sees tables, columns, functions, indexes and constraints, not rows, so it
+cannot tell whether a migration that only changes data really ran. Do not
+restore records into a database whose data was rolled back after the snapshot.
+
+A schema change, wrong database or conflicting record refuses recovery. Without
+a trusted matching snapshot, use a verified full backup; do not invent migration
+receipts. A full database restore can lose data written after that backup.
+
 ### Known rollback hazards
 
 Some `DOWN` sections re-add a narrower `CHECK` constraint and will fail if newer rows already use a value the older constraint forbade. Delete or rewrite those rows before rolling the migration back.
@@ -84,6 +119,19 @@ Some `DOWN` sections re-add a narrower `CHECK` constraint and will fail if newer
   later rollback attempt also fails closed if an unresolved archive key has
   been reused with different content. Resolve or export that pending evidence
   before retrying; the prepare step will not replace it.
+
+- **`20207_commodity_repair_device_set_null`**: a deleted device keeps its
+  commodity repair records with no device. The older schema needs a device on
+  every record, so the `DOWN` copies those records as JSON into
+  `device_em.commodity_repair_archive_20049` and removes them from
+  `device_em.commodity_repair`. The archive is kept after rollback; nothing is
+  restored to the live table on a later `UP`. The `DOWN` stops if an archived
+  record with the same id holds different content. Inspect the records first:
+
+  ```sql
+  SELECT id, organization_id, status FROM device_em.commodity_repair
+   WHERE device IS NULL;
+  ```
 
 ## Full Rollback From Backup
 

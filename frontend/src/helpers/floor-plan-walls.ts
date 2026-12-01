@@ -9,6 +9,7 @@
 // plan, identical in space to ZoneShape.points and DevicePlacement.
 
 import {clampToPlan} from '@/helpers/floor-plan-placement';
+
 import type {SvgFloorPlanGeometry} from '@/helpers/svg-walls';
 import type {PlanPoint, WallSegment} from '@/types/floor-plan';
 

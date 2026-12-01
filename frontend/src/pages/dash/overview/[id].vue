@@ -163,6 +163,7 @@
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
 import {useRoute} from 'vue-router';
+
 import DashboardScopePicker from '@/components/dashboard/DashboardScopePicker.vue';
 import DashboardState from '@/components/dashboard/DashboardState.vue';
 import DashDeviceList from '@/components/dashboard/DashDeviceList.vue';
@@ -178,6 +179,7 @@ import DashRenameModal from '@/components/dashboard/DashRenameModal.vue';
 import DashStatusDonut from '@/components/dashboard/DashStatusDonut.vue';
 import DashTimeChart from '@/components/dashboard/DashTimeChart.vue';
 import {previousPeriodMean} from '@/components/dashboard/periodBaseline';
+import {bucketSensorRows} from '@/composables/useChartData';
 import {
     toApiDashboardScope,
     useDashboardScope
@@ -188,7 +190,7 @@ import {chartColors} from '@/helpers/chartUtils';
 import {fetchDashboardRecordSummary} from '@/helpers/dashboardRecord';
 import {classifyDeviceType} from '@/helpers/dashboardUtils';
 import {formatDuration} from '@/helpers/format';
-import {logSettledRejections} from '@/helpers/promiseUtils';
+import {logSettledRejections, resolveOptional} from '@/helpers/promiseUtils';
 import {useAuthStore} from '@/stores/auth';
 import {useDashboardChromeStore} from '@/stores/dashboardChrome';
 import {useDevicesStore} from '@/stores/devices';
@@ -196,6 +198,8 @@ import {useGroupsStore} from '@/stores/groups';
 import {useLocationsStore} from '@/stores/locations';
 import {useTagsStore} from '@/stores/tags';
 import * as ws from '@/tools/websocket';
+
+import type {SensorQueryResponse} from '@api/sensor';
 import type {
     DashColumnDef,
     DashDeviceRow,
@@ -585,35 +589,21 @@ async function fetchHistorical() {
     histPowerData.value = mapData(powerRes);
     histVoltageData.value = mapData(voltageRes);
 
-    // Temperature — env tag routes through energy.query too
-    try {
-        const tempParams = {
+    // Sensor history is Sensor.Query's; energy.query serves energy tags only.
+    const tempRes = await resolveOptional(
+        'Overview',
+        'temperature history',
+        ws.sendRPC<SensorQueryResponse>('FLEET_MANAGER', 'sensor.query', {
             from,
             to,
-            tags: ['temperature']
-        };
-        const tempRes = await ws.sendRPC<any>(
-            'FLEET_MANAGER',
-            'energy.query',
-            {...tempParams, ...dashboardScopeParam()}
-        );
-        const tempPoints = (tempRes?.items ?? []).map((r: any) => ({
-            bucket: r.bucket,
-            value: Number(r.value ?? 0)
-        }));
-        const tempMap = new Map<string, {sum: number; count: number}>();
-        for (const p of tempPoints) {
-            const e = tempMap.get(p.bucket) ?? {sum: 0, count: 0};
-            e.sum += p.value;
-            e.count++;
-            tempMap.set(p.bucket, e);
-        }
-        histTemperatureData.value = [...tempMap.entries()]
-            .sort((a, b) => a[0].localeCompare(b[0]))
-            .map(([bucket, {sum, count}]) => ({bucket, value: sum / count}));
-    } catch {
-        histTemperatureData.value = [];
-    }
+            kinds: ['temperature'],
+            ...dashboardScopeParam()
+        })
+    );
+    histTemperatureData.value = bucketSensorRows(
+        tempRes?.items ?? [],
+        undefined
+    );
 }
 
 async function load() {

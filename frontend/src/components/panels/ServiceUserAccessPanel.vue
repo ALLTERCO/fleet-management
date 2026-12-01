@@ -128,8 +128,9 @@
 </template>
 
 <script setup lang="ts">
-import {authzGrantIsHighRisk} from '@api/authzCatalog';
 import {computed, onMounted, reactive, ref} from 'vue';
+
+import {authzGrantIsHighRisk} from '@api/authzCatalog';
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import FormField from '@/components/core/FormField.vue';

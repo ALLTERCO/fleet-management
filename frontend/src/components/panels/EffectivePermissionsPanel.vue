@@ -153,12 +153,8 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    EffectiveAccessProvenance,
-    EffectiveAccessRoleSummary,
-    EffectiveStatement
-} from '@api/authz';
 import {computed, onMounted, ref, watch} from 'vue';
+
 import SimulatePermissionWidget from '@/components/panels/SimulatePermissionWidget.vue';
 import {
     assignmentDetails,
@@ -175,6 +171,12 @@ import {
     type EffectivePermissionsResult, 
     useUsersStore
 } from '@/stores/users';
+
+import type {
+    EffectiveAccessProvenance,
+    EffectiveAccessRoleSummary,
+    EffectiveStatement
+} from '@api/authz';
 
 const props = defineProps<{userId: string | null}>();
 

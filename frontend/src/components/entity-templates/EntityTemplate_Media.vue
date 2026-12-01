@@ -3,10 +3,12 @@
         <!-- Now playing -->
         <div class="et-media__now-playing">
             <img
-                v-if="mediaMeta?.thumb"
-                :src="safeUrl(mediaMeta.thumb)"
+                v-if="safeUrl(mediaMeta?.thumb)"
+                :src="safeUrl(mediaMeta?.thumb) ?? undefined"
                 class="et-media__thumb"
                 alt=""
+                referrerpolicy="no-referrer"
+                loading="lazy"
             />
             <i v-else class="fas et-media__icon" :class="isPlaying ? 'fa-circle-play' : 'fa-circle-stop'" />
             <div class="et-media__track">
@@ -102,7 +104,7 @@
                     :class="isPlayingFav(fav) && 'et-media__fav-item--active'"
                     @click="playFavourite(i)"
                 >
-                    <img v-if="fav.thumb" :src="safeUrl(fav.thumb)" class="et-media__fav-thumb" :alt="fav.title || fav.name || `Station ${i + 1}`" />
+                    <img v-if="safeUrl(fav.thumb)" :src="safeUrl(fav.thumb) ?? undefined" class="et-media__fav-thumb" :alt="fav.title || fav.name || `Station ${i + 1}`" referrerpolicy="no-referrer" loading="lazy" />
                     <i v-else class="fas fa-star et-media__fav-icon" />
                     <span class="et-media__fav-name">{{ fav.title || fav.name || `Station ${i + 1}` }}</span>
                     <i v-if="isPlayingFav(fav)" class="fas fa-volume-high et-media__fav-playing" />
@@ -179,6 +181,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+
 import HorizontalSlider from '@/components/core/HorizontalSlider.vue';
 import {formatBytes} from '@/helpers/format';
 import {sendRPC} from '@/tools/websocket';
@@ -418,11 +421,12 @@ async function reloadLibrary() {
 }
 
 /** Upgrade http:// URLs to https:// and reject non-http(s) schemes */
-function safeUrl(url: string): string {
+function safeUrl(url: string | undefined | null): string | null {
+    if (!url) return null;
     if (url.startsWith('http://')) return url.replace('http://', 'https://');
     if (url.startsWith('https://')) return url;
     // Block javascript:, data:, and other potentially dangerous schemes
-    return '';
+    return null;
 }
 
 /** Fetch radio favourites + all stations on mount */

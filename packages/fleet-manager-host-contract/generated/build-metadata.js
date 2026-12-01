@@ -3,7 +3,7 @@
 // Regenerate: cd backend && npm run generate
 
 export const HOST_CONTRACT_BUILD_METADATA = Object.freeze({
-    fleetVersion: '1.92.0',
+    fleetVersion: '1.93.0',
     sourceCommit: null,
-    contractMethodCount: 1380
+    contractMethodCount: 1395
 });

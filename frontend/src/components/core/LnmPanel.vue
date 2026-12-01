@@ -187,10 +187,12 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref, useId, watch} from 'vue';
+
 import {useSettingsDirtySource} from '@/composables/useSettingsDirtyTracker';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {useToastStore} from '@/stores/toast';
 import {sendRPC} from '@/tools/websocket';
+
 import CardToggle from '../cards/CardToggle.vue';
 import ConfirmationModal from '../modals/ConfirmationModal.vue';
 import Button from './Button.vue';

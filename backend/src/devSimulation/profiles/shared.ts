@@ -7,6 +7,7 @@ import {
     powerTriangle,
     round
 } from '../electrical';
+
 import type {DeviceProfile, JsonObject} from '../types';
 
 export const DEVICE_ID = '{{DEVICE_ID}}';
@@ -134,8 +135,20 @@ const EXTRA_METHODS: Readonly<Record<string, readonly string[]>> = {
     blutrv: ['CheckForUpdates', 'UpdateFirmware', 'Delete'],
     // A gateway unpairs a BLU device on request, as firmware does.
     bthome: ['DeleteDevice'],
-    em1data: ['GetData'],
-    emdata: ['GetData']
+    em1data: [
+        'GetRecords',
+        'GetData',
+        'DeleteAllData',
+        'ResetCounters',
+        'GetNetEnergies'
+    ],
+    emdata: [
+        'GetRecords',
+        'GetData',
+        'DeleteAllData',
+        'ResetCounters',
+        'GetNetEnergies'
+    ]
 };
 
 export interface ProfileComponents {

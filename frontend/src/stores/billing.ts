@@ -1,19 +1,21 @@
 // Every RPC the Bill page needs, one method per method name. Pages and panels
 // never build an RPC payload themselves.
 
+import {defineStore} from 'pinia';
+
+import {domainErrorKind, formatRpcError} from '@/helpers/domainErrors';
+import {sendRPC} from '@/tools/websocket';
+
 import type {
     BillListParams,
     BillListResponse,
     BillQuoteParams,
     BillQuoteResponse
 } from '@api/bill';
-import {defineStore} from 'pinia';
-import {domainErrorKind, formatRpcError} from '@/helpers/domainErrors';
 import type {
     HostParams,
     HostResult
 } from '@/shell/template-host/generated/contract';
-import {sendRPC} from '@/tools/websocket';
 
 const DST = 'FLEET_MANAGER';
 

@@ -19,6 +19,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {useGroupKinds} from '@/composables/useGroupKinds';
 
 const props = withDefaults(

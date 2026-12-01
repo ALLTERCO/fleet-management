@@ -21,7 +21,11 @@ const props = withDefaults(defineProps<Props>(), {
 const displayed = ref(safe(props.value));
 let rafId: number | null = null;
 
-const rendered = computed(() => displayed.value.toFixed(props.decimals));
+// toFixed keeps the sign of values that round to zero ("-0.0").
+const rendered = computed(() => {
+    const text = displayed.value.toFixed(props.decimals);
+    return Number(text) === 0 ? (0).toFixed(props.decimals) : text;
+});
 
 watch(
     () => props.value,

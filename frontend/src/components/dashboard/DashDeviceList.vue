@@ -75,8 +75,10 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
-import type {DashColumnDef, DashDeviceRow} from '@/types/dashboard-components';
+
 import DashDeviceDrillDown from './DashDeviceDrillDown.vue';
+
+import type {DashColumnDef, DashDeviceRow} from '@/types/dashboard-components';
 
 const props = withDefaults(
     defineProps<{

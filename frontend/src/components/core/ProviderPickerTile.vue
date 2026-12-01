@@ -25,8 +25,9 @@
 </template>
 
 <script setup lang="ts">
-import type {ChannelProvider} from '@api/channel';
 import ProviderLogo from '@/components/core/ProviderLogo.vue';
+
+import type {ChannelProvider} from '@api/channel';
 
 // Provider picker tile. Two variants:
 //   - tile     (default) vertical, used in the top-row 4-up grid

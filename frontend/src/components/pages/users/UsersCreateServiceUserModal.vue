@@ -354,6 +354,8 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
+import {MCP_ROLE_KEYS, type McpRoleKey} from '@api/authzCatalog';
 import Button from '@/components/core/Button.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
 import FormField from '@/components/core/FormField.vue';
@@ -362,8 +364,6 @@ import ScopeModeSelector from '@/components/core/ScopeModeSelector.vue';
 import SecretReveal from '@/components/core/SecretReveal.vue';
 import Modal from '@/components/modals/Modal.vue';
 import {buildScope, type ScopeSelection} from '@/helpers/scopeDimensions';
-import {MCP_ROLE_KEYS, type McpRoleKey} from '@api/authzCatalog';
-import type {McpKeyLevel, McpKeyRole} from '@/helpers/scopedPatCreate';
 import {serviceUserScopeLabel} from '@/helpers/serviceUserAccessPlan';
 import {
     deriveServiceUsername,
@@ -371,6 +371,8 @@ import {
     serviceUserAccessReady,
     serviceUserGrantIsHighRisk
 } from '@/helpers/serviceUserCreate';
+
+import type {McpKeyLevel, McpKeyRole} from '@/helpers/scopedPatCreate';
 
 export interface ServiceRoleGroup {
     label: string;

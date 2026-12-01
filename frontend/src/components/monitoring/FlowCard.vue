@@ -35,9 +35,11 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
-import type {FlowStatus} from '@/stores/monitoring';
+
 import HealthDot from './HealthDot.vue';
 import SparkLine from './SparkLine.vue';
+
+import type {FlowStatus} from '@/stores/monitoring';
 
 // Pure stat card. Navigation lives in the sidebar and cluster tab rows —
 // cards that also jumped elsewhere made the pages confusing.

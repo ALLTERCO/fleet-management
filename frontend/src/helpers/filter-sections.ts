@@ -2,6 +2,7 @@
 
 import {LOCATION_KIND_LABELS, type LocationKind} from '@api/location';
 import {DEVICE_TYPE_LABELS, type DeviceType} from '@/helpers/deviceTypeFilter';
+
 import type {FilterOption, FilterSection} from '@/helpers/filter-modal-types';
 
 export function countByKey<T, K extends string | number>(

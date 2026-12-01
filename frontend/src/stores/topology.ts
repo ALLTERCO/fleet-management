@@ -2,8 +2,11 @@
 
 import {defineStore} from 'pinia';
 import {computed, ref} from 'vue';
+
 import {findBottleneck} from '@/helpers/bottleneck';
+import {domainErrorKind} from '@/helpers/domainErrors';
 import {sendRPC} from '@/tools/websocket';
+
 import type {TopologySnapshot} from '@/types/topology';
 
 const POLL_INTERVAL_MS = 2000;
@@ -23,15 +26,25 @@ export const useTopologyStore = defineStore('topology', () => {
     const nodeHistory = ref(new Map<string, NodeStatsSample[]>());
     const schemaUnsupported = ref(false);
     const lastError = ref<string | null>(null);
+    const accessDenied = ref(false);
+    const polling = ref(false);
+    // Browser time a new generatedAt first arrived; avoids server clock skew.
+    const receivedAt = ref<number | null>(null);
 
     let pollHandle: ReturnType<typeof setInterval> | null = null;
     let visibilityHandler: (() => void) | null = null;
     let refCount = 0;
+    let pollSeq = 0;
+    let appliedSeq = 0;
+    // Advanced on each poll tick so isStale moves even when the snapshot does not.
+    const now = ref(Date.now());
 
     const isStale = computed(() => {
-        const c = current.value;
-        if (!c) return false;
-        return Date.now() - c.generatedAt > STALE_AFTER_MS;
+        if (!current.value) return false;
+        // Nothing refreshes a stopped store, so its last sample is not current.
+        if (!polling.value) return true;
+        if (receivedAt.value === null) return false;
+        return now.value - receivedAt.value >= STALE_AFTER_MS;
     });
 
     const bottleneckId = computed<string | null>(() => {
@@ -45,9 +58,16 @@ export const useTopologyStore = defineStore('topology', () => {
     });
 
     async function pollOnce(): Promise<void> {
+        now.value = Date.now();
+        const seq = ++pollSeq;
         try {
-            ingestSnapshot(await requestTopologySnapshot());
+            const snap = await requestTopologySnapshot();
+            if (seq < appliedSeq) return;
+            appliedSeq = seq;
+            ingestSnapshot(snap);
         } catch (err) {
+            if (seq < appliedSeq) return;
+            appliedSeq = seq;
             recordPollFailure(err);
         }
     }
@@ -61,6 +81,7 @@ export const useTopologyStore = defineStore('topology', () => {
     }
 
     function recordPollFailure(err: unknown): void {
+        accessDenied.value = domainErrorKind(err) === 'PermissionDenied';
         lastError.value = stringifyError(err);
     }
 
@@ -71,6 +92,10 @@ export const useTopologyStore = defineStore('topology', () => {
         }
         schemaUnsupported.value = false;
         lastError.value = null;
+        accessDenied.value = false;
+        if (current.value?.generatedAt !== snap.generatedAt) {
+            receivedAt.value = Date.now();
+        }
         previous.value = current.value;
         current.value = snap;
         recordEdgeHistory(snap);
@@ -97,6 +122,7 @@ export const useTopologyStore = defineStore('topology', () => {
 
     function startPolling(): void {
         refCount++;
+        polling.value = true;
         if (pollHandle) return;
         attachVisibilityHandler();
         if (isDocumentVisible()) beginInterval();
@@ -106,6 +132,7 @@ export const useTopologyStore = defineStore('topology', () => {
     function stopPolling(): void {
         refCount = Math.max(0, refCount - 1);
         if (refCount > 0) return;
+        polling.value = false;
         endInterval();
         detachVisibilityHandler();
     }
@@ -148,6 +175,8 @@ export const useTopologyStore = defineStore('topology', () => {
         nodeHistory,
         schemaUnsupported,
         lastError,
+        accessDenied,
+        receivedAt,
         isStale,
         bottleneckId,
         startPolling,

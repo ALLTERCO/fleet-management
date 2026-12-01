@@ -1,157 +1,135 @@
 <template>
-    <!-- 1×1: snapshot + armed/motion overlay -->
     <CardShell
-        v-if="size === '1x1'"
         type="camera"
         :name="entity.name"
         icon="fas fa-video"
-        size="1x1"
+        :size="size"
         :is-offline="isOffline" :is-sleeping="isSleeping"
         :edit-mode="editMode"
         @open-detail="$emit('open-detail')"
         @delete="$emit('delete')" @cycle-size="$emit('cycle-size')"
     >
         <template #default>
-            <div ref="feedEl" class="ec-camera-feed">
-                <video v-if="isWebRtcActive" :ref="(el: any) => { webrtc.videoEl.value = el as HTMLVideoElement; }" class="ec-cam-img" autoplay muted playsinline />
-                <img v-else-if="snapshotUrl" :src="snapshotUrl" class="ec-cam-img" alt="Camera snapshot" :class="{'ec-cam-img--offline': isOffline}" />
-                <div v-else class="ec-camera-placeholder">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-                </div>
-                <div v-if="isWebRtcActive || isRecording" class="ec-camera-badge">LIVE</div>
-                <div v-if="activeStreamDisplay" class="ec-cam-quality ec-cam-quality--fs-only" @click.stop>
-                    <button class="ec-cam-res ec-cam-res--click" @click="qualityOpen = !qualityOpen">
-                        {{ activeStreamDisplay }} <i class="fas fa-chevron-down" style="font-size:var(--icon-size-2xs);opacity:.5" />
-                    </button>
-                    <div v-if="qualityOpen" class="ec-cam-quality-dd">
-                        <button v-for="(stream, idx) in availableStreams" :key="idx" class="ec-cam-quality-opt" :class="{'ec-cam-quality-opt--active': selectedStreamId === idx}" @click="switchStream(idx); qualityOpen = false">
-                            {{ stream.resolution ?? `Stream ${idx}` }}
-                            <span v-if="stream.fps" class="ec-cam-quality-fps">{{ stream.fps }}fps</span>
-                        </button>
-                    </div>
-                </div>
-                <button class="ec-cam-fullscreen" title="Fullscreen" @click.stop="toggleFullscreen"><i class="fas fa-expand" /></button>
-                <div class="ec-cam-overlay">
-                    <div class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {{ isArmed ? 'Armed' : 'Off' }}</div>
-                </div>
-            </div>
-        </template>
-        <template #badges>
-            <CardBadges :is-offline="isOffline" :shelly-id="entity.source" />
-        </template>
-    </CardShell>
-
-    <!-- 2×1: wide feed + overlay stats -->
-    <CardShell
-        v-else-if="size === '2x1'"
-        type="camera"
-        :name="entity.name"
-        icon="fas fa-video"
-        size="2x1"
-        :is-offline="isOffline" :is-sleeping="isSleeping"
-        :edit-mode="editMode"
-        @open-detail="$emit('open-detail')"
-        @delete="$emit('delete')" @cycle-size="$emit('cycle-size')"
-    >
-        <template #default>
-            <div ref="feedEl" class="ec-camera-feed" :class="{'ec-camera-feed--dd-open': qualityOpen}">
-                <div class="ec-cam-preview" :class="{'ec-cam-preview--offline': isOffline}">
+            <template v-if="size === '1x1'">
+                <div ref="feedEl" class="ec-camera-feed">
                     <video v-if="isWebRtcActive" :ref="(el: any) => { webrtc.videoEl.value = el as HTMLVideoElement; }" class="ec-cam-img" autoplay muted playsinline />
-                    <img v-else-if="snapshotUrl" :src="snapshotUrl" class="ec-cam-img" alt="Camera snapshot" />
-                    <div v-else class="ec-cam-placeholder">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                    <img v-else-if="snapshotUrl" :src="snapshotUrl" class="ec-cam-img" alt="Camera snapshot" :class="{'ec-cam-img--offline': isOffline}" />
+                    <div v-else class="ec-camera-placeholder">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
                     </div>
-                </div>
-                <div v-if="activeStreamDisplay" class="ec-cam-quality" @click.stop>
-                    <button class="ec-cam-res ec-cam-res--click" @click="qualityOpen = !qualityOpen">
-                        {{ activeStreamDisplay }} <i class="fas fa-chevron-down" style="font-size:var(--icon-size-2xs);opacity:.5" />
-                    </button>
-                    <div v-if="qualityOpen" class="ec-cam-quality-dd">
-                        <button v-for="(stream, idx) in availableStreams" :key="idx" class="ec-cam-quality-opt" :class="{'ec-cam-quality-opt--active': selectedStreamId === idx}" @click="switchStream(idx); qualityOpen = false">
-                            {{ stream.resolution ?? `Stream ${idx}` }}
-                            <span v-if="stream.fps" class="ec-cam-quality-fps">{{ stream.fps }}fps</span>
+                    <div v-if="activeStreamDisplay" class="ec-cam-quality ec-cam-quality--fs-only" @click.stop>
+                        <button class="ec-cam-res ec-cam-res--click" @click="qualityOpen = !qualityOpen">
+                            {{ activeStreamDisplay }} <i class="fas fa-chevron-down ec-cam-quality__chevron" />
                         </button>
+                        <div v-if="qualityOpen" class="ec-cam-quality-dd">
+                            <button v-for="(stream, idx) in availableStreams" :key="idx" class="ec-cam-quality-opt" :class="{'ec-cam-quality-opt--active': selectedStreamId === idx}" @click="switchStream(idx); qualityOpen = false">
+                                {{ stream.resolution ?? `Stream ${idx}` }}
+                                <span v-if="stream.fps" class="ec-cam-quality-fps">{{ stream.fps }}fps</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="ec-cam-fullscreen" title="Fullscreen" @click.stop="toggleFullscreen"><i class="fas fa-expand" /></button>
+                    <div class="ec-cam-overlay">
+                        <div class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {{ isArmed ? 'Armed' : 'Off' }}</div>
                     </div>
                 </div>
-                <button class="ec-cam-fullscreen" title="Fullscreen" @click.stop="toggleFullscreen"><i class="fas fa-expand" /></button>
-                <div class="ec-cam-overlay">
-                    <div class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {{ isArmed ? 'Armed' : 'Off' }}</div>
-                    <div v-if="hasMotion" class="ec-cam-ostat" style="color:var(--color-status-off)"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5.8 21a7 7 0 0112.4 0"/></svg> Motion</div>
-                    <div v-if="nightModeDisplay" class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:.7"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg> {{ nightModeDisplay }}</div>
-                    <div class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:.7"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="6" y2="16"/></svg> {{ sdStatusDisplay }}</div>
-                </div>
-            </div>
-        </template>
-        <template #badges>
-            <CardBadges :is-offline="isOffline" :shelly-id="entity.source" />
-        </template>
-    </CardShell>
 
-    <!-- 2×2: hero — auto-streaming, no Live button -->
-    <CardShell
-        v-else
-        type="camera"
-        :name="entity.name"
-        icon="fas fa-video"
-        size="2x2"
-        :is-offline="isOffline" :is-sleeping="isSleeping"
-        :edit-mode="editMode"
-        @open-detail="$emit('open-detail')"
-        @delete="$emit('delete')" @cycle-size="$emit('cycle-size')"
-    >
-        <template #default>
-            <div ref="feedEl" class="ec-camera-feed ec-camera-feed--hero" :class="{'ec-camera-feed--dd-open': qualityOpen}">
-                <div class="ec-cam-preview" :class="{'ec-cam-preview--offline': isOffline}">
-                    <video v-if="isWebRtcActive" :ref="(el: any) => { webrtc.videoEl.value = el as HTMLVideoElement; }" class="ec-cam-img" autoplay muted playsinline />
-                    <img v-else-if="snapshotUrl" :src="snapshotUrl" class="ec-cam-img" alt="Camera snapshot" />
-                    <div v-else class="ec-cam-placeholder">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            </template>
+            <template v-else-if="size === '2x1'">
+                <div ref="feedEl" class="ec-camera-feed" :class="{'ec-camera-feed--dd-open': qualityOpen}">
+                    <div class="ec-cam-preview" :class="{'ec-cam-preview--offline': isOffline}">
+                        <video v-if="isWebRtcActive" :ref="(el: any) => { webrtc.videoEl.value = el as HTMLVideoElement; }" class="ec-cam-img" autoplay muted playsinline />
+                        <img v-else-if="snapshotUrl" :src="snapshotUrl" class="ec-cam-img" alt="Camera snapshot" />
+                        <div v-else class="ec-cam-placeholder">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                        </div>
                     </div>
-                </div>
-                <div v-if="isWebRtcActive || isRecording" class="ec-camera-badge">{{ webrtc.connecting.value ? 'CONNECTING' : 'LIVE' }}</div>
-                <button class="ec-cam-fullscreen" title="Fullscreen" @click.stop="toggleFullscreen"><i class="fas fa-expand" /></button>
-                <!-- Quality picker -->
-                <div v-if="activeStreamDisplay" class="ec-cam-quality" @click.stop>
-                    <button class="ec-cam-res ec-cam-res--click" @click="qualityOpen = !qualityOpen">
-                        {{ activeStreamDisplay }} <i class="fas fa-chevron-down" style="font-size:var(--icon-size-2xs);opacity:.5" />
-                    </button>
-                    <div v-if="qualityOpen" class="ec-cam-quality-dd">
-                        <button
-                            v-for="(stream, idx) in availableStreams"
-                            :key="idx"
-                            class="ec-cam-quality-opt"
-                            :class="{'ec-cam-quality-opt--active': selectedStreamId === idx}"
-                            @click="switchStream(idx); qualityOpen = false"
-                        >
-                            {{ stream.resolution ?? `Stream ${idx}` }}
-                            <span v-if="stream.fps" class="ec-cam-quality-fps">{{ stream.fps }}fps</span>
+                    <div v-if="activeStreamDisplay" class="ec-cam-quality" @click.stop>
+                        <button class="ec-cam-res ec-cam-res--click" @click="qualityOpen = !qualityOpen">
+                            {{ activeStreamDisplay }} <i class="fas fa-chevron-down ec-cam-quality__chevron" />
                         </button>
+                        <div v-if="qualityOpen" class="ec-cam-quality-dd">
+                            <button v-for="(stream, idx) in availableStreams" :key="idx" class="ec-cam-quality-opt" :class="{'ec-cam-quality-opt--active': selectedStreamId === idx}" @click="switchStream(idx); qualityOpen = false">
+                                {{ stream.resolution ?? `Stream ${idx}` }}
+                                <span v-if="stream.fps" class="ec-cam-quality-fps">{{ stream.fps }}fps</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="ec-cam-fullscreen" title="Fullscreen" @click.stop="toggleFullscreen"><i class="fas fa-expand" /></button>
+                    <div class="ec-cam-overlay">
+                        <div class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {{ isArmed ? 'Armed' : 'Off' }}</div>
+                        <div v-if="hasMotion" class="ec-cam-ostat ec-cam-ostat--alert"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5.8 21a7 7 0 0112.4 0"/></svg> Motion</div>
+                        <div v-if="nightModeDisplay" class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ec-cam-ostat__icon"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg> {{ nightModeDisplay }}</div>
+                        <div class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ec-cam-ostat__icon"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="6" y2="16"/></svg> {{ sdStatusDisplay }}</div>
                     </div>
                 </div>
-            </div>
-            <!-- Info bar: single row matching prototype -->
-            <div class="ec-cam-hero-stats">
-                <span class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" :stroke="isArmed ? 'var(--color-status-on)' : 'currentColor'" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {{ isArmed ? 'Armed' : 'Off' }}</span>
-                <span v-if="hasMotion" class="ec-cam-ostat" style="color:var(--color-status-off)"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5.8 21a7 7 0 0112.4 0"/></svg> Motion</span>
-                <span v-if="nightModeDisplay" class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:.7"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg> {{ nightModeDisplay }}</span>
-                <span class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:.7"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="6" y2="16"/></svg> {{ sdStatusDisplay }}</span>
-                <span v-if="isRecording" class="ec-cam-ostat" style="color:var(--color-status-off)"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg> REC</span>
-            </div>
+
+            </template>
+            <template v-else>
+                <div ref="feedEl" class="ec-camera-feed ec-camera-feed--hero" :class="{'ec-camera-feed--dd-open': qualityOpen}">
+                    <div class="ec-cam-preview" :class="{'ec-cam-preview--offline': isOffline}">
+                        <video v-if="isWebRtcActive" :ref="(el: any) => { webrtc.videoEl.value = el as HTMLVideoElement; }" class="ec-cam-img" autoplay muted playsinline />
+                        <img v-else-if="snapshotUrl" :src="snapshotUrl" class="ec-cam-img" alt="Camera snapshot" />
+                        <div v-else class="ec-cam-placeholder">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                        </div>
+                    </div>
+                    <button class="ec-cam-fullscreen" title="Fullscreen" @click.stop="toggleFullscreen"><i class="fas fa-expand" /></button>
+                    <!-- Quality picker -->
+                    <div v-if="activeStreamDisplay" class="ec-cam-quality" @click.stop>
+                        <button class="ec-cam-res ec-cam-res--click" @click="qualityOpen = !qualityOpen">
+                            {{ activeStreamDisplay }} <i class="fas fa-chevron-down ec-cam-quality__chevron" />
+                        </button>
+                        <div v-if="qualityOpen" class="ec-cam-quality-dd">
+                            <button
+                                v-for="(stream, idx) in availableStreams"
+                                :key="idx"
+                                class="ec-cam-quality-opt"
+                                :class="{'ec-cam-quality-opt--active': selectedStreamId === idx}"
+                                @click="switchStream(idx); qualityOpen = false"
+                            >
+                                {{ stream.resolution ?? `Stream ${idx}` }}
+                                <span v-if="stream.fps" class="ec-cam-quality-fps">{{ stream.fps }}fps</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Info bar: single row matching prototype -->
+                <div class="ec-cam-hero-stats">
+                    <span class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" :stroke="isArmed ? 'var(--color-status-on)' : 'currentColor'" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {{ isArmed ? 'Armed' : 'Off' }}</span>
+                    <span v-if="hasMotion" class="ec-cam-ostat ec-cam-ostat--alert"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5.8 21a7 7 0 0112.4 0"/></svg> Motion</span>
+                    <span v-if="nightModeDisplay" class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ec-cam-ostat__icon"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg> {{ nightModeDisplay }}</span>
+                    <span class="ec-cam-ostat"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ec-cam-ostat__icon"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="6" y2="16"/></svg> {{ sdStatusDisplay }}</span>
+                    <span v-if="isRecording" class="ec-cam-ostat ec-cam-ostat--alert"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg> REC</span>
+                </div>
+
+            </template>
         </template>
         <template #badges>
             <CardBadges :is-offline="isOffline" :shelly-id="entity.source" />
+            <div v-if="livePhaseLabel" class="ec-camera-badge z-[var(--z-raised)]">{{ livePhaseLabel }}</div>
+        </template>
+        <template #footer>
+            <p v-if="webrtc.error.value" class="ec-cam-error px-2 py-1 truncate shrink-0"
+                role="status" :title="webrtc.error.value"
+                :aria-label="`Camera stream error: ${webrtc.error.value}`">
+                {{ webrtc.error.value }}
+            </p>
         </template>
     </CardShell>
 </template>
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import {useWebRtcStream} from '@/composables/useWebRtcStream';
 import apiClient from '@/helpers/axios';
 import {useDevicesStore} from '@/stores/devices';
-import type {entity_t} from '@/types';
+
 import CardBadges from './CardBadges.vue';
 import CardShell from './CardShell.vue';
+
+import type {entity_t} from '@/types';
 
 const props = withDefaults(
     defineProps<{
@@ -221,8 +199,15 @@ const isWebRtcActive = computed(
     () => liveMode.value && (webrtc.streaming.value || webrtc.connecting.value)
 );
 
+const livePhaseLabel = computed(() => {
+    if (webrtc.error.value || isOffline.value) return null;
+    if (liveMode.value && webrtc.connecting.value) return 'CONNECTING';
+    if (liveMode.value && webrtc.streaming.value) return 'LIVE';
+    return isRecording.value ? 'REC' : null;
+});
+
 // ---------------------------------------------------------------------------
-// Snapshot auto-preview (1x1 / 2x1 only — 2x2 uses WebRTC live)
+// Snapshot preview when live viewing is disabled
 // ---------------------------------------------------------------------------
 
 const snapshotUrl = ref<string | null>(null);
@@ -235,7 +220,7 @@ async function fetchSnapshot() {
     if (isOffline.value) return;
     try {
         const res = await apiClient.get(
-            `/api/device-proxy/${props.entity.source}/camera/${props.entity.properties.id}/snapshot`,
+            `/api/device-proxy/${encodeURIComponent(props.entity.source)}/camera/${encodeURIComponent(props.entity.properties.id)}/snapshot`,
             {responseType: 'blob'}
         );
         const nextUrl = URL.createObjectURL(res.data);
@@ -291,7 +276,7 @@ const activeStreamDisplay = computed<string | null>(() => {
     return parts.length > 0 ? parts.join(' \u00b7 ') : null;
 });
 
-const isArmed = computed(() => camSettings.value?.arm ?? false);
+const isArmed = computed(() => status.value?.arm ?? camSettings.value?.arm ?? false);
 const hasMotion = computed(() => !!status.value?.motion);
 
 const sdStatusDisplay = computed(() => {
@@ -307,15 +292,18 @@ const sdStatusDisplay = computed(() => {
 });
 
 const nightModeDisplay = computed<string | null>(() => {
-    // Device shape is {auto, ir_leds}; there is no `mode` field.
     const nv = camSettings.value?.night_vision;
     if (!nv) return null;
-    if (nv.auto) return 'IR Auto';
+    if (nv.mode === 'day') return 'Day';
+    if (nv.mode === 'night') return 'Night';
+    if (nv.mode === 'auto' || nv.auto) return 'IR Auto';
+    if (nv.mode === 'on') return 'IR On';
+    if (nv.mode === 'off') return 'IR Off';
     return nv.ir_leds ? 'IR On' : 'IR Off';
 });
 
 // ---------------------------------------------------------------------------
-// Live WebRTC mode (2x2 auto-starts; 1x1/2x1 use snapshot polling)
+// Live WebRTC mode shared across every card size
 // ---------------------------------------------------------------------------
 
 const availableStreams = computed(
@@ -347,13 +335,6 @@ function startLive() {
     stopPolling();
     saveLivePref(true, selectedStreamId.value);
     webrtc.start(selectedStreamId.value);
-}
-
-function stopLive() {
-    liveMode.value = false;
-    webrtc.stop();
-    saveLivePref(false, selectedStreamId.value);
-    if (!isOffline.value) startPolling();
 }
 
 function switchStream(id: number) {
@@ -403,7 +384,7 @@ watch(qualityOpen, (open) => {
 });
 
 // ---------------------------------------------------------------------------
-// Lifecycle — single onMounted, unified offline + size watchers
+// Lifecycle follows the requested camera and its availability
 // ---------------------------------------------------------------------------
 
 onMounted(() => {
@@ -414,8 +395,8 @@ onMounted(() => {
 
     document.addEventListener('visibilitychange', onVisibilityChange);
 
+    liveMode.value = true;
     if (!isOffline.value) startLive();
-    else startPolling();
 });
 
 onBeforeUnmount(() => {
@@ -425,37 +406,43 @@ onBeforeUnmount(() => {
     document.removeEventListener('click', closeQualityDropdown);
 });
 
-// Unified offline/online handler
-watch(isOffline, (offline) => {
-    if (offline) {
-        stopPolling();
-        if (liveMode.value) webrtc.stop();
-    } else if (liveMode.value) {
-        webrtc.start(selectedStreamId.value);
-    } else {
-        startPolling();
-    }
-});
-
-// Stop live when resizing away from 2x2; start live when resizing to 2x2
 watch(
-    () => props.size,
-    (newSize, oldSize) => {
-        if (oldSize === '2x2' && newSize !== '2x2' && liveMode.value) {
-            stopLive();
-        } else if (
-            newSize === '2x2' &&
-            oldSize !== '2x2' &&
-            !liveMode.value &&
-            !isOffline.value
-        ) {
-            startLive();
+    () => [props.entity.source, isOffline.value] as const,
+    ([source, offline], [previousSource]) => {
+        if (source !== previousSource) {
+            webrtc.stop();
+            const pref = getLivePref()[props.entity.id];
+            selectedStreamId.value = pref ? pref.streamId : defaultStreamForSize();
+        }
+        if (offline) {
+            stopPolling();
+            webrtc.stop();
+        } else if (liveMode.value) {
+            webrtc.start(selectedStreamId.value);
+        } else {
+            startPolling();
         }
     }
 );
 </script>
 
 <style scoped>
+.ec-cam-quality__chevron {
+    font-size: var(--icon-size-2xs);
+    opacity: 0.5;
+}
+.ec-cam-ostat--alert {
+    color: var(--color-status-off);
+}
+.ec-cam-ostat__icon {
+    opacity: 0.7;
+}
+
+.ec-cam-error {
+    color: var(--color-danger-text);
+    background: var(--color-surface-1);
+    font-size: var(--type-body);
+}
 .ec-cam-preview {
     position: relative;
     width: 100%;

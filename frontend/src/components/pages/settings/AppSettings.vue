@@ -2,7 +2,7 @@
     <div class="bg-panel">
         <div class="bg-panel__head">
             <div class="bg-panel__head-left">
-                <span class="bg-panel__title">App Settings</span>
+                <span class="bg-panel__title">Fleet Manager appearance</span>
                 <span v-if="version" class="bg-panel__version">v{{ version }}</span>
             </div>
             <FileUploadField
@@ -17,31 +17,32 @@
         </div>
         <div class="bg-panel__body">
             <div>
-                <p class="bg-panel__section-label">Backgrounds</p>
-                <div class="as-thumb-grid">
-                    <div v-for="(thumb, index) in thumbnails" :key="index"
-                        class="as-thumb" :class="{'as-thumb--active': isSelectedAsBackground(index)}"
-                        :style="{ backgroundImage: `url(${thumb})` }"
-                        @click="handleBackgroundChange(index, thumb)">
-                        <span v-if="isSelectedAsBackground(index)" class="as-check"><i class="fas fa-check" /></span>
-                        <button type="button" v-if="canManageBackgroundAssets" class="as-delete" title="Delete background" aria-label="Delete background" @click.stop="deleteBackground(index)"><i class="fas fa-trash" /></button>
+                <p class="bg-panel__section-label">Fleet Manager background</p>
+                <div class="as-thumb-grid as-image-grid">
+                    <div v-for="(thumb, index) in thumbnails" :key="index" class="as-choice relative">
+                        <button type="button" class="as-thumb as-thumb--image" :class="{'as-thumb--active': isSelectedAsBackground(index)}"
+                            :style="{backgroundImage: `url(${thumb})`}" :aria-label="`Use background ${index + 1}`"
+                            :aria-pressed="isSelectedAsBackground(index)" @click="handleBackgroundChange(index, thumb)">
+                            <span v-if="isSelectedAsBackground(index)" class="as-check"><i class="fas fa-check" aria-hidden="true" /></span>
+                        </button>
+                        <button v-if="canManageBackgroundAssets" type="button" class="as-delete absolute flex items-center justify-center" :aria-label="`Delete background ${index + 1}`" :title="`Delete background ${index + 1}`" @click="deleteBackground(index)"><i class="fas fa-trash" aria-hidden="true" /></button>
                     </div>
                 </div>
             </div>
             <div class="as-section-gap">
                 <p class="bg-panel__section-label">Solid Colors</p>
                 <div class="as-thumb-grid">
-                    <div v-for="color in solidColors" :key="color"
+                    <button v-for="color in solidColors" :key="color" type="button"
                         class="as-thumb" :class="{'as-thumb--active': selectedColor === color}"
-                        :style="{ backgroundColor: color }"
-                        @click="handleBackgroundChange(null, null, color)">
-                        <span v-if="selectedColor === color" class="as-check"><i class="fas fa-check" /></span>
-                    </div>
+                        :style="{backgroundColor: color}" :aria-label="`Use color ${color}`"
+                        :aria-pressed="selectedColor === color" @click="handleBackgroundChange(null, null, color)">
+                        <span v-if="selectedColor === color" class="as-check"><i class="fas fa-check" aria-hidden="true" /></span>
+                    </button>
                 </div>
             </div>
         <ConfirmationModal footer ref='modalRefDelete'>
             <template #title>
-                <h3>You are about to delete a background! <br> Proceed?</h3>
+                <h3>Delete background?</h3>
             </template>
             <template #footer>
             </template>
@@ -61,9 +62,7 @@
                 </div>
                 <ViewToggle v-model="sidebarMode" :options="sidebarOptions" />
             </div>
-            <p class="ui-panel__hint">
-                {{ sidebarModeHint }}
-            </p>
+
         </div>
     </div>
 </template>
@@ -71,6 +70,7 @@
 <script setup lang="ts">
 import {storeToRefs} from 'pinia';
 import {computed, onMounted, ref, watch} from 'vue';
+
 import FileUploadField from '@/components/core/FileUploadField.vue';
 import ViewToggle from '@/components/core/ViewToggle.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
@@ -97,13 +97,6 @@ const sidebarOptions = [
     {value: 'hidden' as const, label: 'Hidden'}
 ];
 
-const sidebarModeHint = computed(() => {
-    if (sidebarMode.value === 'hidden') {
-        return 'Sidebar completely hidden.';
-    }
-    return 'Icons only, hover shows name tooltip.';
-});
-
 defineProps<{
     version?: string;
 }>();
@@ -122,7 +115,6 @@ const selectedColor = ref<string | null>(background.value);
 const selectedBackground = ref<string | null>(background.value);
 const fileProfile = ref<File | null>(null);
 const uploadingBackground = ref(false);
-let localPreviewUrl: string | null = null;
 const modalRefDelete = ref<InstanceType<typeof ConfirmationModal>>();
 
 const basePath = `${FLEET_MANAGER_HTTP}/uploads/backgrounds`;
@@ -156,6 +148,15 @@ function resolveBackgroundUrl(value: string): string {
     return stripQuery(value);
 }
 
+function findBackgroundIndex(value: string): number {
+    const path = assetPath(value);
+    return originals.value.findIndex(
+        (url, index) =>
+            assetPath(url) === path ||
+            (displays.value[index] && assetPath(displays.value[index]) === path)
+    );
+}
+
 const loadImages = async () => {
     try {
         const response = await sendRPC<{
@@ -185,9 +186,7 @@ const loadImages = async () => {
         } else if (background.value.includes('uploads')) {
             // Resolve relative/absolute stored path to full URL for display
             const resolvedUrl = resolveBackgroundUrl(background.value);
-            const index = originals.value.findIndex(
-                (url) => assetPath(url) === assetPath(resolvedUrl)
-            );
+            const index = findBackgroundIndex(resolvedUrl);
             selectedBackground.value =
                 index >= 0 ? originals.value[index] : resolvedUrl;
             selectedIndex.value = index;
@@ -208,9 +207,7 @@ watch(
                 selectedIndex.value = null;
             } else if (bg.includes('uploads')) {
                 const resolvedUrl = resolveBackgroundUrl(bg);
-                const index = orig.findIndex(
-                    (url) => assetPath(url) === assetPath(resolvedUrl)
-                );
+                const index = findBackgroundIndex(resolvedUrl);
                 selectedBackground.value =
                     index >= 0 ? orig[index] : resolvedUrl;
                 selectedIndex.value = index;
@@ -257,7 +254,6 @@ const handleFileUpload = async ($event: Event) => {
             type: originalFile.type
         });
         fileProfile.value = renamedFile;
-        showLocalBackgroundPreview(renamedFile);
         uploadingBackground.value = true;
 
         const formData = new FormData();
@@ -279,11 +275,13 @@ const handleFileUpload = async ($event: Event) => {
             );
             if (response.data.success) {
                 await loadImages();
+            } else {
+                toast.error('Could not upload background');
             }
         } catch (err) {
             console.error('Failed to upload image', err);
+            toast.error('Could not upload background');
         } finally {
-            revokeLocalBackgroundPreview();
             uploadingBackground.value = false;
             input.value = '';
         }
@@ -291,18 +289,6 @@ const handleFileUpload = async ($event: Event) => {
         toast.error('No file selected');
     }
 };
-
-function showLocalBackgroundPreview(file: File): void {
-    revokeLocalBackgroundPreview();
-    localPreviewUrl = URL.createObjectURL(file);
-    setBackgroundImg(localPreviewUrl, localPreviewUrl);
-}
-
-function revokeLocalBackgroundPreview(): void {
-    if (!localPreviewUrl) return;
-    URL.revokeObjectURL(localPreviewUrl);
-    localPreviewUrl = null;
-}
 
 function deleteBackground(image: number) {
     if (!canManageBackgroundAssets.value) return;
@@ -389,18 +375,26 @@ onMounted(async () => {
 /* Thumbnail grid */
 .as-thumb-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    grid-template-columns: repeat(auto-fill, var(--space-16));
     gap: var(--gap-sm);
 }
 .as-thumb {
     position: relative;
-    width: 64px; height: 64px;
+    width: var(--space-16); height: var(--space-16);
     border-radius: 50%;
     background-size: cover; background-position: center;
     border: 2px solid var(--color-border-default);
     cursor: pointer;
     transition: border-color var(--duration-fast);
 }
+.as-image-grid { grid-template-columns:repeat(auto-fill, calc(var(--space-16) * 2)); }
+.as-thumb--image { width:100%; height:calc(var(--space-16) + var(--space-8)); border-radius:var(--radius-md); }
+.as-delete { top:0; right:0; width:var(--touch-target-min); height:var(--touch-target-min); border-radius:0 var(--radius-md) 0 var(--radius-md); background:var(--color-overlay-heavy); color:var(--color-text-secondary); }
+.as-delete:hover { color:var(--color-danger-text); background:var(--color-surface-3); }
+.as-delete:active { transform:scale(var(--press-scale)); }
+.as-delete:focus-visible { outline:var(--focus-ring-width) solid var(--focus-ring-color); outline-offset:var(--focus-ring-offset); }
+.as-thumb:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset); }
+.as-thumb:active { transform: scale(var(--press-scale)); }
 .as-thumb--active { border-color: var(--color-primary); }
 .as-thumb:hover { border-color: var(--color-text-tertiary); }
 .as-check {
@@ -412,19 +406,6 @@ onMounted(async () => {
     display: flex; align-items: center; justify-content: center;
     font-size: var(--type-body);
 }
-.as-delete {
-    position: absolute; top: calc(-1 * var(--space-1)); right: calc(-1 * var(--space-1));
-    width: var(--gap-md); height: var(--gap-md);
-    border-radius: 50%;
-    background: var(--color-danger);
-    color: var(--color-text-on-danger);
-    border: none; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    font-size: var(--type-body);
-    opacity: 0;
-    transition: opacity var(--duration-fast);
-}
-.as-thumb:hover .as-delete { opacity: 1; }
 .as-section-gap { margin-top: var(--gap-sm); }
 
 /* Option buttons (sidebar mode) */
@@ -455,6 +436,8 @@ onMounted(async () => {
 }
 .ui-panel__row {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
     align-items: center;
     justify-content: space-between;
     padding: var(--gap-xs) 0;

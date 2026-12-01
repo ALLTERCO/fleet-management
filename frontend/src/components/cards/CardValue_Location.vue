@@ -76,11 +76,13 @@
 </template>
 
 <script setup lang="ts">
-import type {Location as ApiLocation} from '@api/location';
-import {LOCATION_KIND_LABELS} from '@api/location';
 import {computed} from 'vue';
+
+import {LOCATION_KIND_LABELS} from '@api/location';
 import {useDevicesStore} from '@/stores/devices';
 import {useLocationsStore} from '@/stores/locations';
+
+import type {Location as ApiLocation} from '@api/location';
 
 interface AddressSummary {
     city?: string;

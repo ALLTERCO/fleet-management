@@ -22,6 +22,7 @@
                 narrow
                 title="New certificate"
                 aria-label="New certificate"
+                :disabled="openingCertificate || saving || issuing"
                 @click="openCertModal"
             >
                 <i class="fas fa-plus" />
@@ -94,195 +95,21 @@
         </div>
 
         <template #modals>
-            <Modal :visible="certModalOpen" compact tall @close="closeCertModal">
-                <template #title>New certificate</template>
-                <div class="cert-modal">
-                    <ViewToggle
-                        v-model="certTab"
-                        :options="CERT_TAB_OPTIONS"
-                        class="cert-modal__switch"
-                    />
-
-                    <div v-if="certTab === 'import'" class="cert-form">
-                    <FormField label="Name" :error="errors.name">
-                        <Input v-model="importForm.name" placeholder="e.g. Internal CA 2026" />
-                    </FormField>
-                    <FormField label="What are you importing?">
-                        <Dropdown
-                            :options="importKindLabels"
-                            :default="KIND.labelOf(importForm.kind)"
-                            @selected="(label: string) => (importForm.kind = KIND.keyOf(label))"
-                        />
-                        <p class="cert-kind-desc">{{ importKindDesc }}</p>
-                    </FormField>
-                    <FormField
-                        label="Certificate"
-                        :error="errors.pem"
-                        hint="Paste the certificate, or upload a file."
-                    >
-                        <div class="cert-upload-row">
-                            <FileUploadField
-                                accept=".pem,.crt,.cer,.txt,application/x-pem-file,application/x-x509-ca-cert"
-                                upload-label="Upload file"
-                                :show-delete="false"
-                                @upload="onCertFileSelected"
-                            />
-                            <span v-if="certFileName" class="cert-upload-name">
-                                <i class="fas fa-file" /> {{ certFileName }}
-                            </span>
-                        </div>
-                        <Textarea
-                            v-model="importForm.pem"
-                            class="cert-textarea"
-                            spellcheck="false"
-                            placeholder="-----BEGIN CERTIFICATE-----"
-                        />
-                    </FormField>
-                    <FormField
-                        v-if="needsPrivateKey"
-                        label="Private key"
-                        :error="errors.privateKey"
-                        hint="Unencrypted key only."
-                    >
-                        <div class="cert-upload-row">
-                            <FileUploadField
-                                accept=".pem,.key,.txt,application/x-pem-file"
-                                upload-label="Upload key file"
-                                :show-delete="false"
-                                @upload="onKeyFileSelected"
-                            />
-                            <span v-if="keyFileName" class="cert-upload-name">
-                                <i class="fas fa-file" /> {{ keyFileName }}
-                            </span>
-                        </div>
-                        <Textarea
-                            v-model="importForm.privateKeyPem"
-                            class="cert-textarea"
-                            spellcheck="false"
-                            placeholder="-----BEGIN PRIVATE KEY-----"
-                        />
-                    </FormField>
-                    <div class="cert-form-actions">
-                        <Button type="blue-hollow" @click="closeCertModal">Cancel</Button>
-                        <Button type="blue" :disabled="saving" @click="submitImport">
-                            Import
-                        </Button>
-                    </div>
-                    </div>
-
-                    <div v-if="certTab === 'issue'" class="cert-form">
-                    <template v-if="!issueResult">
-                        <p class="cert-form-hint">
-                            Signs a certificate for one Shelly device.
-                        </p>
-                        <FormField label="Device" :error="issueErrors.shellyId">
-                            <DeviceIdField v-model="issueForm.shellyId" />
-                        </FormField>
-                        <FormField label="Validity (days)" :error="issueErrors.validityDays">
-                            <Input
-                                v-model.number="issueForm.validityDays"
-                                type="number"
-                                :min="1"
-                                :max="issueDefaults.maxValidityDays"
-                            />
-                        </FormField>
-                        <FormField label="Name (optional)">
-                            <Input
-                                v-model="issueForm.name"
-                                placeholder="Defaults to 'Device cert — <shellyId>'"
-                            />
-                        </FormField>
-                        <div class="cert-form-actions">
-                            <Button type="blue-hollow" @click="closeCertModal">Cancel</Button>
-                            <Button type="green" :disabled="issuing" @click="submitIssue">
-                                Issue
-                            </Button>
-                        </div>
-                    </template>
-
-                    <template v-if="issueResult">
-                        <div class="cert-issued">
-                            <div class="cert-issued__head">
-                                <i class="fas fa-circle-check cert-issued__icon" />
-                                Certificate issued
-                            </div>
-                            <dl class="cert-issued__grid">
-                                <div><dt>Name</dt><dd>{{ issueResult.name }}</dd></div>
-                                <div><dt>Valid</dt><dd>{{ formatValidity(issueResult) }}</dd></div>
-                            </dl>
-                            <p class="cert-form-hint">
-                                Download the PEM now, or find it any time from the
-                                certificate's details.
-                            </p>
-                        </div>
-                        <div class="cert-form-actions">
-                            <Button type="blue-hollow" @click="downloadCertPem(issueResult)">
-                                <i class="fas fa-download" /> Download PEM
-                            </Button>
-                            <Button type="green" @click="closeCertModal">Done</Button>
-                        </div>
-                    </template>
-                    </div>
-                </div>
-            </Modal>
-
-            <Modal :visible="pushOpen" @close="closePush">
-                <template #title>Push certificate to devices</template>
-                <div class="cert-form">
-                    <p v-if="pushTarget" class="cert-form-hint">
-                        Pushing <strong>{{ pushTarget.name }}</strong>
-                        (slot compat: {{ (pushTarget.slot_compat ?? []).join(', ') || '—' }}).
-                    </p>
-                    <FormField label="Slot" :error="pushErrors.slot">
-                        <Dropdown
-                            :options="availableSlots"
-                            :default="pushForm.slot"
-                            @selected="(s) => (pushForm.slot = s as CertificateSlot)"
-                        />
-                    </FormField>
-                    <FormField
-                        label="Device IDs (one per line)"
-                        :error="pushErrors.deviceIds"
-                        hint="Push fans out to these specific shellyIDs."
-                    >
-                        <Textarea
-                            v-model="pushForm.deviceIds"
-                            class="cert-textarea"
-                            spellcheck="false"
-                            placeholder="shellyplus1pm-aabbccddeeff"
-                        />
-                    </FormField>
-                    <div v-if="pushProgress" class="cert-push-progress">
-                        <p class="cert-form-hint">
-                            Job <code>{{ pushProgress.job.id }}</code> —
-                            {{ pushProgress.job.status }} ({{ appliedCount }}/{{ pushProgress.rows.length }})
-                        </p>
-                        <ul class="cert-push-rows">
-                            <li
-                                v-for="r in pushProgress.rows"
-                                :key="r.id"
-                                :class="`cert-push-row cert-push-row--${r.status}`"
-                            >
-                                <span class="cert-push-row__device">{{ r.device_id }}</span>
-                                <span class="cert-push-row__status">{{ r.status }}</span>
-                                <span v-if="r.last_error" class="cert-push-row__error">
-                                    {{ r.last_error }}
-                                </span>
-                            </li>
-                        </ul>
-                    </div>
-                    <div class="cert-form-actions">
-                        <Button type="blue-hollow" @click="closePush">Close</Button>
-                        <Button
-                            type="blue"
-                            :disabled="pushing || pushProgress?.job?.status === 'done'"
-                            @click="submitPush"
-                        >
-                            {{ pushProgress ? 'Refresh' : 'Start push' }}
-                        </Button>
-                    </div>
-                </div>
-            </Modal>
+            <CertificateEditorDialog
+                :visible="certModalOpen" :busy="saving || issuing" :errors="errors" :issue-errors="issueErrors"
+                :max-validity-days="issueDefaults.maxValidityDays" :cert-file-name="certFileName" :key-file-name="keyFileName"
+                :issue-result="issueResult" :result-validity="issueResult ? formatValidity(issueResult) : ''"
+                v-model:tab="certTab" v-model:import-name="importForm.name" v-model:import-kind="importForm.kind"
+                v-model:pem="importForm.pem" v-model:private-key-pem="importForm.privateKeyPem"
+                v-model:device-id="issueForm.shellyId" v-model:validity-days="issueForm.validityDays" v-model:issue-name="issueForm.name"
+                @close="closeCertModal" @import="submitImport" @issue="submitIssue"
+                @certificate-file="onCertFileSelected" @key-file="onKeyFileSelected"
+                @download="issueResult && downloadCertPem(issueResult)"
+            />
+            <CertificatePushDialog
+                :visible="pushOpen" :busy="pushing" :started="!!pushJobId" :push-target="pushTarget" :push-errors="pushErrors" :push-progress="pushProgress"
+                v-model:slot="pushForm.slot" v-model:device-ids="pushForm.deviceIds" @close="closePush" @submit="submitPush"
+            />
 
             <ConfirmationModal ref="deleteRef">
                 <template #title>
@@ -448,6 +275,16 @@
 
 <script setup lang="ts">
 import {
+    type ComputedRef,
+    computed,
+    inject,
+    onBeforeUnmount,
+    onMounted,
+    reactive,
+    ref
+} from 'vue';
+
+import {
     CERTIFICATE_KIND_LABELS,
     type CertificateJobResponse,
     type CertificateKind,
@@ -455,39 +292,23 @@ import {
     type CertificateResponse,
     type CertificateSlot
 } from '@api/certificate';
-import {
-    type ComputedRef,
-    computed,
-    inject,
-    onMounted,
-    reactive,
-    ref
-} from 'vue';
 import Button from '@/components/core/Button.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
-import DeviceIdField from '@/components/core/DeviceIdField.vue';
-import Dropdown from '@/components/core/Dropdown.vue';
-import FileUploadField from '@/components/core/FileUploadField.vue';
 import FilterModal, {
     type FilterSection,
     type FilterState
 } from '@/components/core/FilterModal.vue';
-import FormField from '@/components/core/FormField.vue';
-import Input from '@/components/core/Input.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
-import Textarea from '@/components/core/Textarea.vue';
-import ViewToggle from '@/components/core/ViewToggle.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 import Modal from '@/components/modals/Modal.vue';
+import CertificateEditorDialog from '@/components/pages/device-auth/CertificateEditorDialog.vue';
+import CertificatePushDialog from '@/components/pages/device-auth/CertificatePushDialog.vue';
 import DeviceAuthSubTabs from '@/components/pages/device-auth/DeviceAuthSubTabs.vue';
 import {useEnumLabels} from '@/composables/useEnumLabels';
-import {
-    certKindNeedsPrivateKey, 
-    IMPORT_CERT_KIND_INFO,
-    IMPORT_CERT_KINDS
-} from '@/helpers/certificateKinds';
+import {certKindNeedsPrivateKey} from '@/helpers/certificateKinds';
 import {useCertificatesStore} from '@/stores/certificates';
 import {useToastStore} from '@/stores/toast';
+
 import type {RouteTab} from '@/types/page-template';
 
 const tabs = inject<RouteTab[] | ComputedRef<RouteTab[]>>(
@@ -574,11 +395,11 @@ const columns: DataColumn[] = [
 ];
 
 const certModalOpen = ref(false);
+const openingCertificate = ref(false);
+let active = true;
+let certificateRead = 0;
+let keyRead = 0;
 type CertTab = 'issue' | 'import';
-const CERT_TAB_OPTIONS: {value: CertTab; label: string}[] = [
-    {value: 'issue', label: 'Issue'},
-    {value: 'import', label: 'Import'}
-];
 const certTab = ref<CertTab>('issue');
 const saving = ref(false);
 const errors = reactive({name: '', pem: '', privateKey: ''});
@@ -610,15 +431,24 @@ function openImport(): void {
 }
 
 async function openCertModal(): Promise<void> {
-    openImport();
-    await openIssue();
-    certTab.value = 'issue';
-    certModalOpen.value = true;
+    if (openingCertificate.value || saving.value || issuing.value) return;
+    openingCertificate.value = true;
+    try {
+        openImport();
+        await openIssue();
+        if (!active) return;
+        certTab.value = 'issue';
+        certModalOpen.value = true;
+    } finally { openingCertificate.value = false; }
 }
 
 function closeCertModal(): void {
+    if (saving.value || issuing.value) return;
+    certificateRead++;
+    keyRead++;
     certModalOpen.value = false;
     issueResult.value = null;
+    openImport();
 }
 
 interface PemUpload {
@@ -649,7 +479,10 @@ async function readPemFile(event: Event): Promise<PemUpload | null> {
 }
 
 async function onCertFileSelected(event: Event): Promise<void> {
+    if (saving.value || issuing.value) return;
+    const request = ++certificateRead;
     const upload = await readPemFile(event);
+    if (!active || !certModalOpen.value || request !== certificateRead || saving.value || issuing.value) return;
     if (!upload) {
         certFileName.value = '';
         return;
@@ -659,7 +492,10 @@ async function onCertFileSelected(event: Event): Promise<void> {
 }
 
 async function onKeyFileSelected(event: Event): Promise<void> {
+    if (saving.value || issuing.value) return;
+    const request = ++keyRead;
     const upload = await readPemFile(event);
+    if (!active || !certModalOpen.value || request !== keyRead || saving.value || issuing.value) return;
     if (!upload) {
         keyFileName.value = '';
         return;
@@ -669,6 +505,7 @@ async function onKeyFileSelected(event: Event): Promise<void> {
 }
 
 async function submitImport(): Promise<void> {
+    if (!certModalOpen.value || saving.value || issuing.value) return;
     errors.name = '';
     errors.pem = '';
     errors.privateKey = '';
@@ -685,14 +522,14 @@ async function submitImport(): Promise<void> {
         return;
     }
     saving.value = true;
-    const result = await store.importPem({
-        name: importForm.name.trim(),
-        kind: importForm.kind,
-        pem: importForm.pem,
-        privateKeyPem: importForm.privateKeyPem.trim() || undefined
-    });
-    saving.value = false;
-    if (result) closeCertModal();
+    let imported = false;
+    try {
+        imported = !!await store.importPem({
+            name: importForm.name.trim(), kind: importForm.kind, pem: importForm.pem,
+            privateKeyPem: importForm.privateKeyPem.trim() || undefined
+        });
+    } finally { saving.value = false; }
+    if (active && imported) closeCertModal();
 }
 
 const issuing = ref(false);
@@ -722,6 +559,7 @@ async function openIssue(): Promise<void> {
 }
 
 async function submitIssue(): Promise<void> {
+    if (!certModalOpen.value || issuing.value || saving.value) return;
     issueErrors.shellyId = '';
     issueErrors.validityDays = '';
     const id = issueForm.shellyId.trim();
@@ -739,13 +577,10 @@ async function submitIssue(): Promise<void> {
         return;
     }
     issuing.value = true;
-    const result = await store.issueDeviceCert({
-        shellyId: id,
-        validityDays: issueForm.validityDays,
-        name: issueForm.name.trim() || undefined
-    });
-    issuing.value = false;
-    if (result) issueResult.value = result;
+    try {
+        const result = await store.issueDeviceCert({shellyId: id, validityDays: issueForm.validityDays, name: issueForm.name.trim() || undefined});
+        if (active && certModalOpen.value && result) issueResult.value = result;
+    } finally { issuing.value = false; }
 }
 
 async function downloadCertPem(cert: CertificateResponse): Promise<void> {
@@ -756,6 +591,7 @@ async function downloadCertPem(cert: CertificateResponse): Promise<void> {
 const pushOpen = ref(false);
 const pushTarget = ref<CertificateResponse | null>(null);
 const pushing = ref(false);
+const pushJobId = ref<string | null>(null);
 const pushErrors = reactive({slot: '', deviceIds: ''});
 const pushForm = reactive({
     slot: '' as CertificateSlot | '',
@@ -766,20 +602,13 @@ const pushProgress = ref<{
     rows: CertificatePushRow[];
 } | null>(null);
 
-const availableSlots = computed<CertificateSlot[]>(() => {
-    return (pushTarget.value?.slot_compat ?? []) as CertificateSlot[];
-});
-const appliedCount = computed(
-    () =>
-        pushProgress.value?.rows.filter((r) => r.status === 'applied').length ??
-        0
-);
-
 function hasSlotCompat(c: CertificateResponse): boolean {
     return (c.slot_compat?.length ?? 0) > 0;
 }
 
 function openPush(c: CertificateResponse): void {
+    if (pushing.value) return;
+    pushJobId.value = null;
     pushTarget.value = c;
     pushErrors.slot = '';
     pushErrors.deviceIds = '';
@@ -790,50 +619,45 @@ function openPush(c: CertificateResponse): void {
 }
 
 function closePush(): void {
+    if (pushing.value) return;
+    pushJobId.value = null;
     pushOpen.value = false;
     pushTarget.value = null;
     pushProgress.value = null;
 }
 
 async function submitPush(): Promise<void> {
+    if (!pushOpen.value || pushing.value || !pushTarget.value) return;
     pushErrors.slot = '';
     pushErrors.deviceIds = '';
-    if (!pushTarget.value) return;
-    if (pushProgress.value) {
-        // refresh path
-        const r = await store.pushStatus(pushProgress.value.job.id);
-        if (r) pushProgress.value = r;
-        return;
-    }
-    if (!pushForm.slot) {
-        pushErrors.slot = 'Pick a slot.';
-        return;
-    }
-    const ids = pushForm.deviceIds
-        .split(/\s+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-    if (ids.length === 0) {
-        pushErrors.deviceIds = 'Add at least one shellyID.';
-        return;
+    const ids = pushForm.deviceIds.split(/\s+/).map(s => s.trim()).filter(Boolean);
+    if (!pushJobId.value) {
+        if (!pushForm.slot) {pushErrors.slot = 'Pick a slot.'; return;}
+        if (ids.length === 0) {pushErrors.deviceIds = 'Add at least one shellyID.'; return;}
     }
     pushing.value = true;
-    const r = await store.pushToDevices(
-        {
-            certificateId: pushTarget.value.id,
-            slot: pushForm.slot,
-            target: {deviceIds: ids}
-        },
-        {
-            deviceIds: ids,
-            label: `Push ${pushTarget.value.name} → ${pushForm.slot} (${ids.length} device${ids.length === 1 ? '' : 's'})`
+    try {
+        if (!pushJobId.value) {
+            const result = await store.pushToDevices(
+                {certificateId: pushTarget.value.id, slot: pushForm.slot as CertificateSlot, target: {deviceIds: ids}},
+                {deviceIds: ids, label: `Push ${pushTarget.value.name} → ${pushForm.slot} (${ids.length} device${ids.length === 1 ? '' : 's'})`}
+            );
+            if (!active || !result) return;
+            pushJobId.value = result.jobId;
         }
-    );
-    pushing.value = false;
-    if (!r) return;
-    const status = await store.pushStatus(r.jobId);
-    if (status) pushProgress.value = status;
+        const status = await store.pushStatus(pushJobId.value);
+        if (active && pushOpen.value && status) pushProgress.value = status;
+    } finally { pushing.value = false; }
 }
+
+onBeforeUnmount(() => {
+    active = false;
+    certificateRead++;
+    keyRead++;
+    importForm.pem = '';
+    importForm.privateKeyPem = '';
+    issueResult.value = null;
+});
 
 const deleteRef = ref<InstanceType<typeof ConfirmationModal> | null>(null);
 const deleteTargetName = ref('');
@@ -845,13 +669,6 @@ function confirmDelete(row: CertificateResponse): void {
 }
 
 const KIND = useEnumLabels<CertificateKind>(CERTIFICATE_KIND_LABELS, 'other');
-
-const importKindLabels = computed(() =>
-    IMPORT_CERT_KINDS.map((k) => KIND.labelOf(k))
-);
-const importKindDesc = computed(
-    () => IMPORT_CERT_KIND_INFO[importForm.kind] ?? ''
-);
 
 function formatFp(fp: string): string {
     return fp.length > 16 ? `${fp.slice(0, 8)}…${fp.slice(-8)}` : fp;
@@ -953,38 +770,6 @@ onMounted(() => {
     gap: var(--space-4);
 }
 /* Issue result step */
-.cert-issued {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-.cert-issued__head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--type-body);
-    font-weight: var(--font-semibold);
-    color: var(--color-text-primary);
-}
-.cert-issued__icon {
-    color: var(--color-success-text);
-}
-.cert-issued__grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2) var(--space-4);
-    margin: 0;
-}
-.cert-issued__grid dt {
-    font-size: var(--type-caption);
-    color: var(--color-text-tertiary);
-}
-.cert-issued__grid dd {
-    margin: 0;
-    font-size: var(--type-caption);
-    font-weight: var(--font-medium);
-    color: var(--color-text-primary);
-}
 .cert-name {
     font-weight: var(--font-medium);
     color: var(--color-text-primary);
@@ -1043,95 +828,10 @@ onMounted(() => {
 .cert-action-btn--delete:hover:not(:disabled) {
     color: var(--color-danger-text);
 }
-.cert-modal__switch {
-    margin-bottom: var(--space-4);
-}
-.cert-kind-desc {
-    margin: var(--space-1) 0 0;
-    font-size: var(--type-caption);
-    color: var(--color-text-secondary);
-    line-height: var(--leading-normal);
-}
 .cert-field-error {
     margin: var(--space-1) 0 0;
     font-size: var(--type-caption);
     color: var(--color-danger-text);
 }
-.cert-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    min-width: var(--floating-w-xs);
-}
-.cert-textarea {
-    /* Textarea atom supplies border/color/size; add a paste-friendly floor
-       and a mono face for PEM / device-ID blocks. */
-    min-height: 8rem;
-    font-family: var(--font-mono);
-}
-.cert-form-actions {
-    display: flex;
-    gap: var(--space-2);
-    justify-content: flex-end;
-    margin-top: var(--space-3);
-}
-.cert-push-progress {
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-sm);
-    padding: var(--space-3);
-    background: var(--color-surface-2);
-}
-.cert-push-rows {
-    list-style: none;
-    margin: var(--space-2) 0 0 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    max-height: 240px;
-    overflow-y: auto;
-}
-.cert-push-row {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-1);
-    font-size: var(--type-caption);
-}
-.cert-push-row--applied {
-    border-left: 3px solid var(--color-success-text);
-}
-.cert-push-row--in_progress {
-    border-left: 3px solid var(--color-warning-text);
-}
-.cert-push-row--failed,
-.cert-push-row--rolled_back {
-    border-left: 3px solid var(--color-danger-text);
-}
-.cert-push-row__device {
-    font-family: var(--font-mono);
-}
-.cert-push-row__status {
-    color: var(--color-text-secondary);
-}
-.cert-push-row__error {
-    color: var(--color-danger-text);
-}
 
-.cert-upload-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin-bottom: var(--space-2);
-}
-.cert-upload-name {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--color-text-tertiary);
-    font-size: var(--type-caption);
-    font-family: var(--font-mono, monospace);
-}
 </style>

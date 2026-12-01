@@ -5,6 +5,7 @@
 // through deck.gl's IconLayer pipeline).
 
 import {statusHex} from '@/helpers/status-colors';
+
 import type {MapPin} from '@/types/map';
 
 export const PIN_SPRITE_W = 36;
@@ -53,3 +54,41 @@ export function pinSpriteUrl(pin: MapPin): string {
     const svg = buildSprite(status, {alerting: (pin.alertCount ?? 0) > 0});
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
+
+let rasterFailureLogged = false;
+
+function rasterFailure(cause?: unknown): Error {
+    if (!rasterFailureLogged) {
+        rasterFailureLogged = true;
+        console.warn('[map] pin sprite could not be drawn', cause);
+    }
+    return Object.assign(new Error('map sprite could not be rasterized'), {
+        code: 'MAP_SPRITE_RASTER_FAILED'
+    });
+}
+
+// deck.gl fetch()es icon URLs; decoding the data: sprite through <img> keeps data: out of CSP connect-src.
+async function rasterizeSprite(url: string): Promise<Response> {
+    let png: Blob | null;
+    try {
+        const img = new Image(PIN_SPRITE_W, PIN_SPRITE_H);
+        img.src = url;
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        // A sizeless SVG has no natural size, and a 0x0 canvas gives no blob.
+        canvas.width = img.naturalWidth || PIN_SPRITE_W;
+        canvas.height = img.naturalHeight || PIN_SPRITE_H;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('canvas has no 2d context');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        png = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, 'image/png')
+        );
+    } catch (err) {
+        throw rasterFailure(err);
+    }
+    if (!png) throw rasterFailure();
+    return new Response(png, {headers: {'Content-Type': 'image/png'}});
+}
+
+export const SPRITE_LOAD_OPTIONS = {core: {fetch: rasterizeSprite}};

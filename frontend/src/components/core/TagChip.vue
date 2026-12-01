@@ -21,8 +21,9 @@
 </template>
 
 <script setup lang="ts">
-import type {Tag as ApiTag} from '@api/tag';
 import {computed} from 'vue';
+
+import type {Tag as ApiTag} from '@api/tag';
 
 const props = withDefaults(
     defineProps<{

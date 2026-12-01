@@ -52,6 +52,27 @@ public `256MB`.
 
 `[OPTIONAL]` Memory for VACUUM / CREATE INDEX. Prod `128MB`, public `64MB`.
 
+### `PG_WAL_COMPRESSION`
+
+`[OPTIONAL]` Compression of full-page images in the write-ahead log. Default `lz4`; `off`, `pglz`, `lz4` or `zstd`.
+In a load test with 3,300 devices, `lz4` cut the log volume by about 70 percent and forced checkpoints by about the
+same share, at the same database CPU.
+
+### `PG_MAX_WAL_SIZE`
+
+`[OPTIONAL]` Write-ahead log size that starts a checkpoint before `checkpoint_timeout` (5 minutes). Default `4GB`
+(PostgreSQL default `1GB`). In a load test, energy history backfill hit the `1GB` limit about every 30 seconds.
+It is a soft limit: a busy database can keep this much log on disk, so leave at least twice the value free. A quiet
+database keeps far less. A larger value makes crash recovery longer.
+
+### `PG_BGWRITER_DELAY`, `PG_BGWRITER_LRU_MAXPAGES`, `PG_BGWRITER_LRU_MULTIPLIER`
+
+`[OPTIONAL]` How hard the background writer cleans changed pages before a query needs their memory. Defaults `50ms`,
+`1000`, `4` (PostgreSQL defaults `200ms`, `100`, `2`). In a load test with about 5,000 meters syncing history, a
+7-day energy report ran about four times faster with these values than with the PostgreSQL defaults. More background
+writes cost some disk
+bandwidth.
+
 ### `PG_MAX_CONNECTIONS`
 
 `[OPTIONAL]` Connection cap. Prod `200`, public `100`.
@@ -122,8 +143,9 @@ Default/root Zitadel organization created by first-instance bootstrap. Default
 
 ### `FM_PLATFORM_ORG_NAME`
 
-Shelly/provider support org whose configured admins receive hidden provider
-support authority. Default `shelly`.
+Shelly/provider support org. Its platform administrators are admitted to a
+tenant with full tenant rights unless a Deny applies. That access is recorded
+in the audit log and shown there as "Support". Default `shelly`.
 
 ### `FM_CLIENT_ORG_NAME`
 
@@ -134,8 +156,8 @@ the same Zitadel resource-owner org.
 
 ### `FM_PLATFORM_ORG_ID`
 
-Generated into Zitadel state from `FM_PLATFORM_ORG_NAME`; backend uses it for
-hidden provider support authority. Required in SaaS mode.
+Generated into Zitadel state from `FM_PLATFORM_ORG_NAME`; backend uses it to
+recognize provider support access. Required in SaaS mode.
 
 ### `ZITADEL_DEFAULT_ORG_ID`
 
@@ -239,14 +261,42 @@ oldest entry is older than `FM_EMSYNC_PULL_PAUSE_AGE_MS`. Redis uses about
 `REDIS_MAX_MEMORY`. `FM_EMSYNC_STREAM_MAXLEN` is an entry count backstop
 only.
 
-### `FM_EMSYNC_PULL_PAGES_PER_CONNECTION` / `FM_EMSYNC_PUSH_BATCH_MS` / `FM_EMSYNC_PUSH_BATCH_MAX_ENTRIES`
+### `FM_EMSYNC_PULL_MAX_HELD_BYTES` / `FM_EMSYNC_PUSH_BATCH_MS` / `FM_EMSYNC_PUSH_BATCH_MAX_ENTRIES`
 
-`[OPTIONAL]` Defaults `2` / `100` / `500`. A history pull asks a meter for a
-page only when it fits: at most `FM_EMSYNC_PULL_PAGES_PER_CONNECTION` pages
-per em-sync database connection are fetched or being saved. Pushed records
+`[OPTIONAL]` Defaults `134217728` / `100` / `500`. A history pull asks a meter
+for a new page only while one more 5 MiB answer (the device socket limit) fits
+in `FM_EMSYNC_PULL_MAX_HELD_BYTES` bytes, counting pages on their way and pages
+not yet saved. Pushed records
 share one Redis call per `FM_EMSYNC_PUSH_BATCH_MS` window, or per
 `FM_EMSYNC_PUSH_BATCH_MAX_ENTRIES` records when that comes first; each push
 is still kept or refused whole.
+
+### `FM_EMSYNC_PULL_BATCH_PAGES`
+
+`[OPTIONAL]` Default `4`, range `1` to `32`. Consecutive history pages of one
+meter channel a pull keeps and saves in one database write, never more than
+`FM_EMSYNC_DRAINER_MAX_ROWS` rows. Held pages count in
+`FM_EMSYNC_PULL_MAX_HELD_BYTES` until saved. A failed write saves none of
+them, and the next pull asks the meter again from the last saved page. `1`
+saves every page on its own.
+
+### `FM_EMSYNC_CATCHUP_STATUS_P95_MS` / `FM_EMSYNC_CATCHUP_EM_P95_MS` / `FM_EMSYNC_CATCHUP_CLUSTER_CAP`
+
+`[OPTIONAL]` Defaults `40` / `120` / `0`. History pulls slow down while the
+slowest 5% of live status writes, or of live meter record writes, take
+longer than these milliseconds. `FM_EMSYNC_CATCHUP_CLUSTER_CAP` caps history
+pulls across all Fleet processes; `0` turns the cap off. Details in
+[Tuning](tuning.md).
+
+### `FM_DEVICE_PURGE_INTERVAL_MS` / `FM_DEVICE_PURGE_RUN_BUDGET_MS`
+
+`[OPTIONAL]` Defaults `2000` / `1000`. A deleted device disappears at once;
+its data is deleted in the background in short batches. Every interval one
+run spends at most the budget on batches, and stops early while live writes
+are slow or the database pool has a queue (the same targets as
+`FM_EMSYNC_CATCHUP_STATUS_P95_MS` and `FM_EMSYNC_CATCHUP_EM_P95_MS`). A
+larger budget or a shorter interval clears a bulk delete sooner and leaves
+less room for other writes.
 
 ### `FM_EM_COMPLETENESS_INTERVAL_MS` / `FM_EM_COMPLETENESS_SETTLE_MS` / `FM_EM_COMPLETENESS_MAX_SPAN_MS`
 
@@ -261,6 +311,15 @@ billing.
 `[OPTIONAL]` Counter check inside the completeness check. Defaults `86400000`
 (24 hours) / `2` (percent). Counter points in the window are compared with the
 stored energy. A larger gap than the tolerance marks the range incomplete.
+Bills use the same tolerance to compare the meter counter with the minutes.
+
+### `FM_EM_COUNTER_READING_MAX_HELD_ROWS`
+
+`[OPTIONAL]` Default `1000000`. Meter counter readings (one per channel per 15
+minutes) held in memory while the database cannot be written. The meter cannot
+send a past counter again, so readings are not dropped by age. Past this limit
+the oldest readings are dropped, counted and reported as a system health alert.
+The default holds one day for about 10,400 channels.
 
 ### `FM_EM_ROLLUP_CLOSE_GRACE_MS` / `FM_EM_ROLLUP_LATE_DEBOUNCE_MS`
 
@@ -269,6 +328,73 @@ to `3600000`. A 15-minute bucket of meter records is computed once, as soon as
 the records reach its end, or at the latest the grace after its end. A late
 record makes its bucket be computed again after the debounce. See
 [tuning](tuning.md#fm_em_rollup_close_grace_ms-and-fm_em_rollup_late_debounce_ms).
+
+### `FM_EM_ROLLUP_CLOSE_BUFFER_MAX_MS`
+
+`[OPTIONAL]` Default `3600000` (1 hour), range `0` to `3600000`. While pushed
+meter records wait in the buffer, the close grace grows by the age of the
+oldest one, at most this much, so their buckets are computed once when they
+arrive. `0` turns the extra wait off.
+
+### `FM_ENERGY_QUERY_CACHE_TTL_SEC`
+
+`[OPTIONAL]` Default `300` (5 minutes), range `0` to `86400`. Identical
+`Energy.Query` calls that run at the same time in one process share one
+answer. An answer without prices is also kept in Redis for the TTL when its
+whole window is finished: it ended a 15-minute slot plus the close grace ago,
+nothing is queued or not yet closed into 15-minute blocks in it, and it has no
+incomplete range. A meter that is offline does not hold the window: when it
+uploads late records, they replace the organization's revision in Redis, as
+commodity repairs do. Every other write to the energy tables (scripts,
+hand-run SQL, data migrations), a restore through the backup scripts, and a
+newly found incomplete range send a database notification, and each Fleet
+process replaces the matching revision in Redis when it hears one. A kept
+answer is not read again after its data changed. Looking up a kept answer
+reads only Redis; checking the caller's rights to the scope before it can
+still read the database. These show only after the TTL: a write while no
+Fleet process listens to the database or while Redis is slow, a retention
+policy dropping old 15-minute chunks, and SQL written straight into a
+TimescaleDB chunk table.
+Custom devices with materialized or derived roles are not kept. `0` turns the
+store off.
+
+### `FM_ENERGY_COST_DAY_READ` / `FM_ENERGY_COST_DAY_HORIZON_DAYS`
+
+`[OPTIONAL]` Defaults `off` / `62`. A background job on one Fleet process
+keeps the electricity cost and kWh of every meter channel per billing day,
+priced by the same code as live answers. A day is the local day of the
+tariff that prices the channel, or of the organization time zone when no
+tariff does. `FM_ENERGY_COST_DAY_READ` decides whether `Energy.Query`
+summary pricing (the energy dashboard) and cost-budget alerts read those
+days: `off` prices live, `shadow` computes both, answers with the live one
+and counts differences in `fm_energy_cost_day_mismatch_total`, `on` reads
+the stored days. Days that cannot be stored exactly always price live: the
+open tail, partial days at the window edges, block tariffs, custom devices,
+and days changed since the job last ran. `FM_ENERGY_COST_DAY_HORIZON_DAYS`
+(2 to 400) is how many days the job keeps and backfills. See
+[tuning](tuning.md#fm_energy_cost_day_read-and-fm_energy_cost_day_horizon_days).
+
+### `FM_ENERGY_TOTALS_READ` / `FM_ENERGY_TOTALS_HORIZON_DAYS` / `FM_ENERGY_TOTALS_BATCH_DEVICE_DAYS`
+
+`[OPTIONAL]` Defaults `off` / `400` / `300`. A background job on one Fleet
+process keeps hourly, daily and monthly energy totals (UTC) and the hourly
+power peak of every meter, built from the 15-minute rows. It stores closed
+UTC days only, starting at the oldest 15-minute row inside
+`FM_ENERGY_TOTALS_HORIZON_DAYS` (2 to 3650; older history downloaded later
+inside it joins one day at a time, and stored rows are kept like the
+15-minute rows), and rebuilds changed
+device-days in batches of `FM_ENERGY_TOTALS_BATCH_DEVICE_DAYS` (1 to
+10000). `FM_ENERGY_TOTALS_READ` decides whether `Energy.Query` reads with a
+1-hour, 1-day or 1-month bucket use those totals: `off` reads the 15-minute
+rows, `shadow` answers from them and counts differences in
+`fm_energy_totals_mismatch_total`, `on` reads the stored totals.
+
+### `FM_SENSOR_TOTALS_READ`
+
+`[OPTIONAL]` Default `on`. A background job on one Fleet process keeps
+hourly, daily and monthly sensor rows (UTC) built from the 15-minute rows.
+`on`: `Sensor.Query` reads those stored rows for whole hours, days and months
+and 15-minute rows for the edges. `off`: it reads 15-minute rows only.
 
 ### `FM_EM_LIVE_DEBUG_HOURS`
 
@@ -467,6 +593,18 @@ value or one that overlaps another Docker network or a host route.
 to start when the trusted proxy list is empty or malformed. `false` in dev
 and local, where it only warns. Default `false`.
 
+### `FM_DEVICE_OWNERSHIP_FENCE_MODE` / `FM_DEVICE_FACT_LATE_GRACE_MS` / `FM_DEVICE_ISOLATION_CLOSE_MS`
+
+`[OPTIONAL]` Which Fleet process may write for a device. Defaults `off` /
+`180000` / `60000`. `off` keeps the Redis lease only. `shadow` also records
+a connection number per device in PostgreSQL and counts the writes it would
+refuse. `enforce` refuses writes from an older connection, and no Redis
+error closes a device socket. After a takeover, late writes from the
+replaced connection are kept for the grace time, then refused. In
+`enforce`, a process that reaches neither PostgreSQL nor Redis
+for the isolation time closes its sockets so the devices reconnect
+elsewhere. Any other mode value stops Fleet Manager at start.
+
 ### `FM_DEVICE_MTLS`
 
 `[OPTIONAL]` `true` makes `/shelly` require an FM-issued client certificate
@@ -547,7 +685,8 @@ hot path at boot (same effect as `FM_REDIS_DISABLED`), for emergencies only.
 | Var | Default | Purpose |
 |---|---|---|
 | `FM_MAX_CONCURRENT_INITS` | 100 | Parallel device inits on reconnect |
-| `FM_MAX_CONCURRENT_EM_SYNCS` | 40 | Parallel energy-meter syncs |
+| `FM_MAX_CONCURRENT_EM_SYNCS` | 256 | Hard maximum of parallel energy-meter syncs ([Tuning](tuning.md)) |
+| `FM_MIN_CONCURRENT_EM_SYNCS` | 64 | Floor and start of the energy-meter sync slot limit, which grows while live writes stay fast |
 | `FM_RPC_TIMEOUT_MS` | 60000 | Device RPC timeout (ms) |
 | `FM_MAX_PENDING_RPCS` | 10 | Queued RPCs per device |
 | `FM_STATUS_QUEUE_MAX` | 50000 | Max buffered status messages |
@@ -555,6 +694,9 @@ hot path at boot (same effect as `FM_REDIS_DISABLED`), for emergencies only.
 | `FM_AUDIT_FLUSH_INTERVAL_MS` | 2000 | Audit batch flush (ms) |
 | `FM_AUDIT_QUEUE_MAX` | 100 | Max buffered audit entries |
 | `FM_DEVICE_CACHE_TTL_MS` | 5000 | Filtered-device cache TTL (ms) |
+| `FM_DEVICE_LOAD_RETRY_MAX_RUNS` | 12 | Most reconcile runs a saved device that fails to load waits before it is tried again |
+| `FM_BOOT_BACKFILL_CONCURRENCY` | 16 | Parallel writes of the boot backfill for old device snapshots |
+| `FM_REPORT_QUERY_WORK_MEM_MB` | 128 | PostgreSQL sort memory for each report job query (1 to 2048). Interactive dashboard reads use `PG_WORK_MEM`. Several report jobs at once each take this much |
 | `FM_DEVICE_RELATIONSHIP_QUERY_DEFAULT_LIMIT` | 25 | device.Relationships.Query default page size |
 | `FM_DEVICE_RELATIONSHIP_QUERY_MAX_LIMIT` | 50 | device.Relationships.Query max page size |
 | `FM_DEVICE_RELATIONSHIP_DEPTH_TWO_MAX_EXPANSIONS` | 25 | device.Relationships.Get depth=2 related-device expansion cap |
@@ -584,7 +726,7 @@ hot path at boot (same effect as `FM_REDIS_DISABLED`), for emergencies only.
 | `FM_NODE_RED_USER_DIR` | `./cfg/node-red` | Node-RED user directory |
 | `FM_NODE_RED_SERVICE_TOKEN` / `_SERVICE_USER_ID` | *(bootstrap)* | Node-RED runtime service identity |
 | `FM_NODE_RED_ORG_ID` | *(bootstrap)* | Org pin for the runtime service token |
-| `FM_NODE_RED_PERMISSIONS` | *(unset: `device:read,device:execute,action:execute,action:read,action:update,group:read,location:read,tag:read,dashboard:read,notification:update`)* | Replaces what Node-RED flows may do. Default: Node-RED may read devices, groups, places, tags, dashboards and variables, control devices, save variables and send through notification channels. It may not change device settings or create, change or delete groups, places or tags: flows run unattended, so writes stay limited to what the shipped nodes need. |
+| `FM_NODE_RED_PERMISSIONS` | *(unset: `device:read,device:execute,action:execute,action:read,action:create,action:update,group:read,location:read,tag:read,dashboard:read,notification:update`)* | Replaces what Node-RED flows may do. Default: Node-RED may read devices, groups, places, tags, dashboards and variables, control devices, save variables, create and change saved actions and send through notification channels. It may not change device settings or create, change or delete groups, places or tags: flows run unattended, so writes stay limited to what the shipped nodes need. |
 | `FM_GRAFANA_DS_MAX_OPEN_CONNS` / `_IDLE_CONNS` / `_CONN_LIFETIME_SEC` | 10 / 10 / 14400 | Grafana DS pool |
 | `FM_DASHBOARD_DEFAULT_TARIFF` | 0 | Default tariff for new dashboards |
 | `FM_DASHBOARD_DEFAULT_CURRENCY` | EUR | Currency code |
@@ -624,7 +766,8 @@ no frontend rebuild.
   length displayed and validated in the user creation modal.
 - `FM_CLIENT_ORG_ID`: generated into `fm-runtime.env` from
   `FM_CLIENT_ORG_NAME`. Pins this FM process to one Zitadel org. JWTs from
-  other orgs are rejected at auth, except hidden provider support authority.
+  other orgs are rejected at auth, except provider support access, which is
+  audited and shown as "Support" in the audit log.
 
 ---
 
@@ -1015,7 +1158,10 @@ per-endpoint config.
 |---|---|---|
 | `FM_BTHOME_DISCOVERY_DURATION_SEC` | `30` | How long a gateway listens per scan. The browser follows this value. |
 | `FM_BTHOME_DISCOVERY_TTL_SEC` | `900` | A BLU device not heard for this long drops out of the scan list. The list shows "Heard 3m ago" per device. |
-| `FM_BLU_PROVENANCE_RETENTION_DAYS` | `30` | Days Fleet keeps the record of which gateway relayed each BLU sample. Older records are removed every 10 minutes. The readings themselves are not affected. |
+| `FM_BLU_PROVENANCE_RETENTION_DAYS` | `30` | Days Fleet keeps the record of which gateway hears each BLU device. Older records are removed every 10 minutes. The readings themselves are not affected. |
+| `FM_BLU_PROVENANCE_GATEWAY_HOLD_MS` | `3600000` | Fleet records a BLU device's gateway when it is first heard and when another gateway takes over. Two gateways that both hear the device take turns, so a new record waits until the last one is this old. `0` records every change. |
+| `FM_BLU_TELEMETRY_DEDUP_MS` | `30000` | When several gateways hear one BLU device, the first gateway to deliver a packet wins and copies of that packet from other gateways are dropped. This is how long Fleet remembers a packet. Make it longer if a duplicate reading shows up from a slow gateway. |
+| `FM_BLU_TELEMETRY_EVENT_DEDUP_MS` | `4000` | The same for BLU event messages, such as button presses. They carry no packet id, so Fleet compares the event and its values; two equal presses inside this time from different gateways count as one. |
 
 ## Location taxonomy
 
@@ -1068,6 +1214,20 @@ Default: `Facility Manager,IT Operations,Security,Maintenance,Reception,Owner,Te
 Legacy loopback WebSocket port. The standalone Node-RED addon should use
 Fleet Manager's normal HTTP/WS APIs through its org-scoped service token
 instead of the in-process loopback bridge.
+
+### Outbound connections
+
+Fleet Manager contacts these outside hosts. Each host sees the IP address of
+the browser or server that connects to it.
+
+| Who connects | Host | What for | Can you change it today? |
+|---|---|---|---|
+| Browser | `control.shelly.cloud` | Shelly logo on the login page. | No, it is fixed in the app. |
+| Browser | `control.shelly.cloud` | Default app background image. | Yes. A background color or image set in Fleet replaces it. |
+| Browser | `control.shelly.cloud` | Device pictures for models that have no picture built into Fleet. The request names the device model. If it fails, Fleet shows its own picture. | No, it is fixed in the app. |
+| Browser | The map style host | Map style, map tiles and map fonts on map views. `deploy/env/public.env` sets a style from `basemaps.cartocdn.com`. The app's built-in default is `tiles.openfreemap.org`. The style decides which hosts serve its tiles and fonts. | Yes, with `FM_UI_MAP_STYLE_URL`. |
+| Server | `nominatim.openstreetmap.org` | Place search and address lookup from map coordinates, when Fleet's own place data and cache have no good match. It sends the search text or the coordinates. | The server reads `FM_NOMINATIM_URL`, but the public compose files do not pass it to the container today. |
+| Browser and camera | `stun.shelly.cloud`, UDP port 3478 | STUN for live camera video. The browser and the camera use it to find their public address. | No, it is fixed in the app. |
 
 ---
 

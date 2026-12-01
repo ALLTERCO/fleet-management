@@ -125,7 +125,9 @@ import {
     ref,
     watch
 } from 'vue';
+
 import {useFieldId} from '@/composables/useFieldId';
+
 import FloatingPanel from './FloatingPanel.vue';
 
 interface RichOption<TValue> {

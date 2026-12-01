@@ -22,7 +22,7 @@
 
 import {Client} from 'pg';
 
-import {configRc} from '../src/config';
+import {configRc} from '../src/platform/config';
 
 const args = process.argv.slice(2);
 function arg(name: string, def: number): number {

@@ -76,12 +76,22 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+
 import Spinner from '@/components/core/Spinner.vue';
+import {
+    bucketSensorRows,
+    type ChartMetric,
+    METRIC_TO_SENSOR_KIND
+} from '@/composables/useChartData';
+import {daysBefore} from '@/helpers/dashboardTime';
 import {getDeviceName} from '@/helpers/device';
 import {useDevicesStore} from '@/stores/devices';
 import * as ws from '@/tools/websocket';
-import type {TimePoint} from '@/types/dashboard-components';
+
 import DashTimeChart from './DashTimeChart.vue';
+
+import type {SensorQueryResponse} from '@api/sensor';
+import type {TimePoint} from '@/types/dashboard-components';
 
 /* ------------------------------------------------------------------ */
 /*  Props / Emits                                                     */
@@ -198,9 +208,9 @@ const METRIC_DEFS: Record<string, MetricDef> = {
         height: 80,
         order: 7
     },
-    luminance: {
-        key: 'luminance',
-        label: 'LUMINANCE',
+    illuminance: {
+        key: 'illuminance',
+        label: 'ILLUMINANCE',
         unit: 'lux',
         chartType: 'line',
         color: 'rgba(var(--color-warning-rgb),1)',
@@ -356,7 +366,7 @@ function detectMetrics(): string[] {
         } else if (key.startsWith('humidity:')) {
             found.add('humidity');
         } else if (key.startsWith('illuminance:')) {
-            found.add('luminance');
+            found.add('illuminance');
         }
     }
 
@@ -375,28 +385,24 @@ function getTimeRange(range: string): {
     granularity: 'hour' | 'day';
 } {
     const to = new Date();
-    const from = new Date();
 
     if (range === '30d') {
-        from.setDate(from.getDate() - 30);
         return {
-            from: from.toISOString(),
+            from: daysBefore(to, 30).toISOString(),
             to: to.toISOString(),
             granularity: 'day'
         };
     }
     if (range === '7d') {
-        from.setDate(from.getDate() - 7);
         return {
-            from: from.toISOString(),
+            from: daysBefore(to, 7).toISOString(),
             to: to.toISOString(),
             granularity: 'hour'
         };
     }
     // 24h
-    from.setHours(from.getHours() - 24);
     return {
-        from: from.toISOString(),
+        from: daysBefore(to, 1).toISOString(),
         to: to.toISOString(),
         granularity: 'hour'
     };
@@ -411,10 +417,7 @@ const METRIC_TO_TAG: Record<string, string> = {
     returned_energy: 'total_act_ret_energy',
     voltage: 'voltage',
     current: 'current',
-    power: 'power',
-    temperature: 'temperature',
-    humidity: 'humidity',
-    luminance: 'luminance'
+    power: 'power'
 };
 
 const GRAN_TO_BUCKET: Record<string, string> = {
@@ -429,7 +432,18 @@ async function fetchMetric(
     to: string,
     granularity: string
 ): Promise<DataPoint[]> {
+    const bucket = GRAN_TO_BUCKET[granularity] ?? '1 hour';
     try {
+        // Sensor history is Sensor.Query's; energy.query serves energy tags only.
+        const kind = METRIC_TO_SENSOR_KIND[metric as ChartMetric];
+        if (kind) {
+            const result = await ws.sendRPC<SensorQueryResponse>(
+                'FLEET_MANAGER',
+                'sensor.query',
+                {devices: [props.shellyId], from, to, kinds: [kind], bucket}
+            );
+            return bucketSensorRows(result?.items ?? [], undefined);
+        }
         const result = await ws.sendRPC<{
             items: Array<{
                 bucket: string;
@@ -442,7 +456,7 @@ async function fetchMetric(
             from,
             to,
             tags: [METRIC_TO_TAG[metric]],
-            bucket: GRAN_TO_BUCKET[granularity] ?? '1 hour',
+            bucket,
             perDevice: false
         });
         return (result?.items ?? []).map((r) => ({

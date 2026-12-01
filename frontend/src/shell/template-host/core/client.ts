@@ -44,12 +44,14 @@ import {createWebhooksDomain} from './domains/webhooks';
 import {createConstantStore, type ExternalStore} from './external-store';
 import {createFormat} from './format';
 import {createHostCapabilities} from './host-capabilities';
-import type {FleetLiveEvents} from './live-events';
-import type {OperationalBindings} from './operational-bindings';
 import {EMPTY_OPERATIONAL_BINDINGS} from './operational-bindings';
 import {createListAll} from './pagination';
 import {createPeriods} from './periods';
 import {createApiProxy, createRpcCaller, splitMethod} from './rpc-client';
+
+import type {HostMethod, HostParams, HostResult} from './data-contract';
+import type {FleetLiveEvents} from './live-events';
+import type {OperationalBindings} from './operational-bindings';
 import type {FleetSessionIdentity} from './session';
 import type {FleetRpcTransport} from './transport';
 import type {
@@ -227,11 +229,11 @@ export function createTemplateRuntimeContext(
         ...domains,
         rpc: {
             api: access.api,
-            call: <M extends import('./data-contract').HostMethod>(
+            call: <M extends HostMethod>(
                 method: M,
-                params: import('./data-contract').HostParams<M>
+                params: HostParams<M>
             ) =>
-                access.rpc<import('./data-contract').HostResult<M>>(
+                access.rpc<HostResult<M>>(
                     method,
                     params as object
                 ),

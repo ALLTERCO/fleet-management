@@ -21,6 +21,7 @@
 
 <script setup lang="ts">
 import CardShell from '@/components/cards/CardShell.vue';
+
 import type {CardSize} from '@/types/dashboard-entry';
 
 withDefaults(

@@ -4,6 +4,7 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 export type AdminListCommandsParams = Record<string, never>;

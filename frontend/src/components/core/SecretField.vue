@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 import {ref} from 'vue';
+
 import PasswordField from './PasswordField.vue';
 
 // Write-only secret input: when the backend reports a stored secret,

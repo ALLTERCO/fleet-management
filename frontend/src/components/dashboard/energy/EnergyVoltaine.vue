@@ -25,7 +25,8 @@
   <div v-if="setupItems.length" class="setup">
     <div class="setup-l">
       <b>Finish setting up your fleet</b>
-      <span>{{ view.meta.deviceCount }} devices are sending live data. Add a few settings to unlock cost, grouping and appliance insights.</span>
+      <span v-if="view.meta.deviceCount === null">Devices are sending live data. Add a few settings to unlock cost, grouping and appliance insights.</span>
+      <span v-else>{{ view.meta.deviceCount }} devices are sending live data. Add a few settings to unlock cost, grouping and appliance insights.</span>
     </div>
     <div class="setup-items">
       <button v-for="it in setupItems" :key="it.key" type="button" class="si" @click="emit('open-settings')">
@@ -141,8 +142,11 @@
     </div>
     <div class="card ctr" style="--i:9">
       <div class="lab">Devices online</div>
-      <div class="kpi"><span :data-count="view.overview.devicesOnlinePct" data-dec="1">0</span><small>%</small></div>
-      <div class="sub">{{ view.meta.onlineCount }} of {{ view.meta.deviceCount }} online now</div>
+      <div v-if="view.overview.devicesOnlinePct === null" class="kpi"><span>—</span></div>
+      <template v-else>
+        <div class="kpi"><span :data-count="view.overview.devicesOnlinePct" data-dec="1">0</span><small>%</small></div>
+        <div class="sub">{{ view.meta.onlineCount }} of {{ view.meta.deviceCount }} online now</div>
+      </template>
     </div>
   </div>
 </section>
@@ -270,7 +274,7 @@
     <div class="grid" style="grid-template-columns:1fr;gap:12px">
       <div class="card tree" style="--i:1">
         <div class="head" style="margin-bottom:4px"><h3>By location</h3></div>
-        <div class="nudge card-nudge"><span>{{ view.meta.deviceCount }} devices are ungrouped</span><button type="button" class="cta" @click="emit('open-settings')">Create groups / locations →</button></div>
+        <div class="nudge card-nudge"><span v-if="view.meta.deviceCount === null">Devices are ungrouped</span><span v-else>{{ view.meta.deviceCount }} devices are ungrouped</span><button type="button" class="cta" @click="emit('open-settings')">Create groups / locations →</button></div>
         <div class="rows hide-cold">
           <div class="row" v-for="(row, ri) in view.devices.byLocation" :key="ri" :class="{in1: row.indent}"><span :class="{muted: row.muted}">{{ row.label }}</span><b :class="{muted: row.muted}">{{ row.value }}</b></div>
         </div>
@@ -400,7 +404,7 @@
     <div class="mhd">
       <div>
         <h3>Download report</h3>
-        <p class="msub">{{ view.meta.rangeLabel }} · {{ view.meta.deviceCount }} devices · {{ view.meta.currency }}</p>
+        <p class="msub">{{ view.meta.rangeLabel }} · <template v-if="view.meta.deviceCount !== null">{{ view.meta.deviceCount }} devices · </template>{{ view.meta.currency }}</p>
       </div>
       <button class="mx" @click="repOpen = false">✕</button>
     </div>
@@ -465,8 +469,10 @@
 // (the EnergyDashboardData contract). When `d` is omitted the dev fixture renders,
 // so the exact visual stays verifiable in the standalone preview.
 import {computed, onMounted, onUnmounted, reactive, ref, watch} from 'vue';
+
 import DashNotEnoughData from '@/components/dashboard/DashNotEnoughData.vue';
 import DashVoltaineTools from '@/components/dashboard/DashVoltaineTools.vue';
+
 import {resolveEnergyDashboardView} from './energyDashboard.view';
 import {
     ENERGY_REPORT_METRIC_OPTIONS,

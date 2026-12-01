@@ -47,13 +47,13 @@ zitadel_get_token() {
     fi
     curl_args+=(
         -H "Content-Type: application/x-www-form-urlencoded"
-        -d "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer"
-        -d "scope=openid urn:zitadel:iam:org:project:id:zitadel:aud"
-        -d "assertion=${jwt}"
+        --data-binary @-
     )
 
+    # The signed assertion is a credential: send it on stdin, never in argv.
     local response
-    response=$(curl "${curl_args[@]}" "${zitadel_url}/oauth/v2/token")
+    response=$(printf 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&scope=openid urn:zitadel:iam:org:project:id:zitadel:aud&assertion=%s' "$jwt" \
+        | curl "${curl_args[@]}" "${zitadel_url}/oauth/v2/token")
 
     local token
     token=$(echo "$response" | jq -r '.access_token // empty')
@@ -78,7 +78,7 @@ zitadel_api() {
         --connect-timeout "${ZITADEL_CURL_CONNECT_TIMEOUT_SECONDS:-10}"
         --max-time "${ZITADEL_CURL_MAX_TIME_SECONDS:-30}"
         -X "$method"
-        -H "Authorization: Bearer ${token}"
+        -H @-
         -H "Content-Type: application/json"
     )
     [ "${CURL_INSECURE:-}" = true ] && curl_args+=(-k)
@@ -95,8 +95,10 @@ zitadel_api() {
     fi
 
     if [ -n "$body" ] && [ "$body" != "null" ]; then
-        curl_args+=(-d "$body")
+        curl_args+=(--data-binary @/dev/fd/3)
     fi
 
-    curl "${curl_args[@]}" "${zitadel_url}${path}"
+    # Token on stdin, body (it may hold a password) on fd 3: neither in argv.
+    printf 'Authorization: Bearer %s\n' "$token" \
+        | curl "${curl_args[@]}" "${zitadel_url}${path}" 3< <(printf '%s' "$body")
 }

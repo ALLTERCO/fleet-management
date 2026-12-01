@@ -94,6 +94,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {
     ICON_CATEGORIES,
     ICON_LIBRARY,

@@ -136,17 +136,20 @@
 
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from 'vue';
-import type {KpiTone} from '@/components/locations/LocationFocusCardKpiTile.vue';
+
 import {useStaleness} from '@/composables/useStaleness';
 import {formatRelativeTime} from '@/helpers/relativeTime';
+
+import CloseIcon from './icons/CloseIcon.vue';
+import LocationFocusCardKpiTile from './LocationFocusCardKpiTile.vue';
+import LocationFocusCardStatusBar from './LocationFocusCardStatusBar.vue';
+
+import type {KpiTone} from '@/components/locations/LocationFocusCardKpiTile.vue';
 import type {
     FocusCardPosition,
     LiveFallback,
     LocationKpiSnapshot
 } from '@/types/focusCard';
-import CloseIcon from './icons/CloseIcon.vue';
-import LocationFocusCardKpiTile from './LocationFocusCardKpiTile.vue';
-import LocationFocusCardStatusBar from './LocationFocusCardStatusBar.vue';
 
 type SiteStatus = 'on' | 'warn' | 'off';
 

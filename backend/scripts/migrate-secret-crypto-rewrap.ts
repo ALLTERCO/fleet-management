@@ -9,12 +9,13 @@
  * Refuses to run without an explicit flag.
  */
 
+import {NestFactory} from '@nestjs/core';
 import {Client} from 'pg';
-import {configRc} from '../src/config';
-import {
-    decryptJsonSecret,
-    encryptJsonSecret
-} from '../src/modules/secretCrypto';
+
+import {configRc} from '../src/platform/config';
+import {SecretCrypto} from '../src/platform/shared/secretCrypto';
+
+class SecretCryptoCliModule {}
 
 interface Row {
     endpoint_id: number;
@@ -32,6 +33,11 @@ async function main(): Promise<void> {
     const conn = configRc.internalStorage?.connection;
     if (!conn) throw new Error('Postgres connection config missing');
 
+    const cryptoContext = await NestFactory.createApplicationContext(
+        {module: SecretCryptoCliModule, providers: [SecretCrypto]},
+        {logger: false}
+    );
+    const secretCrypto = cryptoContext.get(SecretCrypto);
     const client = new Client(conn);
     await client.connect();
     let rewrapped = 0;
@@ -47,8 +53,10 @@ async function main(): Promise<void> {
                 continue;
             }
             try {
-                const decoded = decryptJsonSecret(row.encrypted_payload);
-                const reEncrypted = encryptJsonSecret(decoded);
+                const decoded = secretCrypto.decryptJsonSecret(
+                    row.encrypted_payload
+                );
+                const reEncrypted = secretCrypto.encryptJsonSecret(decoded);
                 if (dryRun) {
                     console.log(
                         `[dry-run] would rewrap endpoint_id=${row.endpoint_id}`
@@ -71,6 +79,7 @@ async function main(): Promise<void> {
         }
     } finally {
         await client.end();
+        await cryptoContext.close();
     }
     const tag = dryRun ? ' (dry-run)' : '';
     console.log(

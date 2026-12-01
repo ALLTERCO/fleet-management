@@ -2535,6 +2535,8 @@ export interface HostContract {
                 ip_address?: string | null;
                 agent_key_id?: string | null;
                 correlation_id?: string | null;
+                actor_user_id?: string | null;
+                provider_support?: boolean;
                 [key: string]: unknown;
             }>;
             total: number;
@@ -3130,6 +3132,7 @@ export interface HostContract {
             id: string;
             shellyID: string;
             restore?: Record<string, boolean>;
+            confirmLinkedDevice?: boolean;
         };
         result: {success: boolean};
     };
@@ -3139,6 +3142,7 @@ export interface HostContract {
             id: string;
             shellyID: string;
             restore?: Record<string, boolean>;
+            confirmLinkedDevice?: boolean;
             idempotencyKey?: string;
         };
         result: {jobId: string};
@@ -3426,12 +3430,12 @@ export interface HostContract {
                 | 'ZWL'
                 | null;
             billedUnit: string;
-            quantity: number;
-            pricedQuantity: number;
-            unpricedQuantity: number;
-            returnedQuantity: number;
+            quantity: number | null;
+            pricedQuantity: number | null;
+            unpricedQuantity: number | null;
+            returnedQuantity: number | null;
             usageCharge: number | null;
-            coveredUsageCharge: number;
+            coveredUsageCharge: number | null;
             coveredNetCost: number | null;
             coveredNetCostBasis: 'priced_measured_usage_only';
             dataCoverage: {
@@ -3453,6 +3457,7 @@ export interface HostContract {
                 expectedWh: number | null;
                 storedWh: number | null;
             }>;
+            incompleteRangeCount: number;
             standingCharge: number | null;
             demandCharge: number | null;
             demand: {
@@ -4078,6 +4083,73 @@ export interface HostContract {
                 missingConfigurationReasons: string[];
             };
             gasConversions?: Array<Record<string, unknown>>;
+            counterEnergy?: {
+                basis: 'meter_counter';
+                import: {
+                    counterQuantity: number;
+                    minuteQuantity: number;
+                    edgeUncertaintyQuantity: number;
+                    lines: Array<{
+                        basis: 'estimated_split' | 'reconciliation_difference';
+                        quantity: number;
+                        amount: number | null;
+                        windows: Array<{
+                            band: string | null;
+                            price: number | null;
+                            quantity: number;
+                            amount: number | null;
+                        }>;
+                    }>;
+                    channels: Array<{
+                        device: string;
+                        channel: number;
+                        status:
+                            | 'known'
+                            | 'start_unknown'
+                            | 'end_unknown'
+                            | 'edges_unknown'
+                            | 'break_unbridged'
+                            | 'minutes_above_counter'
+                            | 'counter_above_minutes';
+                        counterQuantity: number | null;
+                        minuteQuantity: number;
+                        edgeUncertaintyQuantity: number;
+                        breaks: number;
+                    }>;
+                } | null;
+                export: {
+                    counterQuantity: number;
+                    minuteQuantity: number;
+                    edgeUncertaintyQuantity: number;
+                    lines: Array<{
+                        basis: 'estimated_split' | 'reconciliation_difference';
+                        quantity: number;
+                        amount: number | null;
+                        windows: Array<{
+                            band: string | null;
+                            price: number | null;
+                            quantity: number;
+                            amount: number | null;
+                        }>;
+                    }>;
+                    channels: Array<{
+                        device: string;
+                        channel: number;
+                        status:
+                            | 'known'
+                            | 'start_unknown'
+                            | 'end_unknown'
+                            | 'edges_unknown'
+                            | 'break_unbridged'
+                            | 'minutes_above_counter'
+                            | 'counter_above_minutes';
+                        counterQuantity: number | null;
+                        minuteQuantity: number;
+                        edgeUncertaintyQuantity: number;
+                        breaks: number;
+                    }>;
+                } | null;
+            };
             warnings: Array<{code: string; message: string}>;
             missingConfigurationReasons: string[];
         };
@@ -4729,6 +4801,21 @@ export interface HostContract {
         params: {shellyID: string; id: number; config: Record<string, unknown>};
         result: Record<string, unknown>;
     };
+    /** Arm or disarm the camera and change privacy mode. */
+    'camera.set': {params: unknown; result: null};
+    /** Play one built-in sound or an Opus file on device storage. */
+    'camera.playsound': {params: unknown; result: null};
+    /** Accept a client SDP offer and return the camera SDP answer. */
+    'camera.streamer.getanswer': {
+        params: {
+            shellyID: string;
+            sdp: string;
+            ice_servers: string[];
+            stream_id?: number;
+            session_id?: string;
+        };
+        result: {session_id: string; sdp: string};
+    };
     /** Camera.GetConfig. */
     'camera.getconfig': {
         params: {shellyID: string; id: number};
@@ -5024,6 +5111,17 @@ export interface HostContract {
             dashboardId?: number;
         };
         result: {
+            incompleteRanges: Array<{
+                device: string;
+                channel: number;
+                kind: 'missing_records' | 'counter_mismatch';
+                tag: string;
+                from: string;
+                to: string;
+                expectedWh: number | null;
+                storedWh: number | null;
+            }>;
+            incompleteRangeCount: number;
             from: string;
             to: string;
             granularity: '15 minutes' | '1 hour' | '1 day' | '1 month';
@@ -6634,6 +6732,7 @@ export interface HostContract {
                 }>;
                 createdAt: string;
                 updatedAt: string | null;
+                revision: number;
             }>;
             total: number;
         };
@@ -6732,6 +6831,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** Fetch per-dashboard user preferences (tariff, currency, default range, enabled metrics, ...). Returns defaults when unset. */
@@ -6934,6 +7034,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** Patch name / dashboardType / scope. scope: null clears every axis; scope: { locationId | groupId | tagId } (exactly one) replaces the current axis. Cross-org refs rejected with DomainError CrossOrgReference. */
@@ -7047,6 +7148,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** Delete a dashboard and all its items. */
@@ -7252,6 +7354,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** Insert N items in one call. Returns the updated dashboard. */
@@ -7379,6 +7482,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** Patch size / entitySubId / widgetConfig / order / mobileLayout. Returns updated dashboard. */
@@ -7487,6 +7591,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** Remove a single item. Returns updated dashboard. */
@@ -7583,6 +7688,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** Atomically set item order from the supplied id sequence. Returns updated dashboard. */
@@ -7679,9 +7785,10 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
-    /** Replace all items in one transaction. Returns updated dashboard. */
+    /** Replace all items in one transaction. With expectedRevision, refuses with ResourceConflict when the dashboard changed since that revision. Returns updated dashboard. */
     'dashboard.item.setall': {
         params: {
             dashboardId: number;
@@ -7714,6 +7821,7 @@ export interface HostContract {
                 gridW?: number | null;
                 gridH?: number | null;
             }>;
+            expectedRevision?: number;
         };
         result: {
             id: number;
@@ -7806,6 +7914,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** List templates available to the org (org-scoped + builtins; org overrides shadow). */
@@ -8691,6 +8800,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** Export a dashboard. format: 'fm' (default) returns the Dashboard shape; 'grafana' returns Grafana JSON (schemaVersion 39). */
@@ -8798,6 +8908,7 @@ export interface HostContract {
             }>;
             createdAt: string;
             updatedAt: string | null;
+            revision: number;
         };
     };
     /** List recent activity for one dashboard (create, update, share, etc.). Newest first; clamped to 200 entries. */
@@ -8875,11 +8986,51 @@ export interface HostContract {
     };
     /** Device configuration profiles. */
     'device.getsetup': {
-        params: {shellyID?: string; mode?: 'json' | 'rpc'};
+        params: {
+            shellyID?: string;
+            mode?: 'json' | 'rpc';
+            profileKey?: string;
+            configName?: string;
+            expectedConfig?: Record<string, unknown>;
+        };
         result: Record<
             string,
             Record<string, Record<string, unknown> | string[]>
         >;
+    };
+    /** Reviewed configuration field definitions. Actual device firmware decides support and device-specific limits. */
+    'device.getconfigurationcatalog': {
+        params: Record<string, never>;
+        result: {
+            version: number;
+            components: Array<{
+                key: string;
+                namespace: string;
+                indexed: boolean;
+                label: string;
+                category: string;
+                source: string;
+                reviewed: boolean;
+                configurable?: boolean;
+                aliases: string[];
+                fields: Array<{
+                    path: string;
+                    label: string;
+                    section: string;
+                    description: string;
+                    resetLabel?: string;
+                    schema: Record<string, unknown>;
+                }>;
+            }>;
+        };
+    };
+    /** Validate a native configuration patch without saving it or sending device commands. */
+    'device.validateconfiguration': {
+        params: {config: Record<string, unknown>};
+        result: {
+            valid: boolean;
+            issues: Array<{field: string; code: string; error: string}>;
+        };
     };
     /** Raw device RPC escape hatch for advanced/admin integrations. Prefer semantic Fleet Manager APIs for product flows. */
     'device.call': {
@@ -8887,6 +9038,7 @@ export interface HostContract {
             shellyID: string;
             method: string;
             params?: Record<string, unknown>;
+            actionId?: string;
         };
         result: Record<string, unknown>;
     };
@@ -8896,6 +9048,7 @@ export interface HostContract {
             shellyIDs: string[];
             method: string;
             params?: Record<string, unknown>;
+            actionId?: string;
         };
         result: {
             method: string;
@@ -8949,7 +9102,7 @@ export interface HostContract {
             costCenter: string | null;
         };
     };
-    /** Permanently purge a device and all its history. Irreversible — the everyday delete should use Retire. */
+    /** Permanently delete a device. It is removed at once; its data is deleted in the background. Irreversible — the everyday delete should use Retire. */
     'device.delete': {params: {shellyID: string}; result: {deleted: string}};
     /** Retire (soft-delete) a device: hide it from fleet lists but keep its id and history. Reversible via Restore. */
     'device.retire': {params: {shellyID: string}; result: {retired: string}};
@@ -9220,7 +9373,7 @@ export interface HostContract {
             }>;
         };
     };
-    /** Device online/offline timeline over a time range. */
+    /** Device status field timeline over a time range. Energy meter fields (em, em1, em1data, emdata channel totals) are read from the energy store; channel totals return the cumulative meter counter at 15-minute steps. Sensor reading fields (temperature, humidity, illuminance, bthomesensor) are rejected with invalid params; use Sensor.Query. */
     'device.getstatustimeline': {
         params: {shellyID: string; field: string; from: string; to: string};
         result: {
@@ -9235,7 +9388,7 @@ export interface HostContract {
             }>;
         };
     };
-    /** Device status chart time-series. */
+    /** Device status chart time-series. Energy meter fields (em, em1, em1data, emdata channel totals) are read from the energy store; channel totals return the cumulative meter counter at 15-minute steps. Sensor reading fields (temperature, humidity, illuminance, bthomesensor) are rejected with invalid params; use Sensor.Query. */
     'device.getstatushistory': {
         params: {shellyID: string; field: string; from: string; to: string};
         result: {
@@ -10278,6 +10431,16 @@ export interface HostContract {
             };
         };
     };
+    /** Close the live socket of a device in this organization by its device id. Relief when a socket that never proved itself holds the id. */
+    'deviceingress.connection.disconnectsession': {
+        params: {shellyID: string; reason?: string};
+        result: {success: boolean};
+    };
+    /** Platform admin: take a contested device id away from the organization that holds it, close its socket, so the real owner can bind it. */
+    'deviceingress.connection.releasecontestedid': {
+        params: {shellyID: string};
+        result: {success: boolean};
+    };
     /** List rejected ingress attempts with fixable/blocked filters. */
     'deviceingress.rejection.list': {
         params: {
@@ -10689,6 +10852,7 @@ export interface HostContract {
                     | 'not_applied'
                     | 'send_failed'
                     | 'cancelled_by_operator'
+                    | 'session_unproven'
                     | null;
                 sentAt: string | null;
                 createdBy: string;
@@ -10732,6 +10896,7 @@ export interface HostContract {
                     | 'not_applied'
                     | 'send_failed'
                     | 'cancelled_by_operator'
+                    | 'session_unproven'
                     | null;
                 sentAt: string | null;
                 createdBy: string;
@@ -10769,6 +10934,7 @@ export interface HostContract {
                     | 'not_applied'
                     | 'send_failed'
                     | 'cancelled_by_operator'
+                    | 'session_unproven'
                     | null;
                 sentAt: string | null;
                 createdBy: string;
@@ -11128,7 +11294,7 @@ export interface HostContract {
             errors?: unknown[];
         };
     };
-    /** Unified time-series read for energy (device_em.stats) and sensor (device_sensor) tags. Group / devices / fleet scope selected by params. Mixed tag sets fan out in parallel. Values are scaled to display units (kWh / kvarh / V / A / W / VA / °C / % / lux). Optional pricing uses stored tariffs and device/channel assignments over the same commodity/electricalSource slice; it is limited to 30 days and reports partial/unconfigured coverage explicitly. Omit limit to return the full set (up to the server OOM ceiling); set limit to paginate. total is a lower bound, not exact — has_more is the authoritative "more data exists" signal. */
+    /** Time-series read for energy (device_em.stats) tags. Sensor history is read with Sensor.Query. Group / devices / fleet scope selected by params. Values are scaled to display units (kWh / kvarh / V / A / W / VA). Optional pricing uses stored tariffs and device/channel assignments over the same commodity/electricalSource slice; it is limited to 30 days and reports partial/unconfigured coverage explicitly. Omit limit to return the full set (up to the server OOM ceiling); set limit to paginate. total is a lower bound, not exact — has_more is the authoritative "more data exists" signal. */
     'energy.query': {
         params: {
             from: string;
@@ -11171,22 +11337,6 @@ export interface HostContract {
                 | 'cycles'
                 | 'charge_ah'
                 | 'discharge_ah'
-                | 'temperature'
-                | 'humidity'
-                | 'luminance'
-                | 'pressure'
-                | 'dewpoint'
-                | 'co2'
-                | 'tvoc'
-                | 'pm25'
-                | 'pm10'
-                | 'moisture'
-                | 'uv'
-                | 'conductivity'
-                | 'wind_direction'
-                | 'precipitation'
-                | 'battery'
-                | 'distance'
             >;
             commodity?: 'electricity' | 'water' | 'gas' | 'heat';
             electricalSource?: 'ac_mains' | 'dc_pv' | 'dc_battery' | 'dc_bus';
@@ -11211,9 +11361,24 @@ export interface HostContract {
             offset?: number;
             groupBy?: 'meter' | 'role' | 'kind' | 'utility';
             totals?: boolean;
-            pricing?: {tariffId?: number; exportTariffId?: number};
+            pricing?: {
+                tariffId?: number;
+                exportTariffId?: number;
+                summaryOnly?: boolean;
+            };
         };
         result: {
+            incompleteRanges: Array<{
+                device: string;
+                channel: number;
+                kind: 'missing_records' | 'counter_mismatch';
+                tag: string;
+                from: string;
+                to: string;
+                expectedWh: number | null;
+                storedWh: number | null;
+            }>;
+            incompleteRangeCount: number;
             items: Array<{
                 bucket: string;
                 meterId?: number;
@@ -11226,10 +11391,8 @@ export interface HostContract {
                 tag: string;
                 domain: string;
                 value: number;
-                min?: number | null;
-                max?: number | null;
                 phase?: 'a' | 'b' | 'c';
-                source?: string;
+                completeness?: 'tracked' | 'untracked';
             }>;
             groups?: Array<{
                 bucket: string;
@@ -11238,6 +11401,7 @@ export interface HostContract {
                 label: string;
                 unit: string;
                 value: number;
+                completeness?: 'tracked' | 'untracked';
             }>;
             total: number;
             limit: number;
@@ -11327,6 +11491,17 @@ export interface HostContract {
             baselineKWhPerDay?: number;
         };
         result: {
+            incompleteRanges: Array<{
+                device: string;
+                channel: number;
+                kind: 'missing_records' | 'counter_mismatch';
+                tag: string;
+                from: string;
+                to: string;
+                expectedWh: number | null;
+                storedWh: number | null;
+            }>;
+            incompleteRangeCount: number;
             projectedKWh: number;
             projectedCost: number;
             confidenceBand: number | null;
@@ -11533,7 +11708,7 @@ export interface HostContract {
                 | 'temperature'
                 | 'humidity'
                 | 'co2'
-                | 'luminance'
+                | 'illuminance'
                 | 'pressure'
                 | 'moisture';
             minWeeks?: number;
@@ -11554,7 +11729,7 @@ export interface HostContract {
                 | 'temperature'
                 | 'humidity'
                 | 'co2'
-                | 'luminance'
+                | 'illuminance'
                 | 'pressure'
                 | 'moisture';
             binScheme: 'day_type_hour' | 'hour_of_week' | null;
@@ -12617,7 +12792,7 @@ export interface HostContract {
     /** Bulk enable/disable auto-update. */
     'firmware.setautoupdatebulk': {
         params: {shellyIDs: string[]; enabled: boolean};
-        result: {updated: string[]};
+        result: {updated: string[]; denied?: string[]};
     };
     /** Return the current auto-update status for a device. */
     'firmware.getautoupdatestatus': {
@@ -12637,7 +12812,7 @@ export interface HostContract {
     /** Bulk set the auto-update mode for a list of devices. */
     'firmware.setautoupdatemodebulk': {
         params: {shellyIDs: string[]; mode: 'off' | 'stable' | 'beta'};
-        result: {updated: string[]};
+        result: {updated: string[]; denied?: string[]};
     };
     /** Return the global default firmware channel (stable/beta). */
     'firmware.getautoupdatechannel': {
@@ -15517,6 +15692,44 @@ export interface HostContract {
     };
     /** Revoke one remembered approval, so the next matching AI action asks a person again. revoked is false when no such approval is yours to revoke. */
     'mcp_approval.revoke': {params: {id: string}; result: {revoked: boolean}};
+    /** Whether routine mode is on for one AI key, until when, and its limits. */
+    'mcp_approval.getroutinemode': {
+        params: {keyId: string};
+        result: {
+            enabled: boolean;
+            blocked: boolean;
+            startedAt?: string;
+            expiresAt?: string;
+            declines: number;
+            maxDeclines: number;
+            maxMinutes: number;
+            isOwner: boolean;
+            canEnable: boolean;
+            canDisable: boolean;
+            canBlock: boolean;
+        };
+    };
+    /** Routine mode lets one AI key run a fixed list of writes without a prompt for a limited time: device on, off, level and position controls, and name and layout edits. Only a person's own session can set it, never a key. It never covers other device methods (settings, scripts, firmware, network) or sensitive, credential or automation writes. It ends at its deadline, after repeated declined prompts, or when switched off. A block by an organization manager stops the owner from switching it on again. */
+    'mcp_approval.setroutinemode': {
+        params: {
+            keyId: string;
+            action: 'enable' | 'disable' | 'block' | 'unblock';
+            durationMin?: number;
+        };
+        result: {
+            enabled: boolean;
+            blocked: boolean;
+            startedAt?: string;
+            expiresAt?: string;
+            declines: number;
+            maxDeclines: number;
+            maxMinutes: number;
+            isOwner: boolean;
+            canEnable: boolean;
+            canDisable: boolean;
+            canBlock: boolean;
+        };
+    };
     /** Return the mcp_approval namespace contract (methods, schemas, permissions, errors). */
     'mcp_approval.describe': {
         params: Record<string, unknown>;
@@ -15835,7 +16048,10 @@ export interface HostContract {
                 isAdmin: boolean;
             };
             permissions: Record<string, unknown>;
-            uiCapabilities: {components: Record<string, unknown>};
+            uiCapabilities: {
+                components: Record<string, unknown>;
+                manageOrganizationSettings?: boolean;
+            };
             devices: {
                 visible: boolean;
                 items: Array<Record<string, unknown>>;
@@ -16512,7 +16728,7 @@ export interface HostContract {
         result: {
             dryRun: true;
             bundle: Record<string, unknown>;
-            warnings: Array<{path: string; message: string}>;
+            warnings: Array<{path: string; message: string; code?: string}>;
         };
     };
     /** Validate a Fleet Manager notification bundle and return create/update/unsupported operations. No data is written. */
@@ -16530,12 +16746,16 @@ export interface HostContract {
                 key: string;
                 action: 'create' | 'update' | 'unsupported';
                 message: string;
-                conflicts: Array<{path: string; message: string}>;
+                conflicts: Array<{
+                    path: string;
+                    message: string;
+                    code?: string;
+                }>;
                 requiresSecretMapping: boolean;
                 mappingKeys: string[];
             }>;
-            warnings: Array<{path: string; message: string}>;
-            conflicts: Array<{path: string; message: string}>;
+            warnings: Array<{path: string; message: string; code?: string}>;
+            conflicts: Array<{path: string; message: string; code?: string}>;
         };
     };
     /** Apply safe notification bundle resources. Routing policies and on-call schedules are written; secret-bearing channels are skipped until secret mapping is supplied. */
@@ -16553,7 +16773,11 @@ export interface HostContract {
                 key: string;
                 action: 'create' | 'update' | 'unsupported';
                 message: string;
-                conflicts: Array<{path: string; message: string}>;
+                conflicts: Array<{
+                    path: string;
+                    message: string;
+                    code?: string;
+                }>;
                 requiresSecretMapping: boolean;
                 mappingKeys: string[];
             }>;
@@ -16562,7 +16786,11 @@ export interface HostContract {
                 key: string;
                 action: 'create' | 'update' | 'unsupported';
                 message: string;
-                conflicts: Array<{path: string; message: string}>;
+                conflicts: Array<{
+                    path: string;
+                    message: string;
+                    code?: string;
+                }>;
                 requiresSecretMapping: boolean;
                 mappingKeys: string[];
             }>;
@@ -16571,12 +16799,16 @@ export interface HostContract {
                 key: string;
                 action: 'create' | 'update' | 'unsupported';
                 message: string;
-                conflicts: Array<{path: string; message: string}>;
+                conflicts: Array<{
+                    path: string;
+                    message: string;
+                    code?: string;
+                }>;
                 requiresSecretMapping: boolean;
                 mappingKeys: string[];
             }>;
-            warnings: Array<{path: string; message: string}>;
-            conflicts: Array<{path: string; message: string}>;
+            warnings: Array<{path: string; message: string; code?: string}>;
+            conflicts: Array<{path: string; message: string; code?: string}>;
         };
     };
     /** Export the native FM notification bundle for the caller org. Secrets are never exported. */
@@ -16585,7 +16817,7 @@ export interface HostContract {
         result: {
             dryRun: true;
             bundle: Record<string, unknown>;
-            warnings: Array<{path: string; message: string}>;
+            warnings: Array<{path: string; message: string; code?: string}>;
         };
     };
     /** Convert Grafana provisioning JSON into an FM notification bundle candidate. Dry-run only; secrets are omitted with warnings. */
@@ -16594,7 +16826,7 @@ export interface HostContract {
         result: {
             dryRun: true;
             bundle: Record<string, unknown>;
-            warnings: Array<{path: string; message: string}>;
+            warnings: Array<{path: string; message: string; code?: string}>;
         };
     };
     /** Convert Prometheus Alertmanager JSON-style config into an FM notification bundle candidate. Dry-run only; secrets are omitted with warnings. */
@@ -16603,7 +16835,7 @@ export interface HostContract {
         result: {
             dryRun: true;
             bundle: Record<string, unknown>;
-            warnings: Array<{path: string; message: string}>;
+            warnings: Array<{path: string; message: string; code?: string}>;
         };
     };
     /** Convert an FM notification bundle into Grafana provisioning JSON. Dry-run only; secrets are never exported. */
@@ -16616,7 +16848,7 @@ export interface HostContract {
         result: {
             dryRun: true;
             config: Record<string, unknown>;
-            warnings: Array<{path: string; message: string}>;
+            warnings: Array<{path: string; message: string; code?: string}>;
         };
     };
     /** Convert an FM notification bundle into Prometheus Alertmanager JSON-style config. Dry-run only; secrets are never exported. */
@@ -16629,7 +16861,7 @@ export interface HostContract {
         result: {
             dryRun: true;
             config: Record<string, unknown>;
-            warnings: Array<{path: string; message: string}>;
+            warnings: Array<{path: string; message: string; code?: string}>;
         };
     };
     /** List notification preferences for the authenticated user in the caller org. */
@@ -19001,6 +19233,7 @@ export interface HostContract {
             id: string;
             name: string | null;
             displayName: string | null;
+            countryCode: string | null;
             timezoneDefault: string;
             localeDefault: string;
             currencyDefault: string | null;
@@ -19015,6 +19248,7 @@ export interface HostContract {
         params: {
             patch: {
                 displayName?: string | null;
+                countryCode?: string | null;
                 timezoneDefault?: string | null;
                 localeDefault?: string | null;
                 currencyDefault?: string | null;
@@ -19028,6 +19262,7 @@ export interface HostContract {
             id: string;
             name: string | null;
             displayName: string | null;
+            countryCode: string | null;
             timezoneDefault: string;
             localeDefault: string;
             currencyDefault: string | null;
@@ -19035,6 +19270,158 @@ export interface HostContract {
             brandInitials: string | null;
             brandColor: string | null;
             metadata: Record<string, unknown>;
+        };
+    };
+    /** Prepare an organization ZIP in the background. Only the requester can download it; prepared copies expire after seven days. */
+    'organization.requestexport': {
+        params: {idempotencyKey: string};
+        result: {
+            id: string;
+            state:
+                | 'queued'
+                | 'preparing'
+                | 'ready'
+                | 'failed'
+                | 'expired'
+                | 'revoked';
+            requestedAt: string;
+            expiresAt: string | null;
+            failureCode: string | null;
+        };
+    };
+    /** Read the requested export or the latest export owned by the current caller. */
+    'organization.getexport': {
+        params: {exportId?: string};
+        result: {
+            job: {
+                id: string;
+                state:
+                    | 'queued'
+                    | 'preparing'
+                    | 'ready'
+                    | 'failed'
+                    | 'expired'
+                    | 'revoked';
+                requestedAt: string;
+                expiresAt: string | null;
+                failureCode: string | null;
+            } | null;
+        };
+    };
+    /** Read designated owner eligibility and closure readiness without requesting deletion. */
+    'organization.getdeletioneligibility': {
+        params: Record<string, never>;
+        result: {eligible: boolean; reason: string; ownerUserId: string | null};
+    };
+    /** Explicitly assign the initial organization owner to a current human member. */
+    'organization.assigndeletionowner': {
+        params: {userId: string};
+        result: {ownerUserId: string};
+    };
+    /** Transfer organization ownership to another current human member. */
+    'organization.transferdeletionowner': {
+        params: {userId: string};
+        result: {ownerUserId: string};
+    };
+    /** Confirm irreversible automatic deletion using the exact current organization name. Requires a designated owner with current tenant-wide authority. Admission fails closed until all activation integrations are verified. SQL-stage acknowledgment is not full erasure. */
+    'organization.requestdeletion': {
+        params: {
+            idempotencyKey: string;
+            confirmation: 'DELETE_ORGANIZATION_IRREVERSIBLY';
+            organizationName: string;
+            scopeVersion: 2;
+        };
+        result: {
+            id: string;
+            organizationId: string;
+            kind: 'organization_deletion';
+            scopeVersion: 1 | 2;
+            state:
+                | 'pending'
+                | 'cancelled'
+                | 'deleting'
+                | 'awaiting_handlers'
+                | 'active_data_deleted';
+            stage?: 'pending_sql' | 'sql_core_deleted' | 'active_data_deleted';
+            backupDisposition?: 'pending_policy';
+            failureCode?: string | null;
+            waitingFor?:
+                | 'journal'
+                | 'writers'
+                | 'archives'
+                | 'provider'
+                | 'redis'
+                | null;
+            requestedBy: string;
+            requestedAt: string;
+            cancelledBy: string | null;
+            cancelledAt: string | null;
+        };
+    };
+    /** List automatic operations and legacy manual requests in the caller organization, newest first. SQL-stage completion is not full erasure. Cursor is the last returned ID; default limit 20, maximum 100. */
+    'organization.listdeletionrequests': {
+        params: {limit?: number; cursor?: string};
+        result: {
+            requests: Array<{
+                id: string;
+                organizationId: string;
+                kind: 'organization_deletion';
+                scopeVersion: 1 | 2;
+                state:
+                    | 'pending'
+                    | 'cancelled'
+                    | 'deleting'
+                    | 'awaiting_handlers'
+                    | 'active_data_deleted';
+                stage?:
+                    | 'pending_sql'
+                    | 'sql_core_deleted'
+                    | 'active_data_deleted';
+                backupDisposition?: 'pending_policy';
+                failureCode?: string | null;
+                waitingFor?:
+                    | 'journal'
+                    | 'writers'
+                    | 'archives'
+                    | 'provider'
+                    | 'redis'
+                    | null;
+                requestedBy: string;
+                requestedAt: string;
+                cancelledBy: string | null;
+                cancelledAt: string | null;
+            }>;
+            nextCursor: string | null;
+        };
+    };
+    /** Cancel legacy manual pending intent only. Automatic irreversible deletion cannot be cancelled. */
+    'organization.canceldeletionrequest': {
+        params: {requestId: string};
+        result: {
+            id: string;
+            organizationId: string;
+            kind: 'organization_deletion';
+            scopeVersion: 1 | 2;
+            state:
+                | 'pending'
+                | 'cancelled'
+                | 'deleting'
+                | 'awaiting_handlers'
+                | 'active_data_deleted';
+            stage?: 'pending_sql' | 'sql_core_deleted' | 'active_data_deleted';
+            backupDisposition?: 'pending_policy';
+            failureCode?: string | null;
+            waitingFor?:
+                | 'journal'
+                | 'writers'
+                | 'archives'
+                | 'provider'
+                | 'redis'
+                | null;
+            requestedBy: string;
+            requestedAt: string;
+            cancelledBy: string | null;
+            cancelledAt: string | null;
         };
     };
     /** Return the caller organization's default timezone + locale. */
@@ -19150,83 +19537,6 @@ export interface HostContract {
             errors?: unknown[];
         };
     };
-    /** permission.GetRoles — return Zitadel built-in role keys held by a user. */
-    'permission.getroles': {
-        params: {userId: string};
-        result: {
-            userId: string;
-            roleKeys: Array<
-                | 'admin'
-                | 'manager'
-                | 'editor'
-                | 'installer'
-                | 'operator'
-                | 'automation_admin'
-                | 'auditor'
-                | 'viewer'
-            >;
-        };
-    };
-    /** permission.GrantRoles — grant one or more Zitadel built-in roles to a user. */
-    'permission.grantroles': {
-        params: {
-            userId: string;
-            roles: Array<
-                | 'admin'
-                | 'manager'
-                | 'editor'
-                | 'installer'
-                | 'operator'
-                | 'automation_admin'
-                | 'auditor'
-                | 'viewer'
-            >;
-        };
-        result: {
-            success: boolean;
-            userId: string;
-            roles: Array<
-                | 'admin'
-                | 'manager'
-                | 'editor'
-                | 'installer'
-                | 'operator'
-                | 'automation_admin'
-                | 'auditor'
-                | 'viewer'
-            >;
-        };
-    };
-    /** permission.RevokeRoles — remove one or more Zitadel built-in roles from a user. Deletes the project authorization entirely when no roles remain. */
-    'permission.revokeroles': {
-        params: {
-            userId: string;
-            roles: Array<
-                | 'admin'
-                | 'manager'
-                | 'editor'
-                | 'installer'
-                | 'operator'
-                | 'automation_admin'
-                | 'auditor'
-                | 'viewer'
-            >;
-        };
-        result: {
-            success: boolean;
-            userId: string;
-            roles: Array<
-                | 'admin'
-                | 'manager'
-                | 'editor'
-                | 'installer'
-                | 'operator'
-                | 'automation_admin'
-                | 'auditor'
-                | 'viewer'
-            >;
-        };
-    };
     /** permission.ListAdministrators — list users with administrator role on the resolved organization. */
     'permission.listadministrators': {
         params: Record<string, never>;
@@ -19315,6 +19625,7 @@ export interface HostContract {
                     | 'integration'
                     | 'automation'
                 >;
+                tenant_wide_grant_needs_reason: boolean;
                 version: number;
                 created_at: string;
                 updated_at: string;
@@ -19365,6 +19676,7 @@ export interface HostContract {
                 | 'integration'
                 | 'automation'
             >;
+            tenant_wide_grant_needs_reason: boolean;
             version: number;
             created_at: string;
             updated_at: string;
@@ -19426,6 +19738,7 @@ export interface HostContract {
                 | 'integration'
                 | 'automation'
             >;
+            tenant_wide_grant_needs_reason: boolean;
             version: number;
             created_at: string;
             updated_at: string;
@@ -19487,6 +19800,7 @@ export interface HostContract {
                 | 'integration'
                 | 'automation'
             >;
+            tenant_wide_grant_needs_reason: boolean;
             version: number;
             created_at: string;
             updated_at: string;
@@ -20196,6 +20510,7 @@ export interface HostContract {
             expiresAt?: string | null;
             bytes?: number | null;
             error?: string | null;
+            errorCode?: number | null;
         };
     };
     /** Cancel a pending/running report job owned by the caller. Ready and failed jobs are returned unchanged. */
@@ -20839,8 +21154,6 @@ export interface HostContract {
             scope?: {groupId?: number; locationId?: number; tagId?: number};
             devices?: string[];
             bucket?:
-                | '1 minute'
-                | '5 minutes'
                 | '15 minutes'
                 | '30 minutes'
                 | '1 hour'
@@ -20878,7 +21191,7 @@ export interface HostContract {
             };
         };
     };
-    /** Discrete event history from device_sensor.events (append-only: binary sensors record on state change, buttons record every push). devices is a required shellyID allowlist — no group/location/tag/fleet scope yet. kind narrows to one event kind; omit for all kinds. Paged newest-first by limit (default 5000, max 20000) + offset; unlike Energy.Query an omitted limit still pages at the default. total is a lower bound — has_more is authoritative. */
+    /** Discrete event history from device_sensor.events (append-only: binary sensors record on state change, buttons record every push). Flood and Smoke reconnect readings also appear, marked observation=reconnect; their timestamp is when the state was observed. devices is a required shellyID allowlist — no group/location/tag/fleet scope yet. kind narrows to one event kind; omit for all kinds. Paged newest-first by limit (default 5000, max 20000) + offset; unlike Energy.Query an omitted limit still pages at the default. total is a lower bound — has_more is authoritative. */
     'sensor.events': {
         params: {
             from: string;
@@ -20897,6 +21210,7 @@ export interface HostContract {
                 kind: string;
                 channel: number | null;
                 state: number;
+                observation?: 'reconnect';
                 roleKey?: string;
             }>;
             total: number;
@@ -21184,7 +21498,7 @@ export interface HostContract {
             errors?: unknown[];
         };
     };
-    /** Smoke.SetConfig — alarm config (mute, thresholds, name). */
+    /** Smoke.SetConfig updates the sensor name. Use Smoke.Mute to silence the alarm. */
     'smoke.setconfig': {
         params: {shellyID: string; id: number; config: Record<string, unknown>};
         result: {restart_required: boolean};
@@ -21217,7 +21531,12 @@ export interface HostContract {
     };
     /** Upsert a value under a registry key. */
     'storage.setitem': {
-        params: {registry?: string; key: string; value: unknown};
+        params: {
+            registry?: string;
+            key: string;
+            value: unknown;
+            expectedValue?: unknown;
+        };
         result: {updated: string};
     };
     /** Read a value by key. */
@@ -21227,7 +21546,7 @@ export interface HostContract {
     };
     /** Delete a value by key. */
     'storage.removeitem': {
-        params: {registry?: string; key: string};
+        params: {registry?: string; key: string; expectedValue?: unknown};
         result: {removed: string};
     };
     /** List readable keys in a registry. */
@@ -21369,9 +21688,60 @@ export interface HostContract {
             'dev-mode': boolean;
         };
     };
-    /** Submit frontend interaction counters for observability. */
+    /** Submit frontend counters and an optional latest browser resource snapshot. Browser snapshots require a live authenticated WebSocket; null clears the report. */
     'system.submittelemetry': {
         params: {
+            browserResources?: {
+                ui: string;
+                enabled: boolean;
+                startedAt: number | null;
+                sampledAt: number;
+                availability: {
+                    resource: 'off' | 'active' | 'unsupported' | 'failed';
+                    longtask: 'off' | 'active' | 'unsupported' | 'failed';
+                    event: 'off' | 'active' | 'unsupported' | 'failed';
+                };
+                memory: {
+                    status:
+                        | 'unsupported'
+                        | 'idle'
+                        | 'pending'
+                        | 'measured'
+                        | 'failed';
+                    bytes?: number;
+                    measuredAt?: number;
+                };
+                pages: Array<{
+                    page:
+                        | 'overview'
+                        | 'devices'
+                        | 'organize'
+                        | 'dash'
+                        | 'settings'
+                        | 'alerts'
+                        | 'energy'
+                        | 'reports'
+                        | 'operations'
+                        | 'map'
+                        | 'billing'
+                        | 'parking'
+                        | 'bookings'
+                        | 'login'
+                        | 'other';
+                    visibility: 'visible' | 'hidden';
+                    observedMs: number;
+                    resources: number;
+                    transferBytes: number;
+                    zeroTransferResources: number;
+                    longTasks: number;
+                    longTaskMs: number;
+                    slowEvents: number;
+                    slowEventMaxMs: number;
+                    navigations?: number;
+                    navigationMaxMs?: number;
+                    navigationP75Ms?: number;
+                }>;
+            } | null;
             counts?: Record<string, number>;
             clicks?: number;
             wsTelemetry?: {
@@ -21381,6 +21751,71 @@ export interface HostContract {
             };
         };
         result: null;
+    };
+    /** Read latest browser resource reports for live connections in the caller organization on this process. Reports are diagnostic claims, not authorization or fleet-wide history. */
+    'system.getbrowserresources': {
+        params: {limit?: number};
+        result: {
+            enabled: boolean;
+            collectedAt: number;
+            total: number;
+            truncated: boolean;
+            reports: Array<{
+                connectionId: string;
+                receivedAt: number;
+                snapshot: {
+                    ui: string;
+                    enabled: boolean;
+                    startedAt: number | null;
+                    sampledAt: number;
+                    availability: {
+                        resource: 'off' | 'active' | 'unsupported' | 'failed';
+                        longtask: 'off' | 'active' | 'unsupported' | 'failed';
+                        event: 'off' | 'active' | 'unsupported' | 'failed';
+                    };
+                    memory: {
+                        status:
+                            | 'unsupported'
+                            | 'idle'
+                            | 'pending'
+                            | 'measured'
+                            | 'failed';
+                        bytes?: number;
+                        measuredAt?: number;
+                    };
+                    pages: Array<{
+                        page:
+                            | 'overview'
+                            | 'devices'
+                            | 'organize'
+                            | 'dash'
+                            | 'settings'
+                            | 'alerts'
+                            | 'energy'
+                            | 'reports'
+                            | 'operations'
+                            | 'map'
+                            | 'billing'
+                            | 'parking'
+                            | 'bookings'
+                            | 'login'
+                            | 'other';
+                        visibility: 'visible' | 'hidden';
+                        observedMs: number;
+                        resources: number;
+                        transferBytes: number;
+                        zeroTransferResources: number;
+                        longTasks: number;
+                        longTaskMs: number;
+                        slowEvents: number;
+                        slowEventMaxMs: number;
+                        navigations?: number;
+                        navigationMaxMs?: number;
+                        navigationP75Ms?: number;
+                    }>;
+                };
+            }>;
+        };
     };
     /** Subscribe the current websocket to runtime events. Per-event options.events[name] may include a paths: string[] of dot-path declarations (e.g. ["switch:0.output","sys.unixtime"]). When paths is present the server only fires when one of those fields actually changed, and only those fields are sent. Omit paths to receive today’s full payload (back-compat). */
     'system.subscribe': {
@@ -21407,6 +21842,7 @@ export interface HostContract {
                 id: string;
                 name: string | null;
                 displayName: string | null;
+                countryCode: string | null;
                 timezoneDefault: string;
                 localeDefault: string;
                 currencyDefault: string | null;
@@ -21578,7 +22014,7 @@ export interface HostContract {
     };
     /** Return recent in-memory runtime metric history. */
     'system.health.gethistory': {
-        params: Record<string, never>;
+        params: {range?: '15m' | '1h' | '24h'; points?: number};
         result: {
             history: Array<{ts: number; metrics: Record<string, unknown>}>;
         };
@@ -22985,9 +23421,13 @@ export interface HostContract {
             canWrite: boolean;
             isAdmin: boolean;
             isPlatformAdmin: boolean;
+            canReadIdentityInstanceSettings?: boolean;
+            canManageIdentityInstanceSettings?: boolean;
             isViewer: boolean;
             effectiveShape: Record<string, unknown>;
             uiCapabilities: Record<string, unknown>;
+            canViewServerLogs: boolean;
+            canViewServerHealth: boolean;
             userId: string | null;
             username: string | null;
             displayName: string | null;
@@ -23051,7 +23491,7 @@ export interface HostContract {
             has_more: boolean;
         };
     };
-    /** Return the resolved effective shape from the new authz resolver — built-in roles + group + direct assignments unioned, with provenance. */
+    /** Return the resolved effective shape, with provenance. Rights are the user's direct and group assignments; a Zitadel login role carries none. */
     'user.geteffectivepermissionsv2': {
         params: {userId: string};
         result: {
@@ -23070,7 +23510,6 @@ export interface HostContract {
             action: string;
             resourceType: string;
             resourceId?: string | number;
-            builtInRoles?: string[];
         };
         result: {
             decision: boolean;
@@ -23127,7 +23566,7 @@ export interface HostContract {
         };
         result: {success: boolean; assignmentId: string};
     };
-    /** Provision a Zitadel user with a persona. The persona is required: it resolves to the project role the user needs to sign in, and without that grant the user authenticates but is refused at token issue. The persona is also attached as an FM assignment, which is what the permission resolver reads, and any persona may be narrowed with scope. */
+    /** Provision a Zitadel user with a persona. The persona is required and is attached as an FM assignment, the only source of rights; any persona may be narrowed with scope. No Zitadel role is granted. */
     'user.createzitadeluser': {
         params: {
             personaId: string;
@@ -23196,7 +23635,7 @@ export interface HostContract {
             has_more: boolean;
         };
     };
-    /** Create a Zitadel service user. Role is optional; users without a role or FM assignment have no FM access. */
+    /** Create a Zitadel service user. Optional role is recorded as an assignment of that persona at whole-organization scope; without an assignment the user has no FM access. */
     'user.createserviceuser': {
         params: {
             userName: string;

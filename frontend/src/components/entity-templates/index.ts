@@ -1,16 +1,3 @@
-import type {Component} from 'vue';
-import {getEntityTemplate} from '@/config/entity-registry';
-
-/**
- * Resolve the entity template component for a given entity type.
- * Returns undefined if no dedicated template exists (falls back to generic EntityWidget).
- */
-export function resolveEntityTemplate(
-    entityType: string
-): Component | undefined {
-    return getEntityTemplate(entityType);
-}
-
 // Re-export individual templates for direct imports
 export {default as EntityTemplate_Cover} from './EntityTemplate_Cover.vue';
 export {default as EntityTemplate_Cury} from './EntityTemplate_Cury.vue';

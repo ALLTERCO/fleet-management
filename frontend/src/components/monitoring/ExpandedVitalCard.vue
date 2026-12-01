@@ -15,21 +15,22 @@
             </div>
             <div class="flex items-end justify-between gap-2">
                 <span class="text-sm font-mono font-semibold" :class="textColorClass">
-                    {{ value }}{{ suffix }}
+                    {{ value ?? 'Unavailable' }}{{ value === null ? '' : suffix }}
                 </span>
                 <SparkLine v-if="!isExpanded && sparkData.length > 1" :data="sparkData" :color="seriesColor" :width="60" :height="20" />
             </div>
             <!-- Stats row when expanded -->
             <div v-if="isExpanded && sparkData.length > 1" class="flex gap-4 mt-2 text-xs font-mono evc-label">
-                <span>Min: <span class="evc-stat-value">{{ stats.min }}{{ unit }}</span></span>
-                <span>Max: <span class="evc-stat-value">{{ stats.max }}{{ unit }}</span></span>
-                <span>Avg: <span class="evc-stat-value">{{ stats.avg }}{{ unit }}</span></span>
+                <span>Min: <span class="evc-stat-value">{{ stats.min }}{{ typeof stats.min === 'number' ? unit : '' }}</span></span>
+                <span>Max: <span class="evc-stat-value">{{ stats.max }}{{ typeof stats.max === 'number' ? unit : '' }}</span></span>
+                <span>Avg: <span class="evc-stat-value">{{ stats.avg }}{{ typeof stats.avg === 'number' ? unit : '' }}</span></span>
             </div>
         </div>
         <!-- Expanded chart -->
         <div v-if="isExpanded && sparkData.length > 1" class="px-4 pb-4" @click.stop>
             <TimeSeriesChart
                 :data="sparkData"
+                :timestamps="timestamps"
                 :label="label"
                 :color="seriesColor"
                 :unit="unit"
@@ -42,17 +43,21 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue';
+
 import {chartColors} from '@/helpers/chartUtils';
+
 import SparkLine from './SparkLine.vue';
-import type {Threshold} from './TimeSeriesChart.vue';
 import TimeSeriesChart from './TimeSeriesChart.vue';
+
+import type {Threshold} from './TimeSeriesChart.vue';
 
 const props = withDefaults(
     defineProps<{
         label: string;
-        value: string | number;
+        value: string | number | null;
         suffix?: string;
         sparkData?: number[];
+        timestamps: number[];
         color?: string;
         textColor?: string;
         unit?: string;
@@ -81,9 +86,10 @@ const textColorClass = computed(() => {
 });
 
 const stats = computed(() => {
-    if (props.sparkData.length === 0) return {min: 0, max: 0, avg: 0};
-    const nonZero = props.sparkData.filter((v) => v > 0);
-    const data = nonZero.length > 0 ? nonZero : props.sparkData;
+    const data = props.sparkData.filter(Number.isFinite);
+    if (data.length === 0) {
+        return {min: 'Unavailable', max: 'Unavailable', avg: 'Unavailable'};
+    }
     const min = Math.min(...data);
     const max = Math.max(...data);
     const avg = Math.round(data.reduce((a, b) => a + b, 0) / data.length);

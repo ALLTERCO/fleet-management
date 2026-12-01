@@ -43,18 +43,20 @@
 
 <script setup lang="ts">
 import {computed, inject} from 'vue';
+
 import MissingCard from '@/components/dashboard/MissingCard.vue';
 import EntityWidget from '@/components/widgets/EntityWidget.vue';
 import {
     ACTIONS_LIST_KEY,
     ENTITY_CACHE_KEY
 } from '@/composables/dashboardInjectionKeys';
-import type {DetailResolverContext} from '@/composables/useDashboardDetailResolver';
 import {resolveDashboardDetail} from '@/composables/useDashboardDetailResolver';
 import {resolveDashboardEntry} from '@/composables/useDashboardEntryRenderer';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
 import {useGroupsStore} from '@/stores/groups';
+
+import type {DetailResolverContext} from '@/composables/useDashboardDetailResolver';
 import type {DashboardEntry} from '@/types/dashboard-entry';
 
 const props = withDefaults(

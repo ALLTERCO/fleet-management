@@ -5,6 +5,7 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 // --- Param / response types ---------------------------------------------
@@ -16,6 +17,25 @@ export interface CameraShellyTarget {
 
 export interface CameraSetConfigParams extends CameraShellyTarget {
     config: Record<string, unknown>;
+}
+
+export interface CameraSetParams extends CameraShellyTarget {
+    arm?: boolean;
+    privacy?: boolean;
+}
+
+export type CameraPlaySoundParams = CameraShellyTarget &
+    (
+        | {sound: 'alert' | 'ding-dong' | 'notification'; file?: never}
+        | {file: string; sound?: never}
+    );
+
+export interface CameraStreamerGetAnswerParams {
+    shellyID: string;
+    sdp: string;
+    ice_servers: string[];
+    stream_id?: number;
+    session_id?: string;
 }
 
 export interface CameraGetCapabilitiesParams extends CameraShellyTarget {}
@@ -62,6 +82,24 @@ export interface CameraStorageListParams {
     shellyID: string;
     id?: number;
     offset?: number; // pagination — Storage.List returns a page from this index
+}
+
+export interface CameraStorageMedia {
+    media_id: string;
+    type?: string;
+    ts?: number;
+    size?: number;
+    duration?: number;
+    url?: string;
+    thumbnail_url?: string;
+    trigger?: {component?: string; id?: number; event?: string; ts?: number};
+}
+
+export interface CameraStorageListResponse {
+    items: CameraStorageMedia[];
+    total?: number;
+    offset?: number;
+    rev?: number;
 }
 
 export interface CameraStorageDeleteParams {
@@ -116,6 +154,49 @@ export const CAMERA_SET_CONFIG_SCHEMA: JsonSchema = {
     required: ['shellyID', 'id', 'config'],
     additionalProperties: false,
     properties: {shellyID: SHELLY_ID, id: CHANNEL_ID, config: CONFIG_OBJECT}
+};
+
+export const CAMERA_SET_PARAMS_SCHEMA: JsonSchema = {
+    type: 'object',
+    required: ['shellyID', 'id'],
+    additionalProperties: false,
+    properties: {
+        shellyID: SHELLY_ID,
+        id: CHANNEL_ID,
+        arm: {type: 'boolean'},
+        privacy: {type: 'boolean'}
+    },
+    anyOf: [{required: ['arm']}, {required: ['privacy']}]
+};
+
+export const CAMERA_PLAY_SOUND_PARAMS_SCHEMA: JsonSchema = {
+    type: 'object',
+    required: ['shellyID', 'id'],
+    additionalProperties: false,
+    properties: {
+        shellyID: SHELLY_ID,
+        id: CHANNEL_ID,
+        sound: {type: 'string', enum: ['alert', 'ding-dong', 'notification']},
+        file: {
+            type: 'string',
+            minLength: 1,
+            pattern: '^(?!/)(?!.*\\.\\.).+\\.opus$'
+        }
+    },
+    oneOf: [{required: ['sound']}, {required: ['file']}]
+};
+
+export const CAMERA_STREAMER_GET_ANSWER_PARAMS_SCHEMA: JsonSchema = {
+    type: 'object',
+    required: ['shellyID', 'sdp', 'ice_servers'],
+    additionalProperties: false,
+    properties: {
+        shellyID: SHELLY_ID,
+        sdp: {type: 'string', minLength: 1},
+        ice_servers: {type: 'array', items: {type: 'string', minLength: 1}},
+        stream_id: CHANNEL_ID,
+        session_id: {type: 'string', minLength: 1}
+    }
 };
 
 export const CAMERA_GET_CAPABILITIES_SCHEMA = SHELLY_AND_ID;
@@ -323,6 +404,30 @@ export const CAMERA_DESCRIBE: DescribeOutput = new DescribeBuilder('camera', {
         response: ACK,
         permission: {component: 'devices', operation: 'update'},
         description: 'Apply a partial camera config update.'
+    })
+    .registerMethod('Set', {
+        params: CAMERA_SET_PARAMS_SCHEMA,
+        response: {type: 'null'},
+        permission: {component: 'devices', operation: 'execute'},
+        description: 'Arm or disarm the camera and change privacy mode.'
+    })
+    .registerMethod('PlaySound', {
+        params: CAMERA_PLAY_SOUND_PARAMS_SCHEMA,
+        response: {type: 'null'},
+        permission: {component: 'devices', operation: 'execute'},
+        description:
+            'Play one built-in sound or an Opus file on device storage.'
+    })
+    .registerMethod('Streamer.GetAnswer', {
+        params: CAMERA_STREAMER_GET_ANSWER_PARAMS_SCHEMA,
+        response: {
+            type: 'object',
+            required: ['session_id', 'sdp'],
+            properties: {session_id: {type: 'string'}, sdp: {type: 'string'}}
+        },
+        permission: {component: 'devices', operation: 'execute'},
+        description:
+            'Accept a client SDP offer and return the camera SDP answer.'
     })
     .registerMethod('GetConfig', {
         params: CAMERA_GET_CONFIG_PARAMS_SCHEMA,

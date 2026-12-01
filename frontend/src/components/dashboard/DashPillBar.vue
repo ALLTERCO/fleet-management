@@ -66,6 +66,7 @@
 
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue';
+
 import DashViewActions from '@/components/dashboard/DashViewActions.vue';
 import {useDashboardChromeStore} from '@/stores/dashboardChrome';
 

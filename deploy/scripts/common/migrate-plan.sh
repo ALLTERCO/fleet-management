@@ -109,7 +109,7 @@ mp_build_plan() {
     # Adjacent services — same-major bumps in place, warn on major drift.
     mp_classify image redis \
         "$(mp_running_image_tag "$project" redis)" \
-        "redis:${REDIS_VERSION:-7.4.11-alpine}"
+        "redis:${REDIS_VERSION:-7.4.12-alpine}"
     mp_classify image grafana \
         "$(mp_running_image_tag "$project" grafana)" \
         "grafana/grafana:${GRAFANA_VERSION:-}"
@@ -121,7 +121,7 @@ mp_build_plan() {
         "traefik:${TRAEFIK_VERSION:-}"
     mp_classify image dozzle \
         "$(mp_running_image_tag "$project" dozzle)" \
-        "amir20/dozzle:${DOZZLE_VERSION:-v10.10.0}"
+        "amir20/dozzle:${DOZZLE_VERSION:-v11.4.0}"
     mp_classify image mailcatcher \
         "$(mp_running_image_tag "$project" mailcatcher)" \
         "haravich/fake-smtp-server:${MAILCATCHER_VERSION:-}"
@@ -332,5 +332,24 @@ mp_print_plan() {
             note = ($5 == "") ? "" : "  — " $5
             printf "  %-22s %-15s %s → %s%s\n", $1, $2, ($3 == "" ? "(none)" : $3), $4, note
         }
+    '
+}
+
+# Zitadel and PostgreSQL major work only migrate may run (snapshots, health gate, rollback).
+mp_plan_requires_migrate() {
+    local plan="$1"
+    printf '%s\n' "$plan" | awk -F'\t' '
+        $1 == "pg_major_dump_restore" || $1 == "zitadel_stage" || $1 == "zitadel_setup" { found = 1 }
+        END { exit found ? 0 : 1 }
+    '
+}
+
+# Plan rows an update leaves behind. Args: plan, space-separated services it applies itself.
+mp_pins_behind() {
+    local plan="$1" applied=" $2 "
+    printf '%s\n' "$plan" | awk -F'\t' -v applied="$applied" '
+        $1 == "noop" || $1 == "fm_rebuild" || $1 == "ts_extension_update" { next }
+        index(applied, " " $2 " ") { next }
+        NF { print }
     '
 }

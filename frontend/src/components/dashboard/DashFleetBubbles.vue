@@ -68,7 +68,9 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {layoutBubbles, requiredHeight} from '@/helpers/bubbleLayout';
+
 import type {DashFleetBubbleDevice} from '@/types/dashboard-components';
 
 const LABEL_RADIUS_MIN = 18;

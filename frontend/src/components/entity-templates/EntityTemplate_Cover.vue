@@ -634,6 +634,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue';
+
 import CoverPosition from '@/components/core/Cover/CoverPosition.vue';
 import HorizontalSlider from '@/components/core/HorizontalSlider.vue';
 import {useDeviceCalibration} from '@/composables/useDeviceCalibration';

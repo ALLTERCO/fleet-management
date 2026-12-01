@@ -1,12 +1,15 @@
-import type {Location as ApiLocation} from '@api/location';
 import {computed} from 'vue';
+
+import {statusFromCounts} from '@/composables/useLocationStatus';
+import {usePinAlertCounts} from '@/composables/usePinAlertCounts';
+import {siteRoots, useSiteRootHealth} from '@/composables/useSiteLocations';
+import {useLocationsStore} from '@/stores/locations';
+
+import type {Location as ApiLocation} from '@api/location';
 import type {
     LocationHealth,
     LocationStatus
 } from '@/composables/useLocationStatus';
-import {useLocationStatus} from '@/composables/useLocationStatus';
-import {usePinAlertCounts} from '@/composables/usePinAlertCounts';
-import {useLocationsStore} from '@/stores/locations';
 
 export interface SitePanelRow {
     id: number;
@@ -17,12 +20,6 @@ export interface SitePanelRow {
     online: number;
     total: number;
     alertCount: number;
-}
-
-const SITE_KINDS = new Set(['site', 'building']);
-
-function isSiteLike(location: ApiLocation): boolean {
-    return SITE_KINDS.has(location.kind);
 }
 
 function locationSummary(location: ApiLocation): string {
@@ -71,14 +68,34 @@ function compareRowSeverity(a: SitePanelRow, b: SitePanelRow): number {
     return a.name.localeCompare(b.name);
 }
 
+interface DeviceCounts {
+    total: number;
+    online: number;
+}
+
+// Id 0 is never a location id, so the No site row focuses nothing on the map.
+function noSiteRow({total, online}: DeviceCounts): SitePanelRow {
+    return {
+        id: 0,
+        name: 'No site',
+        summary: '',
+        countryCode: '',
+        status: statusFromCounts({total, online}),
+        online,
+        total,
+        alertCount: 0
+    };
+}
+
 function buildSitePanelRows(
     locations: ApiLocation[],
     health: Map<number, LocationHealth>,
-    alertsByLocation: Map<number, number>
+    alertsByLocation: Map<number, number>,
+    unassigned?: DeviceCounts
 ): SitePanelRow[] {
     const rows: SitePanelRow[] = [];
-    for (const location of locations) {
-        if (!isSiteLike(location)) continue;
+    if (unassigned && unassigned.total > 0) rows.push(noSiteRow(unassigned));
+    for (const location of siteRoots(locations)) {
         rows.push(
             buildRow(
                 location,
@@ -132,7 +149,6 @@ function groupRowsByCountry(
 }
 
 export const __testing = {
-    isSiteLike,
     locationSummary,
     compareRowSeverity,
     buildSitePanelRows,
@@ -141,14 +157,15 @@ export const __testing = {
 
 export function useSitePanelRows() {
     const locationsStore = useLocationsStore();
-    const {health} = useLocationStatus();
     const {byLocation: alertsByLocation} = usePinAlertCounts();
+    const {health, unassigned} = useSiteRootHealth();
 
     const rows = computed<SitePanelRow[]>(() =>
         buildSitePanelRows(
             Object.values(locationsStore.locations) as ApiLocation[],
             health.value,
-            alertsByLocation.value
+            alertsByLocation.value,
+            unassigned.value
         )
     );
 

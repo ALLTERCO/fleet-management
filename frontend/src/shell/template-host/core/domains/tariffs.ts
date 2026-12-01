@@ -5,7 +5,7 @@
 
 import type {TariffSpec} from '@api/tariff';
 import type {HostParams, HostResult} from '../../generated/contract';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 export type HostTariff = TariffSpec & {id: number};
 export type HostTariffListItem = Pick<

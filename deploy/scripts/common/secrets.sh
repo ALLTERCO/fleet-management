@@ -16,6 +16,19 @@ _random_zitadel_admin() {
     printf '%s' "$(_random_passwd 20)A1!"
 }
 
+# What generate_passwords fills; a blank env-file line must never clear one once loaded.
+GENERATED_SECRET_VARS=(
+    POSTGRES_PASSWORD ZITADEL_POSTGRES_PASSWORD ZITADEL_DB_USER_PASSWORD
+    ZITADEL_ADMIN_PASSWORD ZITADEL_MASTERKEY
+    FM_SECRET_ENCRYPTION_KEY FM_SECRET_KDF_SALT
+    FM_DEVICE_INGRESS_TOKEN_PEPPER FM_NOTIFICATION_RECEIPT_SIGNING_SECRET
+    JWT_SECRET
+    FM_GRAFANA_DB_PASSWORD
+    REDIS_ADMIN_PASSWORD REDIS_FM_PASSWORD REDIS_ZITADEL_PASSWORD
+    FM_ADMIN_PASSWORD FM_PLATFORM_ADMIN_PASSWORD
+    ZITADEL_SESSION_COOKIE_SECRET
+)
+
 # `:=` only fires when var is unset OR empty — operator overrides win.
 generate_passwords() {
     : "${POSTGRES_PASSWORD:=$(_random_passwd 24)}"
@@ -36,15 +49,30 @@ generate_passwords() {
     : "${FM_PLATFORM_ADMIN_PASSWORD:=$(_random_zitadel_admin)}"
     : "${ZITADEL_SESSION_COOKIE_SECRET:=$(_random_passwd 64)}"
 
-    export POSTGRES_PASSWORD ZITADEL_POSTGRES_PASSWORD ZITADEL_DB_USER_PASSWORD
-    export ZITADEL_ADMIN_PASSWORD ZITADEL_MASTERKEY
-    export FM_SECRET_ENCRYPTION_KEY FM_SECRET_KDF_SALT
-    export FM_DEVICE_INGRESS_TOKEN_PEPPER FM_NOTIFICATION_RECEIPT_SIGNING_SECRET
-    export JWT_SECRET
-    export FM_GRAFANA_DB_PASSWORD
-    export REDIS_ADMIN_PASSWORD REDIS_FM_PASSWORD REDIS_ZITADEL_PASSWORD
-    export FM_ADMIN_PASSWORD FM_PLATFORM_ADMIN_PASSWORD
-    export ZITADEL_SESSION_COOKIE_SECRET
+    export "${GENERATED_SECRET_VARS[@]}"
+}
+
+# /metrics bearer to keep: the valid current value, else a new one. Errors go to
+# stderr because callers capture stdout; an invalid value is refused, never replaced.
+obs_auth_token_or_new() {
+    local owner="$1"
+    local token="${FM_OBS_AUTH_TOKEN:-}"
+
+    if [ -n "$token" ]; then
+        if [[ "$token" =~ ^[[:xdigit:]]{64}$ ]]; then
+            printf '%s' "$token"
+            return 0
+        fi
+        _secrets_error "$owner has an invalid monitoring credential. Refusing to replace it automatically." >&2
+        return 1
+    fi
+
+    token="$(openssl rand -hex 32)" || return 1
+    if ! [[ "$token" =~ ^[[:xdigit:]]{64}$ ]]; then
+        _secrets_error "Cannot generate a valid monitoring credential for $owner." >&2
+        return 1
+    fi
+    printf '%s' "$token"
 }
 
 migrate_legacy_secret_encryption_key() {

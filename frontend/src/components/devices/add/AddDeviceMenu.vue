@@ -12,6 +12,7 @@ import ActionMenu, {
     type ActionMenuOption
 } from '@/components/core/ActionMenu.vue';
 import {DEVICE_KIND_META, DEVICE_KIND_ORDER} from '@/helpers/deviceKindMeta';
+
 import type {WizardKind} from '@/stores/virtualDeviceDraftStore';
 
 type ConcreteKind = Exclude<WizardKind, null>;

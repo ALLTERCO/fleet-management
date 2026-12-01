@@ -302,6 +302,8 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref, watch} from 'vue';
+
+import {buildCsv} from '@api/csv';
 import Button from '@/components/core/Button.vue';
 import Checkbox from '@/components/core/Checkbox.vue';
 import Collapse from '@/components/core/Collapse.vue';
@@ -310,8 +312,10 @@ import EntityEM from '@/components/core/Meters/EntityEM.vue';
 import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 import {EM_NET_PAGE_LIMIT, EM_NET_PREVIEW_ROWS} from '@/constants';
 import {deviceSupports} from '@/helpers/device';
+import {saveTextFile} from '@/helpers/exportCsv';
 import {useDevicesStore} from '@/stores/devices';
 import {sendRPC} from '@/tools/websocket';
+
 import type {em_entity} from '@/types';
 
 type Phase = 'a' | 'b' | 'c';
@@ -681,12 +685,6 @@ async function loadNetEnergy(): Promise<void> {
     }
 }
 
-function csvEscape(v: string | number): string {
-    const s = String(v);
-    if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-    return s;
-}
-
 function downloadCsv(): void {
     if (netRows.value.length === 0) return;
     const header = [
@@ -696,28 +694,21 @@ function downloadCsv(): void {
         'b_net_act_energy_Wh',
         'c_net_act_energy_Wh',
         'total_Wh'
-    ].join(',');
-    const lines = netRows.value.map((r) =>
-        [
-            csvEscape(r.iso),
-            netPeriod.value,
-            r.a.toFixed(4),
-            r.b.toFixed(4),
-            r.c.toFixed(4),
-            r.total.toFixed(4)
-        ].join(',')
+    ];
+    // Numbers, not strings: the formula guard would quote a negative "-1.5" text cell.
+    const round = (wh: number) => Number(wh.toFixed(4));
+    const rows = netRows.value.map((r) => [
+        r.iso,
+        netPeriod.value,
+        round(r.a),
+        round(r.b),
+        round(r.c),
+        round(r.total)
+    ]);
+    saveTextFile(
+        `em-net-energy-${shellyID.value}-${componentId.value}-${Date.now()}.csv`,
+        buildCsv(header, rows)
     );
-    const blob = new Blob([`${header}\n${lines.join('\n')}\n`], {
-        type: 'text/csv;charset=utf-8'
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `em-net-energy-${shellyID.value}-${componentId.value}-${Date.now()}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
 }
 
 function deleteAllData(): void {

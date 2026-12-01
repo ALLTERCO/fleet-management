@@ -59,6 +59,7 @@
 <script setup lang="ts">
 import Button from '@/components/core/Button.vue';
 import {useToastStore} from '@/stores/toast';
+
 import Modal from './Modal.vue';
 
 const props = defineProps<{

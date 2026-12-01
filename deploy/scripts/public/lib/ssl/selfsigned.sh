@@ -19,12 +19,12 @@ generate_selfsigned_cert() {
     if [ -f "$tls_dir/server.crt" ] && [ -f "$tls_dir/server.key" ]; then
         if is_ip_address "$hostname"; then
             if openssl x509 -in "$tls_dir/server.crt" -checkip "$hostname" -noout >/dev/null 2>&1; then
-                write_traefik_tls_config
+                write_traefik_tls_config "$dyn_dir"
                 ok "Self-signed TLS certificate exists"
                 return 0
             fi
         elif openssl x509 -in "$tls_dir/server.crt" -checkhost "$hostname" -noout >/dev/null 2>&1; then
-            write_traefik_tls_config
+            write_traefik_tls_config "$dyn_dir"
             ok "Self-signed TLS certificate exists"
             return 0
         fi
@@ -47,5 +47,5 @@ generate_selfsigned_cert() {
 
     ok "Certificate generated (valid 10 years, SAN: ${san})"
 
-    write_traefik_tls_config
+    write_traefik_tls_config "$dyn_dir"
 }

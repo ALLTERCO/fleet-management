@@ -1,7 +1,8 @@
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
 import {CURY_MODES, type CuryMode} from './deviceCury';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID = SHELLY_ID_SCHEMA;
 const COMPONENT_ID: JsonSchema = {type: 'integer', minimum: 0};

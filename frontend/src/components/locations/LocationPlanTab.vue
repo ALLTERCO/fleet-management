@@ -16,7 +16,9 @@
 
 <script setup lang="ts">
 import {type Component, computed, defineAsyncComponent} from 'vue';
+
 import {isPlanFriendlyKind} from '@/helpers/location-kinds';
+
 import type {ApiLocation, LocationKind} from '@/stores/locations';
 
 const FloorPlanWrapper = defineAsyncComponent(

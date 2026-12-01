@@ -15,8 +15,9 @@ import {spawnSync} from 'node:child_process';
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {parseFlipperIr} from '../src/modules/irLibrary/flipperIr';
-import {IrImportParseError} from '../src/modules/irLibrary/types';
+
+import {parseFlipperIr} from '../src/modules/integrations/application/services/irLibrary/flipperIr';
+import {IrImportParseError} from '../src/modules/integrations/application/services/irLibrary/irImportParseError';
 import {IR_LIBRARY_IMPORT_MAX_ENTRIES} from '../src/types/api/irlibrary';
 
 const SOURCE_REPO = 'https://github.com/logickworkshop/Flipper-IRDB';

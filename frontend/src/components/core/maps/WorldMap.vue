@@ -85,8 +85,8 @@
 
 <script setup lang="ts">
 import {HexagonLayer} from '@deck.gl/aggregation-layers';
-import type {LngLatBoundsLike} from 'maplibre-gl';
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+
 import MapCanvas from '@/components/core/maps/MapCanvas.vue';
 import {useDeckOverlay} from '@/composables/useDeckOverlay';
 import {useRafTime} from '@/composables/useRafTime';
@@ -98,7 +98,6 @@ import {
     MAP_SINGLE_PIN_ZOOM
 } from '@/constants';
 import {toastRpcError} from '@/helpers/domainErrors';
-import type {UnmappedLocation} from '@/helpers/locationMapState';
 import {type HeatmapPoint, heatmapLayer} from '@/helpers/map-heatmap';
 import {clusterPinLayers, locationPinLayers} from '@/helpers/map-layers';
 import {pinBounds, pinPositionSignature} from '@/helpers/mapBounds';
@@ -107,6 +106,9 @@ import {viridisColorRange} from '@/helpers/viridis';
 import {useToastStore} from '@/stores/toast';
 import * as ws from '@/tools/websocket';
 import {DEFAULT_VIEWPORT, type MapPin, type MapViewport} from '@/types/map';
+
+import type {LngLatBoundsLike} from 'maplibre-gl';
+import type {UnmappedLocation} from '@/helpers/locationMapState';
 
 const props = withDefaults(
     defineProps<{

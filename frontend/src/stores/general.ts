@@ -1,5 +1,6 @@
 import {defineStore} from 'pinia';
 import {ref} from 'vue';
+
 import {FLEET_MANAGER_HTTP} from '@/constants';
 import {
     initialDisplayBackground,
@@ -7,6 +8,7 @@ import {
 } from '@/helpers/backgroundAssets';
 import {getRegistry, sendRPC} from '@/tools/websocket';
 import {isRecoverableReconnectError} from '@/tools/wsReconnectErrors';
+
 import {createStaleGuard} from './staleGuard';
 
 const BACKGROUND_STORAGE_KEY = 'fm_ui_background';

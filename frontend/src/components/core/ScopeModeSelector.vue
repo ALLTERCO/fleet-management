@@ -39,7 +39,9 @@
 
 <script setup lang="ts">
 import {useId} from 'vue';
+
 import BoundaryScopePicker from '@/components/core/BoundaryScopePicker.vue';
+
 import type {ScopeSelection} from '@/helpers/scopeDimensions';
 
 const scopeAll = defineModel<boolean>('scopeAll', {required: true});

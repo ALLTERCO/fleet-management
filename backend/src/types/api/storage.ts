@@ -4,6 +4,7 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 const KEY_SCHEMA: JsonSchema = {type: 'string', minLength: 1};
@@ -12,7 +13,15 @@ const REGISTRY_SCHEMA: JsonSchema = {type: 'string', minLength: 1};
 export const STORAGE_SET_ITEM_PARAMS: JsonSchema = {
     type: 'object',
     required: ['key', 'value'],
-    properties: {registry: REGISTRY_SCHEMA, key: KEY_SCHEMA, value: {}}
+    properties: {
+        registry: REGISTRY_SCHEMA,
+        key: KEY_SCHEMA,
+        value: {},
+        expectedValue: {
+            description:
+                'For configs only: reject a write if the stored profile differs from this reviewed snapshot. null requires a new key.'
+        }
+    }
 };
 
 export const STORAGE_GET_ITEM_PARAMS: JsonSchema = {
@@ -21,7 +30,13 @@ export const STORAGE_GET_ITEM_PARAMS: JsonSchema = {
     properties: {registry: REGISTRY_SCHEMA, key: KEY_SCHEMA}
 };
 
-export const STORAGE_REMOVE_ITEM_PARAMS = STORAGE_GET_ITEM_PARAMS;
+export const STORAGE_REMOVE_ITEM_PARAMS: JsonSchema = {
+    ...STORAGE_GET_ITEM_PARAMS,
+    properties: {
+        ...STORAGE_GET_ITEM_PARAMS.properties,
+        expectedValue: STORAGE_SET_ITEM_PARAMS.properties?.expectedValue ?? {}
+    }
+};
 export const STORAGE_KEYS_PARAMS: JsonSchema = {
     type: 'object',
     properties: {registry: REGISTRY_SCHEMA}

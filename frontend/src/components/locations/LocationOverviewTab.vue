@@ -12,11 +12,13 @@
 
 <script setup lang="ts">
 import {type Component, computed} from 'vue';
+
 import OverviewBuilding from '@/components/locations/overview/OverviewBuilding.vue';
 import OverviewGeographic from '@/components/locations/overview/OverviewGeographic.vue';
 import OverviewIndoor from '@/components/locations/overview/OverviewIndoor.vue';
 import OverviewSite from '@/components/locations/overview/OverviewSite.vue';
 import {type LocationTier, tierForKind} from '@/helpers/location-tier';
+
 import type {ApiLocation} from '@/stores/locations';
 
 const props = defineProps<{location: ApiLocation | null}>();

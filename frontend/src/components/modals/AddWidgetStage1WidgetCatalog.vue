@@ -19,6 +19,7 @@
 <script setup lang="ts">
 import WidgetIllustration from '@/components/dashboard/WidgetIllustration.vue';
 import {CATALOG_UI_WIDGETS, UI_WIDGET_META} from '@/helpers/widgetSamples';
+
 import type {UiWidgetId} from '@/types/dashboard-entry';
 
 defineProps<{selected: UiWidgetId | ''}>();

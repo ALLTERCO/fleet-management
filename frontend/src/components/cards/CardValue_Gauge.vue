@@ -48,8 +48,10 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';
+
 import CardShell from './CardShell.vue';
 
 export interface GaugeWidgetConfig {

@@ -175,9 +175,8 @@
 </template>
 
 <script setup lang="ts">
-import type {EnergyMeterRole} from '@api/energy';
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import type {VisualAsset} from '@/api/assetRpc';
+
 import DeviceFleetCard from '@/components/cards/DeviceFleetCard.vue';
 import Dropdown from '@/components/core/Dropdown.vue';
 import FormField from '@/components/core/FormField.vue';
@@ -191,6 +190,9 @@ import {useGroupsStore} from '@/stores/groups';
 import {useLocationsStore} from '@/stores/locations';
 import {useTagsStore} from '@/stores/tags';
 import {useVirtualDeviceDraftStore} from '@/stores/virtualDeviceDraftStore';
+
+import type {EnergyMeterRole} from '@api/energy';
+import type {VisualAsset} from '@/api/assetRpc';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 

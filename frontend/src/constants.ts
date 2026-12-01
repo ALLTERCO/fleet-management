@@ -514,11 +514,6 @@ export const FLOORPLAN_3D_INSTANCE_THRESHOLD = intCfg(
     {envName: 'FLOORPLAN_3D_INSTANCE_THRESHOLD', defaultValue: 30}
 );
 
-// Event replay TripsLayer trail length (seconds).
-export const REPLAY_TRAIL_LENGTH_SEC = intCfg('replayTrailLengthSec', {
-    envName: 'REPLAY_TRAIL_LENGTH_SEC',
-    defaultValue: 300
-});
 
 // World map overview zoom when fitBounds is pending (multi-pin first paint).
 export const MAP_OVERVIEW_ZOOM = intCfg('mapOverviewZoom', {

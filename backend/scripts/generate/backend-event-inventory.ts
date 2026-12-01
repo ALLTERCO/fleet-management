@@ -8,6 +8,7 @@
  */
 
 import ts from 'typescript';
+
 import {
     getBackendProgram,
     getBackendSourceFiles,
@@ -113,8 +114,8 @@ function isEmitterName(name: string): boolean {
     return name.startsWith('emit') || name === 'notifyComponentEvent';
 }
 
-/** Collect `emit*` functions (any declaration form) from a source file. */
-function collectEmitterFunctions(
+/** Collect `emit*` functions and methods (any declaration form) from a source file. */
+export function collectEmitterFunctions(
     source: ts.SourceFile
 ): {name: string; fn: ts.FunctionLikeDeclaration}[] {
     const out: {name: string; fn: ts.FunctionLikeDeclaration}[] = [];
@@ -123,6 +124,12 @@ function collectEmitterFunctions(
             if (isEmitterName(node.name.text)) {
                 out.push({name: node.name.text, fn: node});
             }
+        } else if (
+            ts.isMethodDeclaration(node) &&
+            ts.isIdentifier(node.name) &&
+            isEmitterName(node.name.text)
+        ) {
+            out.push({name: node.name.text, fn: node});
         } else if (ts.isVariableStatement(node)) {
             for (const decl of node.declarationList.declarations) {
                 if (

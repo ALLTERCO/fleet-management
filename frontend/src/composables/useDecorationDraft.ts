@@ -1,4 +1,5 @@
 import {computed, ref} from 'vue';
+
 import type {VisualAsset} from '@/api/assetRpc';
 
 // A decoration is a picture or a colored icon — the two are mutually exclusive.

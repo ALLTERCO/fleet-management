@@ -141,13 +141,13 @@
 
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import FormField from '@/components/core/FormField.vue';
 import {rpcErrorMessage} from '@/helpers/rpcError';
 import {deviceChannelNumbers} from '@/helpers/utilityAccounting';
-import type {ApiLocation} from '@/stores/locations';
 import {useToastStore} from '@/stores/toast';
-import type {shelly_device_t} from '@/types/device';
+
 import {
     type AssignmentDraft,
     type AssignmentTarget,
@@ -168,6 +168,9 @@ import {
     titleCase
 } from './tariffAssignmentView';
 import {saveAssignment} from './tariffAssignmentWrites';
+
+import type {ApiLocation} from '@/stores/locations';
+import type {shelly_device_t} from '@/types/device';
 
 const props = defineProps<{
     /** The panel opens and closes the form; the draft outlives both. */

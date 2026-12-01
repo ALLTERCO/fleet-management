@@ -1,4 +1,5 @@
 import {computed} from 'vue';
+
 import {
     ACTIVE_HANDLES_CRITICAL,
     ACTIVE_HANDLES_WARN,
@@ -8,12 +9,8 @@ import {
     DB_AVG_WARN_MS,
     DB_POOL_WAITING_CRITICAL,
     DB_POOL_WAITING_WARN,
-    EM_ACTIVE_CRITICAL,
-    EM_ACTIVE_WARN,
     EM_QUEUE_CRITICAL,
     EM_QUEUE_WARN,
-    EVENT_LISTENERS_CRITICAL,
-    EVENT_LISTENERS_WARN,
     EVENT_LOOP_CRITICAL_MS,
     EVENT_LOOP_WARN_MS,
     GC_PAUSE_CRITICAL_MS,
@@ -35,8 +32,9 @@ import {
     TREND_UP_RATIO,
     TREND_WINDOW_SAMPLES
 } from '@/helpers/monitoring-thresholds';
-import type {MetricSnapshot} from '@/stores/monitoring';
 import {useMonitoringStore} from '@/stores/monitoring';
+
+import type {MetricSnapshot} from '@/stores/monitoring';
 
 export type BottleneckSeverity = 'critical' | 'warning' | 'info';
 export type BottleneckCategory =
@@ -91,16 +89,20 @@ function checkEventLoop({s, history}: CheckContext): Bottleneck | null {
             : 'Monitor closely. Consider reducing background processing or batching more aggressively.',
         score: critical ? 95 : 60,
         affectedMetrics: [
-            {label: 'Event Loop Lag', value: s.eventLoopLagMs, unit: 'ms'},
+            {
+                label: 'Event Loop Lag',
+                value: s.eventLoopLagMs,
+                unit: 'ms'
+            },
             {label: 'Browser Sessions', value: s.wsClients},
-            {label: 'Devices Online', value: s.devicesTotal}
+            {label: 'Devices Online', value: s.devicesTotal ?? 'Unavailable'}
         ],
         trendingUp: isTrendingUp(history('eventLoopLagMs'))
     };
 }
 
 function checkInitSaturation({s, history}: CheckContext): Bottleneck | null {
-    if (s.initActive <= INIT_ACTIVE_WARN) return null;
+    if (s.initActive == null || s.initActive <= INIT_ACTIVE_WARN) return null;
     const critical = s.initActive >= INIT_ACTIVE_CRITICAL;
     return {
         id: 'init-saturation',
@@ -108,7 +110,7 @@ function checkInitSaturation({s, history}: CheckContext): Bottleneck | null {
         severity: critical ? 'critical' : 'warning',
         category: 'capacity',
         description: critical
-            ? `${s.initActive}/100 init slots in use with ${s.initQueued} queued. New device connections are delayed.`
+            ? `${s.initActive}/100 init slots in use with ${s.initQueued ?? 'Unavailable'} queued. New device connections are delayed.`
             : `${s.initActive}/100 init slots in use. Queue is filling up.`,
         recommendation: critical
             ? 'Stagger device reconnections. Check if a mass restart or firmware update caused simultaneous connections.'
@@ -116,22 +118,31 @@ function checkInitSaturation({s, history}: CheckContext): Bottleneck | null {
         score: critical ? 90 : 55,
         affectedMetrics: [
             {label: 'Active Inits', value: `${s.initActive}/100`},
-            {label: 'Queued', value: s.initQueued},
+            {label: 'Queued', value: s.initQueued ?? 'Unavailable'},
             {
                 label: 'Oldest queued',
-                value: Math.round(s.initOldestQueuedMs / 1000),
+                value:
+                    s.initOldestQueuedMs == null
+                        ? 'Unavailable'
+                        : Math.round(s.initOldestQueuedMs / 1000),
                 unit: 's'
             },
             {
                 label: 'Oldest held',
-                value: Math.round(s.initOldestHeldMs / 1000),
+                value:
+                    s.initOldestHeldMs == null
+                        ? 'Unavailable'
+                        : Math.round(s.initOldestHeldMs / 1000),
                 unit: 's'
             },
-            {label: 'Reclaimed', value: s.initReclaimedTotal},
-            {label: 'Slow builds', value: s.buildSlowCount},
+            {label: 'Reclaimed', value: s.initReclaimedTotal ?? 'Unavailable'},
+            {label: 'Slow builds', value: s.buildSlowCount ?? 'Unavailable'},
             {
                 label: 'Slowest build',
-                value: Math.round(s.buildSlowestMs / 1000),
+                value:
+                    s.buildSlowestMs == null
+                        ? 'Unavailable'
+                        : Math.round(s.buildSlowestMs / 1000),
                 unit: 's'
             },
             {label: 'Failures/min', value: s.initFailureRate}
@@ -141,7 +152,8 @@ function checkInitSaturation({s, history}: CheckContext): Bottleneck | null {
 }
 
 function checkDbPoolExhaustion({s, history}: CheckContext): Bottleneck | null {
-    if (s.dbPoolWaiting <= DB_POOL_WAITING_WARN) return null;
+    if (s.dbPoolWaiting == null || s.dbPoolWaiting <= DB_POOL_WAITING_WARN)
+        return null;
     const critical = s.dbPoolWaiting > DB_POOL_WAITING_CRITICAL;
     return {
         id: 'db-pool-exhaustion',
@@ -149,19 +161,26 @@ function checkDbPoolExhaustion({s, history}: CheckContext): Bottleneck | null {
         severity: critical ? 'critical' : 'warning',
         category: 'capacity',
         description: critical
-            ? `${s.dbPoolWaiting} queries waiting for a DB connection. All ${s.dbPoolTotal} connections are active. Queries are queuing.`
+            ? `${s.dbPoolWaiting} queries waiting for a DB connection. ${s.dbPoolTotal == null ? 'Pool size is unavailable.' : `All ${s.dbPoolTotal} connections are active.`} Queries are queuing.`
             : `${s.dbPoolWaiting} queries waiting for a DB connection. Pool is under pressure.`,
         recommendation: critical
             ? 'Increase DB pool size, optimize slow queries, or check for connection leaks.'
             : 'Monitor pool usage. If persistent, consider increasing pool size.',
         score: critical ? 85 : 50,
         affectedMetrics: [
-            {label: 'Waiting', value: s.dbPoolWaiting},
+            {label: 'Waiting', value: s.dbPoolWaiting ?? 'Unavailable'},
             {
                 label: 'Pool',
-                value: `${s.dbPoolTotal - s.dbPoolIdle}/${s.dbPoolTotal}`
+                value:
+                    s.dbPoolTotal == null || s.dbPoolIdle == null
+                        ? 'Unavailable'
+                        : `${s.dbPoolTotal - s.dbPoolIdle}/${s.dbPoolTotal}`
             },
-            {label: 'Avg Latency', value: s.dbAvgMs, unit: 'ms'}
+            {
+                label: 'Avg Latency',
+                value: s.dbAvgMs,
+                unit: 'ms'
+            }
         ],
         trendingUp: isTrendingUp(history('dbPoolWaiting'))
     };
@@ -184,14 +203,14 @@ function checkDbLatency({s, history}: CheckContext): Bottleneck | null {
         score: critical ? 80 : 45,
         affectedMetrics: [
             {label: 'Avg Query', value: s.dbAvgMs, unit: 'ms'},
-            {label: 'Pool Waiting', value: s.dbPoolWaiting}
+            {label: 'Pool Waiting', value: s.dbPoolWaiting ?? 'Unavailable'}
         ],
         trendingUp: isTrendingUp(history('dbAvgMs'))
     };
 }
 
 function checkRpcLatency({s, history}: CheckContext): Bottleneck | null {
-    if (s.rpcAvgMs <= RPC_AVG_WARN_MS) return null;
+    if (s.rpcAvgMs === null || s.rpcAvgMs <= RPC_AVG_WARN_MS) return null;
     const critical = s.rpcAvgMs > RPC_AVG_CRITICAL_MS;
     return {
         id: 'rpc-latency',
@@ -206,30 +225,40 @@ function checkRpcLatency({s, history}: CheckContext): Bottleneck | null {
             : 'Monitor individual RPC methods in the Commands tab for specific slow operations.',
         score: critical ? 75 : 40,
         affectedMetrics: [
-            {label: 'Avg RPC', value: s.rpcAvgMs, unit: 'ms'},
-            {label: 'Error Rate', value: s.rpcErrorRate, unit: '/min'},
-            {label: 'Success Rate', value: s.rpcSuccessRate, unit: '/min'}
+            {label: 'Avg RPC', value: s.rpcAvgMs ?? 'Unavailable', unit: 'ms'},
+            {
+                label: 'Error Rate',
+                value: s.rpcErrorRate,
+                unit: '/min'
+            },
+            {
+                label: 'Success Rate',
+                value: s.rpcSuccessRate,
+                unit: '/min'
+            }
         ],
         trendingUp: isTrendingUp(history('rpcAvgMs'))
     };
 }
 
 function checkRpcErrors({s}: CheckContext): Bottleneck | null {
-    if (s.rpcErrorRate <= RPC_ERR_RATE_WARN_PCT) return null;
-    const critical = s.rpcErrorRate > RPC_ERR_RATE_CRITICAL_PCT;
+    if (s.rpcFailurePct == null || s.rpcFailurePct <= RPC_ERR_RATE_WARN_PCT)
+        return null;
+    const critical = s.rpcFailurePct > RPC_ERR_RATE_CRITICAL_PCT;
     return {
         id: 'rpc-errors',
         name: 'RPC Error Rate',
         severity: critical ? 'critical' : 'warning',
         category: 'throughput',
         description: critical
-            ? `${s.rpcErrorRate} RPC errors/min. A significant number of device commands are failing.`
-            : `${s.rpcErrorRate} RPC errors/min. Some device commands are failing.`,
+            ? `${s.rpcFailurePct.toFixed(1)}% of RPC requests failed. A significant number of device commands are failing.`
+            : `${s.rpcFailurePct.toFixed(1)}% of RPC requests failed. Some device commands are failing.`,
         recommendation: critical
             ? 'Check Commands tab for error details. Common causes: device offline, timeout, firmware incompatibility.'
             : 'Review recent RPC errors in the Commands tab.',
         score: critical ? 70 : 35,
         affectedMetrics: [
+            {label: 'Failed requests', value: s.rpcFailurePct, unit: '%'},
             {label: 'Errors/min', value: s.rpcErrorRate},
             {label: 'Success/min', value: s.rpcSuccessRate}
         ],
@@ -238,7 +267,8 @@ function checkRpcErrors({s}: CheckContext): Bottleneck | null {
 }
 
 function checkStatusBacklog({s, history}: CheckContext): Bottleneck | null {
-    if (s.statusQueueSize <= STATUS_QUEUE_WARN) return null;
+    if (s.statusQueueSize == null || s.statusQueueSize <= STATUS_QUEUE_WARN)
+        return null;
     const critical =
         s.statusFlushing && s.statusQueueSize > STATUS_QUEUE_CRITICAL;
     return {
@@ -254,9 +284,21 @@ function checkStatusBacklog({s, history}: CheckContext): Bottleneck | null {
             : 'Normal during reconnect storms. Monitor if queue keeps growing.',
         score: critical ? 80 : 45,
         affectedMetrics: [
-            {label: 'Queue Size', value: s.statusQueueSize},
-            {label: 'Flushing', value: s.statusFlushing ? 'Yes' : 'No'},
-            {label: 'Msg Rate', value: s.statusMsgRate, unit: '/min'}
+            {label: 'Queue Size', value: s.statusQueueSize ?? 'Unavailable'},
+            {
+                label: 'Flushing',
+                value:
+                    s.statusFlushing == null
+                        ? 'Unavailable'
+                        : s.statusFlushing
+                          ? 'Yes'
+                          : 'No'
+            },
+            {
+                label: 'Msg Rate',
+                value: s.statusMsgRate,
+                unit: '/min'
+            }
         ],
         trendingUp: isTrendingUp(history('statusQueueSize'))
     };
@@ -277,7 +319,11 @@ function checkHeapPressure({s}: CheckContext): Bottleneck | null {
             'Check for unbounded caches or event listener leaks. Review heap snapshot if persistent.',
         score: critical ? 75 : 55,
         affectedMetrics: [
-            {label: 'Heap Used', value: s.heapUsedM, unit: 'MB'},
+            {
+                label: 'Heap Used',
+                value: s.heapUsedM,
+                unit: 'MB'
+            },
             {
                 label: 'Heap Limit',
                 value: s.heapLimitM || s.heapTotalM,
@@ -291,53 +337,47 @@ function checkHeapPressure({s}: CheckContext): Bottleneck | null {
 }
 
 function checkEmSyncCapacity({s, history}: CheckContext): Bottleneck | null {
-    if (s.emActiveSyncs < EM_ACTIVE_WARN || s.emQueueSize <= EM_QUEUE_WARN)
+    if (
+        s.emActiveSyncs == null ||
+        s.emQueueSize == null ||
+        s.emSlotLimit == null ||
+        s.emSlotLimit <= 0 ||
+        s.emActiveSyncs / s.emSlotLimit <= 0.75 ||
+        s.emQueueSize <= EM_QUEUE_WARN
+    )
         return null;
     const critical =
-        s.emActiveSyncs >= EM_ACTIVE_CRITICAL &&
-        s.emQueueSize > EM_QUEUE_CRITICAL;
+        s.emActiveSyncs >= s.emSlotLimit && s.emQueueSize > EM_QUEUE_CRITICAL;
     return {
         id: 'em-sync-capacity',
         name: 'Energy Meter Sync Capacity',
         severity: critical ? 'critical' : 'warning',
         category: 'capacity',
-        description: `${s.emActiveSyncs}/40 concurrent EM syncs with ${s.emQueueSize} queued. Approaching concurrency limit.`,
+        description: `${s.emActiveSyncs}/${s.emSlotLimit} active syncs against the current scheduler limit (configured maximum ${s.emMaxConcurrent ?? 'Unavailable'}) with ${s.emQueueSize} queued. Approaching concurrency limit.`,
         recommendation:
             'EM data collection is at capacity. Consider increasing sync concurrency or reducing sync frequency.',
         score: critical ? 60 : 35,
         affectedMetrics: [
-            {label: 'Active Syncs', value: `${s.emActiveSyncs}/40`},
-            {label: 'Queue', value: s.emQueueSize},
+            {
+                label: 'Active / Current limit',
+                value: `${s.emActiveSyncs}/${s.emSlotLimit}`
+            },
+            {
+                label: 'Configured maximum',
+                value: s.emMaxConcurrent ?? 'Unavailable'
+            },
+            {label: 'Queue', value: s.emQueueSize ?? 'Unavailable'},
             {
                 label: 'Oldest held',
-                value: Math.round(s.emSyncOldestHeldMs / 1000),
+                value:
+                    s.emSyncOldestHeldMs == null
+                        ? 'Unavailable'
+                        : Math.round(s.emSyncOldestHeldMs / 1000),
                 unit: 's'
             },
-            {label: 'Stuck', value: s.emSyncStuck}
+            {label: 'Stuck', value: s.emSyncStuck ?? 'Unavailable'}
         ],
         trendingUp: isTrendingUp(history('emActiveSyncs'))
-    };
-}
-
-function checkEventListeners({s, history}: CheckContext): Bottleneck | null {
-    if (s.eventsListeners <= EVENT_LISTENERS_WARN) return null;
-    const critical = s.eventsListeners > EVENT_LISTENERS_CRITICAL;
-    return {
-        id: 'event-listeners',
-        name: 'Event Listener Count',
-        severity: critical ? 'critical' : 'warning',
-        category: 'resource',
-        description: critical
-            ? `${s.eventsListeners} active event listeners. This is abnormally high and may indicate a listener leak.`
-            : `${s.eventsListeners} active event listeners. Above normal threshold.`,
-        recommendation:
-            'Check for event listeners not being cleaned up on device disconnect. Review plugin subscription patterns.',
-        score: critical ? 65 : 30,
-        affectedMetrics: [
-            {label: 'Listeners', value: s.eventsListeners},
-            {label: 'Event Types', value: s.eventsTypes}
-        ],
-        trendingUp: isTrendingUp(history('eventsListeners'))
     };
 }
 
@@ -357,9 +397,21 @@ function checkCpuSaturation({s, history}: CheckContext): Bottleneck | null {
             : 'Monitor closely. Check for expensive plugins or large device fleets causing high processing load.',
         score: critical ? 90 : 55,
         affectedMetrics: [
-            {label: 'CPU User', value: s.cpuUserPct, unit: '%'},
-            {label: 'CPU System', value: s.cpuSystemPct, unit: '%'},
-            {label: 'Event Loop Lag', value: s.eventLoopLagMs, unit: 'ms'}
+            {
+                label: 'CPU User',
+                value: s.cpuUserPct,
+                unit: '%'
+            },
+            {
+                label: 'CPU System',
+                value: s.cpuSystemPct,
+                unit: '%'
+            },
+            {
+                label: 'Event Loop Lag',
+                value: s.eventLoopLagMs,
+                unit: 'ms'
+            }
         ],
         trendingUp: isTrendingUp(history('cpuUserPct'))
     };
@@ -385,7 +437,11 @@ function checkOsMemory({s}: CheckContext): Bottleneck | null {
         affectedMetrics: [
             {label: 'Free', value: s.osFreeMemM, unit: 'MB'},
             {label: 'Total', value: s.osTotalMemM, unit: 'MB'},
-            {label: 'Heap Used', value: s.heapUsedM, unit: 'MB'}
+            {
+                label: 'Heap Used',
+                value: s.heapUsedM,
+                unit: 'MB'
+            }
         ],
         trendingUp: false
     };
@@ -407,8 +463,16 @@ function checkGcPressure({s}: CheckContext): Bottleneck | null {
             : 'Monitor GC pause trends. Consider increasing V8 heap size with --max-old-space-size.',
         score: critical ? 70 : 35,
         affectedMetrics: [
-            {label: 'Max Pause', value: s.gcMaxPauseMs, unit: 'ms'},
-            {label: 'Total Pause', value: s.gcTotalPauseMs, unit: 'ms'},
+            {
+                label: 'Max Pause',
+                value: s.gcMaxPauseMs,
+                unit: 'ms'
+            },
+            {
+                label: 'Total Pause',
+                value: s.gcTotalPauseMs,
+                unit: 'ms'
+            },
             {label: 'GC Count', value: s.gcPauseCount}
         ],
         trendingUp: false
@@ -431,7 +495,7 @@ function checkHandleLeak({s, history}: CheckContext): Bottleneck | null {
         score: critical ? 75 : 40,
         affectedMetrics: [
             {label: 'Handles', value: s.activeHandles},
-            {label: 'Devices', value: s.devicesTotal},
+            {label: 'Devices', value: s.devicesTotal ?? 'Unavailable'},
             {label: 'Browser Sessions', value: s.wsClients}
         ],
         trendingUp: isTrendingUp(history('activeHandles'))
@@ -439,23 +503,29 @@ function checkHandleLeak({s, history}: CheckContext): Bottleneck | null {
 }
 
 function checkInitFailures({s}: CheckContext): Bottleneck | null {
-    if (s.initFailureRate <= INIT_FAIL_RATE_WARN_PCT) return null;
-    const critical = s.initFailureRate > RPC_ERR_RATE_CRITICAL_PCT;
+    if (s.initFailurePct == null || s.initFailurePct <= INIT_FAIL_RATE_WARN_PCT)
+        return null;
+    const critical = s.initFailurePct > RPC_ERR_RATE_CRITICAL_PCT;
     return {
         id: 'init-failures',
         name: 'Device Init Failures',
         severity: critical ? 'critical' : 'warning',
         category: 'throughput',
         description: critical
-            ? `${s.initFailureRate} device init failures/min. Devices are failing to connect properly.`
-            : `${s.initFailureRate} device init failures/min. Some devices are having issues.`,
+            ? `${s.initFailurePct.toFixed(1)}% of device initializations failed. Devices are failing to connect properly.`
+            : `${s.initFailurePct.toFixed(1)}% of device initializations failed. Some devices are having issues.`,
         recommendation: critical
             ? 'Check Device Ingest tab for failure details. Common causes: firmware mismatch, network timeout, DB errors during init.'
             : 'Review recent init failures in the Device Ingest tab.',
         score: critical ? 75 : 40,
         affectedMetrics: [
+            {
+                label: 'Failed initializations',
+                value: s.initFailurePct ?? 'Unavailable',
+                unit: '%'
+            },
             {label: 'Failures/min', value: s.initFailureRate},
-            {label: 'Active Inits', value: s.initActive}
+            {label: 'Active Inits', value: s.initActive ?? 'Unavailable'}
         ],
         trendingUp: false
     };
@@ -478,7 +548,7 @@ function checkStatusFlushLatency({s}: CheckContext): Bottleneck | null {
         affectedMetrics: [
             {label: 'Flush Avg', value: flushTiming.avgMs, unit: 'ms'},
             {label: 'Flush Max', value: flushTiming.maxMs, unit: 'ms'},
-            {label: 'Queue Size', value: s.statusQueueSize}
+            {label: 'Queue Size', value: s.statusQueueSize ?? 'Unavailable'}
         ],
         trendingUp: false
     };
@@ -495,7 +565,6 @@ const CHECKS = [
     checkStatusBacklog,
     checkHeapPressure,
     checkEmSyncCapacity,
-    checkEventListeners,
     checkCpuSaturation,
     checkOsMemory,
     checkGcPressure,

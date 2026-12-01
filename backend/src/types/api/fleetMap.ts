@@ -1,8 +1,9 @@
 /** fleetMap.* — per-location pin snapshots for map dashboard overlays. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {ORG_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 import type {AlertSeverity} from './alert';
 
 export const FLEET_MAP_PARAMS: JsonSchema = {

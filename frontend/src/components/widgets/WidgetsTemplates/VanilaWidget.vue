@@ -12,42 +12,11 @@
             <slot name="upper-right-corner"></slot>
         </div>
 
-        <figure
-            class="widget-avatar w-12 h-12 aspect-square border rounded-full flex-shrink-0"
-        >
-            <slot name="image">
-                <img
-                    class="rounded-full"
-                    src="/images/branding/shelly_logo_black.jpg"
-                    alt="Shelly"
-                />
-            </slot>
-        </figure>
-
-        <div
-            class="flex-grow text-left overflow-hidden min-w-0"
-        >
-            <div class="font-semibold leading-snug">
-                <slot name="name">
-                    <span>Widget Name</span>
-                </slot>
-            </div>
-
-            <template v-if="!stripped">
-                <slot name="description" />
+        <WidgetRowContent :stripped :select-mode="selectMode" :selected>
+            <template v-for="(_, name) in $slots" #[name]="slotProps">
+                <slot :name="name" v-bind="slotProps" />
             </template>
-        </div>
-
-        <div v-if="!stripped" class="min-w-[44px] min-h-[44px] flex items-center justify-center flex-shrink-0">
-            <input
-                v-if="selectMode"
-                type="checkbox"
-                class="w-4 h-4"
-                :value="selected"
-                :checked="selected"
-            />
-            <slot v-else name="action" :vertical="true" />
-        </div>
+        </WidgetRowContent>
     </div>
 
     <div
@@ -80,7 +49,7 @@
             <slot name="image">
                 <img
                     class="rounded-full"
-                    src="/images/branding/shelly_logo_black.jpg"
+                    :src="GENERIC_LOGO"
                     alt="Shelly"
                 />
             </slot>
@@ -115,6 +84,9 @@
 
 <script setup lang="ts">
 import {toRefs} from 'vue';
+
+import WidgetRowContent from '@/components/core/WidgetRowContent.vue';
+import {GENERIC_LOGO} from '@/helpers/device';
 
 type props_t = {
     selected?: boolean;

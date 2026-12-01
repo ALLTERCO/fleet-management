@@ -393,11 +393,14 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, toRef, useId, watch} from 'vue';
+
 import {useFocusTrap} from '@/composables/useFocusTrap';
+import {readDevModeToken} from '@/helpers/devModeToken';
 import {formatDuration, formatTimeOfDay} from '@/helpers/format';
 import {getZitadelAuth} from '@/helpers/zitadelAuth';
 import {debug} from '@/tools/debug';
 import {getObsLevel, getRpcTimings, type ObsLevel } from '@/tools/observability';
+
 import Button from '../core/Button.vue';
 import Collapse from '../core/Collapse.vue';
 import Spinner from '../core/Spinner.vue';
@@ -496,7 +499,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 async function getAccessToken(): Promise<string | null> {
     // Dev mode: token stored in localStorage
-    const devToken = localStorage.getItem('dev_mode_token');
+    const devToken = readDevModeToken();
     if (devToken) return devToken;
 
     // Production: get token from Zitadel
@@ -716,7 +719,11 @@ function closeDiagnostics() {
 
 function openDirectly() {
     if (deviceIp.value) {
-        window.open(`http://${deviceIp.value}/`, '_blank');
+        window.open(
+            `http://${deviceIp.value}/`,
+            '_blank',
+            'noopener,noreferrer'
+        );
     }
 }
 

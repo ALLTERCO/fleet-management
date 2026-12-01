@@ -1,4 +1,5 @@
 import apiClient from '@/helpers/axios';
+
 import type {RuntimeRecord} from '@/helpers/monitoringRuntime';
 
 export interface RuntimeContractPayloads {
@@ -13,11 +14,15 @@ export interface RuntimeContractPayloads {
 // re-requesting it so the poll loop doesn't spam the console every cycle.
 let controlPlaneAvailable = true;
 
-export async function loadRuntimeContractPayloads(): Promise<RuntimeContractPayloads> {
+export async function loadRuntimeContractPayloads(
+    canViewServerHealth: boolean
+): Promise<RuntimeContractPayloads> {
     const [version, manifest, usage] = await Promise.all([
         fetchRuntimeJson('/version'),
         fetchControlPlaneJson('/api/control-plane/deploy-manifest'),
-        fetchControlPlaneJson('/api/control-plane/device-usage')
+        canViewServerHealth
+            ? fetchControlPlaneJson('/api/control-plane/device-usage')
+            : {data: null, error: 'not_allowed'}
     ]);
 
     return {

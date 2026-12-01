@@ -1,8 +1,9 @@
 // HTTP.* — outbound HTTP/HTTPS requests from the device (per official docs).
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID = SHELLY_ID_SCHEMA;
 const PERM_EXECUTE = {component: 'devices', operation: 'execute' as const};

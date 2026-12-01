@@ -1,4 +1,5 @@
 import {computed, ref} from 'vue';
+
 import {sendRPC} from '@/tools/websocket';
 
 // `rpcType` is the namespace (Light, RGB, RGBW, CCT, RGBCCT) — matches the

@@ -1,4 +1,5 @@
 import {redactMonitoringField} from '@/helpers/monitoringRedaction';
+
 import type {TopologyEdge, TopologyNode} from '@/types/topology';
 
 export type TopologyIncidentSeverity = 'warning' | 'critical';

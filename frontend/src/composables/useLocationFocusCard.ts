@@ -1,4 +1,3 @@
-import type {Location as ApiLocation} from '@api/location';
 import {
     type ComputedRef,
     computed,
@@ -9,7 +8,7 @@ import {
     ref,
     watch
 } from 'vue';
-import type {RouteLocationNormalizedLoaded, Router} from 'vue-router';
+
 import {useFocusedLocationLive} from '@/composables/useFocusedLocationLive';
 import {
     type RollupDevice,
@@ -20,17 +19,21 @@ import {useDevicesStore} from '@/stores/devices';
 import {useLocationsStore} from '@/stores/locations';
 import {useToastStore} from '@/stores/toast';
 import {trackInteraction} from '@/tools/observability';
+
+import {
+    DEFAULT_FOCUS_CARD_RESERVES,
+    FOCUS_CARD_DIMS_DEFAULT,
+    useFocusCardPosition
+} from './useFocusCardPosition';
+
+import type {Location as ApiLocation} from '@api/location';
+import type {RouteLocationNormalizedLoaded, Router} from 'vue-router';
 import type {
     FocusCardPosition,
     LiveFallback,
     LocationKpiSnapshot
 } from '@/types/focusCard';
 import type {MapPin} from '@/types/map';
-import {
-    DEFAULT_FOCUS_CARD_RESERVES,
-    FOCUS_CARD_DIMS_DEFAULT,
-    useFocusCardPosition
-} from './useFocusCardPosition';
 
 /** What WorldMap.vue exposes via defineExpose. */
 export interface MapPinProjector {

@@ -1,3 +1,21 @@
+import {defineStore} from 'pinia';
+import {ref} from 'vue';
+
+import {formatRpcError, toastRpcError} from '@/helpers/domainErrors';
+import {BACKEND_LIST_MAX_LIMIT, paginateWhileFull} from '@/helpers/pagination';
+import {
+    type CursorPage,
+    paginateByCursor
+} from '@/shell/template-host/core/pagination';
+
+import {createBatchCoalescer} from '../tools/coalesce';
+import {deferWhileHidden} from '../tools/hiddenTabDeferral';
+import * as ws from '../tools/websocket';
+import {CREDENTIAL_EVENT} from '../tools/wsEvents';
+import {useJobsStore} from './jobs';
+import {createLatestRefreshCoordinator} from './refreshCoordinator';
+import {useToastStore} from './toast';
+
 import type {
     CredentialClearParams,
     CredentialGetManyResult,
@@ -10,21 +28,6 @@ import type {
     CredentialSetParams,
     DeviceCredentialResponse
 } from '@api/credential';
-import {defineStore} from 'pinia';
-import {ref} from 'vue';
-import {formatRpcError, toastRpcError} from '@/helpers/domainErrors';
-import {BACKEND_LIST_MAX_LIMIT, paginateWhileFull} from '@/helpers/pagination';
-import {
-    type CursorPage,
-    paginateByCursor
-} from '@/shell/template-host/core/pagination';
-import {createBatchCoalescer} from '../tools/coalesce';
-import {deferWhileHidden} from '../tools/hiddenTabDeferral';
-import * as ws from '../tools/websocket';
-import {CREDENTIAL_EVENT} from '../tools/wsEvents';
-import {useJobsStore} from './jobs';
-import {createLatestRefreshCoordinator} from './refreshCoordinator';
-import {useToastStore} from './toast';
 
 export type {
     CredentialJobResponse,

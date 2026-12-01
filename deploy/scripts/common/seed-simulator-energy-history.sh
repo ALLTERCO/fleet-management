@@ -335,6 +335,9 @@ _seed_simulator_history_batch_once() {
 BEGIN;
 SET LOCAL statement_timeout = '5min';
 SET LOCAL lock_timeout = '5s';
+-- Parallel windows would each hold the one energy_revision row until commit and
+-- time out on each other; the run bumps it once after its windows instead.
+SET LOCAL fm.energy_writer = 'app';
 -- Windows of one run write disjoint rows, so they share the seed lock. Cleanup
 -- takes it exclusively and so waits for every running window.
 SELECT pg_advisory_xact_lock_shared(hashtext('fleet:simulator-history-seed'));
@@ -525,6 +528,11 @@ _seed_simulator_history_run_windows() {
         fi
         oldest=$((oldest + 1))
     done
+    # The windows skipped the per-write revision bump; cached energy answers
+    # must still see the new history.
+    docker exec "$db_container" psql -U "$db_user" -d "$db_name" -AtqX \
+        -v ON_ERROR_STOP=1 -c 'SELECT device_em.fn_bump_energy_revision()' >/dev/null \
+        || warn "[energy-seed] Could not bump the energy revision; cached answers may lag."
 
     if [ "$failed_index" -lt 0 ]; then
         rm -rf "$logs"

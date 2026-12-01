@@ -148,11 +148,12 @@ import FormField from '@/components/core/FormField.vue';
 import Input from '@/components/core/Input.vue';
 import SecretReveal from '@/components/core/SecretReveal.vue';
 import Modal from '@/components/modals/Modal.vue';
-import type {PickedScopedPatBoundary} from '@/helpers/scopedPatCreate';
 import {
     SERVICE_USER_CREDENTIAL_MODE,
     SERVICE_USER_TOKEN_MODEL
 } from '@/helpers/serviceUserCredentialMode';
+
+import type {PickedScopedPatBoundary} from '@/helpers/scopedPatCreate';
 
 export interface PatModeDescriptor {
     title: string;

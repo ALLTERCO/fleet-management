@@ -45,9 +45,9 @@
 </template>
 
 <script setup lang="ts">
-import type {AlertRule} from '@api/alert';
 import {computed, onMounted, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
 import AlertRuleDetailBody from '@/components/core/AlertRuleDetailBody.vue';
 import Button from '@/components/core/Button.vue';
 import DetailPageLayout from '@/components/core/DetailPageLayout.vue';
@@ -55,6 +55,8 @@ import ConfirmationModal from '@/components/modals/ConfirmationModal.vue';
 import EditAlertRuleModal from '@/components/modals/EditAlertRuleModal.vue';
 import {usePermissions} from '@/composables/usePermissions';
 import {useAlertsStore} from '@/stores/alerts';
+
+import type {AlertRule} from '@api/alert';
 
 const store = useAlertsStore();
 const {canWrite} = usePermissions();

@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+
 import VariablePicker from '@/components/core/VariablePicker.vue';
 import {UI_CONFIG} from '@/config/ui';
 import {fetchActionVariables} from '@/helpers/substituteVariables';

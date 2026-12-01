@@ -149,9 +149,10 @@
 </template>
 
 <script setup lang="ts">
-import {ALERT_SEVERITIES, type AlertInstance, type AlertSeverity, type AlertState} from '@api/alert';
 import {type ComputedRef, computed, inject, onMounted, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
+
+import {ALERT_SEVERITIES, type AlertInstance, type AlertSeverity, type AlertState} from '@api/alert';
 import AlertInstanceCard from '@/components/cards/AlertInstanceCard.vue';
 import Button from '@/components/core/Button.vue';
 import DateRangeFilter from '@/components/core/DateRangeFilter.vue';
@@ -182,6 +183,7 @@ import {useGroupsStore} from '@/stores/groups';
 import {useLocationsStore} from '@/stores/locations';
 import {useTagsStore} from '@/stores/tags';
 import {useToastStore} from '@/stores/toast';
+
 import type {RouteTab, StatItem} from '@/types/page-template';
 
 const store = useAlertsStore();

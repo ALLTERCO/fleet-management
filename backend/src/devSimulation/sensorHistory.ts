@@ -1,9 +1,11 @@
 import {createHash, type Hash} from 'node:crypto';
+
 import {
     applyLiveSimulationScenario,
     type SimulationScenario
 } from './scenarios';
 import {buildTelemetryPatch, climateDriftAt, virtualRoles} from './telemetry';
+
 import type {ExpandedDeviceProfile, JsonObject} from './types';
 
 export type SensorTag = 'temperature' | 'humidity' | 'battery';

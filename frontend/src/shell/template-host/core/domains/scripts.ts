@@ -5,13 +5,14 @@
 // because debugging needs it, and flagged because it is the sharpest edge in
 // this whole SDK.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type ScriptMethod = Extract<HostMethod, `script.${string}`>;
 

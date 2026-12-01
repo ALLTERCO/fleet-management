@@ -5,10 +5,11 @@
 // components (cloud, ble, wifi, eth, modbus) per the 1:1 Shelly-mirror rule.
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
 import {DEVICE_KIND_SET_PARAMS_SCHEMA} from './deviceKind';
 import {DEVICE_SOURCE_VALUES} from './deviceSource';
+
+import type {JsonSchema} from './_schema';
 
 const RESP_OPAQUE: JsonSchema = {
     type: 'object',
@@ -355,7 +356,51 @@ export const DEVICE_REPLACE_HARDWARE_PARAMS_SCHEMA: JsonSchema = {
 export interface DeviceGetSetupParams {
     shellyID?: string;
     mode?: 'json' | 'rpc';
+    profileKey?: string;
+    configName?: string;
+    expectedConfig?: Record<string, unknown>;
 }
+
+export interface ConfigurationCatalogField {
+    path: string;
+    label: string;
+    section: string;
+    description: string;
+    resetLabel?: string;
+    schema: JsonSchema;
+}
+
+export interface ConfigurationCatalogComponent {
+    key: string;
+    namespace: string;
+    indexed: boolean;
+    label: string;
+    category: string;
+    source: string;
+    reviewed: boolean;
+    configurable?: boolean;
+    aliases: string[];
+    fields: ConfigurationCatalogField[];
+}
+
+export interface ConfigurationCatalogResult {
+    version: number;
+    components: readonly ConfigurationCatalogComponent[];
+}
+
+export interface ConfigurationValidationResult {
+    valid: boolean;
+    issues: Array<{field: string; code: string; error: string}>;
+}
+
+export const DEVICE_VALIDATE_CONFIGURATION_PARAMS_SCHEMA: JsonSchema = {
+    type: 'object',
+    additionalProperties: false,
+    required: ['config'],
+    properties: {
+        config: {type: 'object', additionalProperties: true, maxBytes: 65536}
+    }
+};
 export const DEVICE_GET_SETUP_PARAMS_SCHEMA: JsonSchema = {
     type: 'object',
     additionalProperties: false,
@@ -364,7 +409,28 @@ export const DEVICE_GET_SETUP_PARAMS_SCHEMA: JsonSchema = {
             ...SHELLY_ID_SCHEMA,
             description: 'Ignored compatibility field for older clients'
         },
-        mode: {type: 'string', enum: ['json', 'rpc'], default: 'json'}
+        mode: {type: 'string', enum: ['json', 'rpc'], default: 'json'},
+        profileKey: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 256,
+            description:
+                'Select one readable profile for mode=rpc; ignored for mode=json.'
+        },
+        configName: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 256,
+            description:
+                'Select one configuration within profileKey for mode=rpc.'
+        },
+        expectedConfig: {
+            type: 'object',
+            maxBytes: 65536,
+            additionalProperties: true,
+            description:
+                'Require the selected RPC configuration to match this reviewed snapshot; ignored for mode=json.'
+        }
     }
 };
 
@@ -372,7 +438,15 @@ export interface DeviceCallParams {
     shellyID: string;
     method: string;
     params?: Record<string, unknown>;
+    actionId?: string;
 }
+
+const ACTION_RUN_ID_SCHEMA: JsonSchema = {
+    type: 'string',
+    maxLength: 32,
+    description:
+        'Saved action this call belongs to. Written to the audit row only; never used for permissions.'
+};
 export const DEVICE_CALL_PARAMS_SCHEMA: JsonSchema = {
     type: 'object',
     required: ['shellyID', 'method'],
@@ -380,7 +454,8 @@ export const DEVICE_CALL_PARAMS_SCHEMA: JsonSchema = {
     properties: {
         shellyID: SHELLY_ID_SCHEMA,
         method: RAW_RPC_METHOD,
-        params: RAW_RPC_PARAMS
+        params: RAW_RPC_PARAMS,
+        actionId: ACTION_RUN_ID_SCHEMA
     }
 };
 
@@ -399,6 +474,7 @@ export interface DeviceCallManyParams {
     shellyIDs: string[];
     method: string;
     params?: Record<string, unknown>;
+    actionId?: string;
 }
 
 export const DEVICE_CALL_MANY_PARAMS_SCHEMA: JsonSchema = {
@@ -414,7 +490,8 @@ export const DEVICE_CALL_MANY_PARAMS_SCHEMA: JsonSchema = {
                 'Every device to run the method on. Each is permission-checked separately.'
         },
         method: RAW_RPC_METHOD,
-        params: RAW_RPC_PARAMS
+        params: RAW_RPC_PARAMS,
+        actionId: ACTION_RUN_ID_SCHEMA
     }
 };
 
@@ -885,6 +962,98 @@ b.registerMethod('GetSetup', {
     description: 'Device configuration profiles.'
 });
 
+b.registerMethod('GetConfigurationCatalog', {
+    params: DEVICE_NO_PARAMS_SCHEMA,
+    response: {
+        type: 'object',
+        required: ['version', 'components'],
+        properties: {
+            version: {type: 'integer'},
+            components: {
+                type: 'array',
+                items: {
+                    type: 'object',
+                    required: [
+                        'key',
+                        'namespace',
+                        'indexed',
+                        'label',
+                        'category',
+                        'source',
+                        'reviewed',
+                        'aliases',
+                        'fields'
+                    ],
+                    properties: {
+                        key: {type: 'string'},
+                        namespace: {type: 'string'},
+                        indexed: {type: 'boolean'},
+                        label: {type: 'string'},
+                        category: {type: 'string'},
+                        source: {type: 'string'},
+                        reviewed: {type: 'boolean'},
+                        configurable: {type: 'boolean'},
+                        aliases: {type: 'array', items: {type: 'string'}},
+                        fields: {
+                            type: 'array',
+                            items: {
+                                type: 'object',
+                                required: [
+                                    'path',
+                                    'label',
+                                    'section',
+                                    'description',
+                                    'schema'
+                                ],
+                                properties: {
+                                    path: {type: 'string'},
+                                    label: {type: 'string'},
+                                    section: {type: 'string'},
+                                    description: {type: 'string'},
+                                    resetLabel: {type: 'string'},
+                                    schema: {
+                                        type: 'object',
+                                        additionalProperties: true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    permission: {component: 'configurations', operation: 'read'},
+    description:
+        'Reviewed configuration field definitions. Actual device firmware decides support and device-specific limits.'
+});
+
+b.registerMethod('ValidateConfiguration', {
+    params: DEVICE_VALIDATE_CONFIGURATION_PARAMS_SCHEMA,
+    response: {
+        type: 'object',
+        required: ['valid', 'issues'],
+        properties: {
+            valid: {type: 'boolean'},
+            issues: {
+                type: 'array',
+                items: {
+                    type: 'object',
+                    required: ['field', 'code', 'error'],
+                    properties: {
+                        field: {type: 'string'},
+                        code: {type: 'string'},
+                        error: {type: 'string'}
+                    }
+                }
+            }
+        }
+    },
+    permission: {component: 'configurations', operation: 'read'},
+    description:
+        'Validate a native configuration patch without saving it or sending device commands.'
+});
+
 b.registerMethod('Call', {
     safety: {effectDependsOnInput: true},
     params: DEVICE_CALL_PARAMS_SCHEMA,
@@ -923,7 +1092,7 @@ b.registerMethod('Delete', {
     },
     permission: PERM_DELETE,
     description:
-        'Permanently purge a device and all its history. Irreversible — the everyday delete should use Retire.'
+        'Permanently delete a device. It is removed at once; its data is deleted in the background. Irreversible — the everyday delete should use Retire.'
 });
 
 b.registerMethod('Retire', {
@@ -1478,7 +1647,8 @@ b.registerMethod('GetStatusTimeline', {
         description: 'Per-sample timeline points'
     },
     permission: PERM_READ,
-    description: 'Device online/offline timeline over a time range.'
+    description:
+        'Device status field timeline over a time range. Energy meter fields (em, em1, em1data, emdata channel totals) are read from the energy store; channel totals return the cumulative meter counter at 15-minute steps. Sensor reading fields (temperature, humidity, illuminance, bthomesensor) are rejected with invalid params; use Sensor.Query.'
 });
 
 b.registerMethod('GetStatusHistory', {
@@ -1507,7 +1677,8 @@ b.registerMethod('GetStatusHistory', {
         description: 'Hourly-bucketed history rows'
     },
     permission: PERM_READ,
-    description: 'Device status chart time-series.'
+    description:
+        'Device status chart time-series. Energy meter fields (em, em1, em1data, emdata channel totals) are read from the energy store; channel totals return the cumulative meter counter at 15-minute steps. Sensor reading fields (temperature, humidity, illuminance, bthomesensor) are rejected with invalid params; use Sensor.Query.'
 });
 
 // Device topology graph: BT-mesh parent→child + cross-device

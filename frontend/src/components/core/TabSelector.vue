@@ -17,6 +17,7 @@
 
 <script setup lang="ts">
 import {computed, useSlots} from 'vue';
+
 import DetailTabs from '@/components/core/DetailTabs.vue';
 
 const props = withDefaults(

@@ -21,7 +21,7 @@
                     v-for="site in sites"
                     :key="site.id"
                     class="sg-tile"
-                    :class="[statusClass(site), config.drilldownDashId ? 'sg-tile--clickable' : '']"
+                    :class="[statusClass(site), config.drilldownDashId && site.id ? 'sg-tile--clickable' : '']"
                     @click="onTileClick(site.id)"
                 >
                     <div class="sg-tile-header">
@@ -30,8 +30,8 @@
                     </div>
                     <div class="sg-metric">{{ metricLabel(site) }}</div>
                     <div class="sg-footer">
-                        <span>{{ site.onlineCount }}/{{ site.totalCount }} online</span>
-                        <span v-if="site.alerts > 0" class="sg-alert-badge">{{ site.alerts }} !</span>
+                        <span>{{ onlineLabel(site) }} online</span>
+                        <span v-if="site.stats && site.stats.alerts > 0" class="sg-alert-badge">{{ site.stats.alerts }} !</span>
                     </div>
                 </div>
             </div>
@@ -42,12 +42,14 @@
 <script setup lang="ts">
 import {computed} from 'vue';
 import {useRouter} from 'vue-router';
+
 import {useLocationDeviceScope} from '@/composables/useLocationDeviceScope';
 import {useSiteLocations} from '@/composables/useSiteLocations';
 import {formatPower, metricText} from '@/helpers/powerMetrics';
 import {useDevicesStore} from '@/stores/devices';
 import {extractDevicePower} from '@/stores/energyDashboard';
 import {useEntityStore} from '@/stores/entities';
+
 import CardShell from './CardShell.vue';
 
 export interface SiteGridWidgetConfig {
@@ -85,12 +87,12 @@ const siteLocations = useSiteLocations(
     computed(() => props.config.locationIds)
 );
 
-const {deviceIdsByRoot} = useLocationDeviceScope(
+const {deviceIdsByRoot, allDeviceIds, status: scopeStatus} = useLocationDeviceScope(
     computed(() => siteLocations.value.map((loc) => loc.id))
 );
 
 function onTileClick(locationId: number) {
-    if (!props.config.drilldownDashId || props.editMode) return;
+    if (!props.config.drilldownDashId || props.editMode || !locationId) return;
     router.push({
         name: '/dash/[id]',
         params: {id: props.config.drilldownDashId},
@@ -115,51 +117,84 @@ const alertsByShelly = computed<Map<string, number>>(() => {
     return m;
 });
 
-const sites = computed(() => {
-    return siteLocations.value.map((loc) => {
-        const deviceIds = deviceIdsByRoot.value[loc.id] ?? [];
-        const totalCount =
-            loc.counts?.descendantDevices ?? loc.counts?.devices ?? deviceIds.length;
-        const onlineCount = deviceIds.filter(
-            (sid) => devicesStore.devices[sid]?.online
-        ).length;
-        const alerts = deviceIds.reduce(
-            (s, sid) => s + (alertsByShelly.value.get(sid) ?? 0),
-            0
-        );
-        const powerW = deviceIds.reduce((s, sid) => s + devicePower(sid), 0);
-        return {
-            id: loc.id,
-            name: loc.name,
-            totalCount,
-            onlineCount,
-            alerts,
-            powerW
-        };
-    });
+// Placeholder for a value that is not known yet.
+const UNKNOWN = '—';
+
+// Assignments are the one membership source; stats stay unknown until the
+// whole scope loaded, so a pending or failed read never shows as 0.
+function tileStats(deviceIds: string[]) {
+    // Before the first device list, online and power are unknown, not 0.
+    const loaded = devicesStore.initialLoadComplete;
+    const onlineCount = loaded
+        ? deviceIds.filter((sid) => devicesStore.devices[sid]?.online).length
+        : null;
+    const alerts = deviceIds.reduce(
+        (s, sid) => s + (alertsByShelly.value.get(sid) ?? 0),
+        0
+    );
+    const powerW = loaded
+        ? deviceIds.reduce((s, sid) => s + devicePower(sid), 0)
+        : null;
+    return {totalCount: deviceIds.length, onlineCount, alerts, powerW};
+}
+
+// Devices outside every site root; known only once the scope and the device
+// list loaded, and only for the unfiltered fleet-wide grid.
+const noSiteDeviceIds = computed<string[]>(() => {
+    if (props.config.locationIds?.length) return [];
+    if (scopeStatus.value !== 'complete') return [];
+    if (!devicesStore.initialLoadComplete) return [];
+    const inSite = new Set(allDeviceIds.value);
+    return Object.keys(devicesStore.devices).filter((sid) => !inSite.has(sid));
 });
 
-function statusClass(site: (typeof sites.value)[number]) {
-    if (site.alerts > 0) return 'sg-tile--critical';
-    if (site.onlineCount < site.totalCount) return 'sg-tile--warn';
+const sites = computed(() => {
+    const complete = scopeStatus.value === 'complete';
+    const tiles = siteLocations.value.map((loc) => ({
+        id: loc.id,
+        name: loc.name,
+        stats: complete ? tileStats(deviceIdsByRoot.value[loc.id] ?? []) : null
+    }));
+    // Id 0 is never a location id; the No site tile has no drilldown.
+    if (noSiteDeviceIds.value.length)
+        tiles.push({id: 0, name: 'No site', stats: tileStats(noSiteDeviceIds.value)});
+    return tiles;
+});
+
+type Site = (typeof sites.value)[number];
+
+// Unknown stays neutral: no tint, grey dot.
+function statusClass({stats}: Site) {
+    if (!stats) return '';
+    if (stats.alerts > 0) return 'sg-tile--critical';
+    if (stats.onlineCount === null) return '';
+    if (stats.onlineCount < stats.totalCount) return 'sg-tile--warn';
     return 'sg-tile--ok';
 }
 
-function dotClass(site: (typeof sites.value)[number]) {
-    if (site.alerts > 0) return 'sg-dot--red';
-    if (site.onlineCount < site.totalCount) return 'sg-dot--amber';
-    if (site.totalCount === 0) return 'sg-dot--grey';
+function dotClass({stats}: Site) {
+    if (!stats) return 'sg-dot--grey';
+    if (stats.alerts > 0) return 'sg-dot--red';
+    if (stats.onlineCount === null) return 'sg-dot--grey';
+    if (stats.onlineCount < stats.totalCount) return 'sg-dot--amber';
+    if (stats.totalCount === 0) return 'sg-dot--grey';
     return 'sg-dot--green';
 }
 
-function metricLabel(site: (typeof sites.value)[number]): string {
+function onlineLabel({stats}: Site): string {
+    if (!stats) return UNKNOWN;
+    return `${stats.onlineCount ?? UNKNOWN}/${stats.totalCount}`;
+}
+
+function metricLabel({stats}: Site): string {
+    if (!stats) return UNKNOWN;
     const m = props.config.metric;
     if (m === 'power') {
-        return metricText(formatPower(site.powerW));
+        return metricText(formatPower(stats.powerW));
     }
     if (m === 'alerts')
-        return `${site.alerts} alert${site.alerts !== 1 ? 's' : ''}`;
-    return `${site.totalCount} device${site.totalCount !== 1 ? 's' : ''}`;
+        return `${stats.alerts} alert${stats.alerts !== 1 ? 's' : ''}`;
+    return `${stats.totalCount} device${stats.totalCount !== 1 ? 's' : ''}`;
 }
 </script>
 

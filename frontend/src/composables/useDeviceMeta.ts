@@ -3,6 +3,7 @@
 // picker, device board, monitoring views).
 
 import {computed} from 'vue';
+
 import {rgbForAccent} from '@/helpers/widgetCatalog';
 import {useDevicesStore} from '@/stores/devices';
 import {useEntityStore} from '@/stores/entities';

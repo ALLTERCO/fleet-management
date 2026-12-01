@@ -1,14 +1,17 @@
-import type {Layer, PickingInfo} from '@deck.gl/core';
 import {IconLayer, ScatterplotLayer, TextLayer} from '@deck.gl/layers';
+
 import {
     PIN_ANCHOR_Y,
     PIN_SELECTED_SCALE,
     PIN_SPRITE_H,
     PIN_SPRITE_W,
-    pinSpriteUrl
+    pinSpriteUrl,
+    SPRITE_LOAD_OPTIONS
 } from '@/helpers/map-pin-sprite';
-import type {ClusterPoint} from '@/helpers/pinClustering';
 import {statusRgba} from '@/helpers/status-colors';
+
+import type {Layer, PickingInfo} from '@deck.gl/core';
+import type {ClusterPoint} from '@/helpers/pinClustering';
 import type {MapPin} from '@/types/map';
 
 export interface PinAnimation {
@@ -146,6 +149,7 @@ function pinIconLayer(
             height: PIN_SPRITE_H,
             anchorY: PIN_ANCHOR_Y
         }),
+        loadOptions: SPRITE_LOAD_OPTIONS,
         getSize: size,
         sizeUnits: 'pixels',
         sizeMinPixels: size,
@@ -349,6 +353,7 @@ export function childIconLayer(
             height: 32,
             anchorY: 16
         }),
+        loadOptions: SPRITE_LOAD_OPTIONS,
         getSize: 32,
         sizeUnits: 'pixels',
         pickable: !!onClick,

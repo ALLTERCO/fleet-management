@@ -71,6 +71,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue';
+
 import {useRpcPermissions} from '@/helpers/rpcPermissions';
 import {
     type AssignmentResourceType,

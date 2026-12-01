@@ -84,6 +84,12 @@ cmd_migrate_engine() {
         return 1
     }
 
+    mg_preflight_identity_versions "$plan" || {
+        mg_report_finish "$report_path" failed "identity role profile compatibility"
+        mg_release_lock "$lock_file"
+        return 1
+    }
+
     mg_prepare_current_runtime_state || {
         mg_report_finish "$report_path" failed "prepare current runtime state"
         mg_release_lock "$lock_file"
@@ -180,6 +186,13 @@ cmd_migrate_engine() {
 
     mg_record_deploy_meta_after_success || {
         mg_report_finish "$report_path" failed "record deploy metadata"
+        mg_release_lock "$lock_file"
+        return 1
+    }
+    UPDATE_SERVICES="fleet_db:fleet-db zitadel_db:zitadel-db zitadel_api:zitadel-api zitadel_login:zitadel-login fleet_manager:fleet-manager" \
+    UPDATE_BACKUP_PATH="$fleet_snapshot" \
+        manifest_record_stack_change migrate || {
+        mg_report_finish "$report_path" failed "record manifest"
         mg_release_lock "$lock_file"
         return 1
     }
@@ -595,6 +608,17 @@ mg_prepare_fleet_db_for_app_boot() {
     docker exec -i "$cid" psql -U "$db_user" -d "$db_name" -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
 CREATE SCHEMA IF NOT EXISTS migration;
 SQL
+}
+
+mg_preflight_identity_versions() {
+    local plan="$1" kind service from target note
+    case "${FM_DEPLOYMENT_MODE:-oss}" in shared_saas|dedicated_saas) ;; *) return 0 ;; esac
+    while IFS=$'\t' read -r kind service from target note; do
+        if [ "$kind" = zitadel_stage ] && [ "$target" != "${ZITADEL_VERSION:-}" ]; then
+            log_error "SaaS runtime permissions cannot use an intermediate Zitadel version; a separate identity migration is required"
+            return 1
+        fi
+    done <<< "$plan"
 }
 
 # Pre-flight: docker reachable, backup dir writable, disk space, supported plan.
@@ -1134,6 +1158,9 @@ mg_dump_one_database() {
         log_error "Dump of database '$db_name' failed" >&2
         return 1
     }
+    if [ -n "${UPDATE_RECOVERY_REF:-}" ] && [ "$service" = fleet-db ] && [ "$db_name" = "${POSTGRES_DB:-fleet}" ]; then
+        bk_write_manifest "$path" "$service" "$db_name" "${MG_ROLLBACK_FM_IMAGE_REF:-}" "" "db-$safe" || return 1
+    fi
     printf '%s\t%s\t%s\n' "$db_name" "$owner" "$path" >>"$dir/databases.txt"
 }
 
@@ -1622,10 +1649,19 @@ mg_rollback() {
     local zitadel_db="${ZITADEL_POSTGRES_DB:-zitadel}"
     local zitadel_user="${ZITADEL_POSTGRES_USER:-postgres}"
     local rollback_failed=0
+    if [ -n "${UPDATE_RECOVERY_REF:-}" ]; then
+        local paired_backup="$fleet_snapshot"
+        recovery_validate fleet_manager "$UPDATE_RECOVERY_REF" || return 1
+        recovery_require_restore_support fleet_manager "$UPDATE_RECOVERY_REF" || return 1
+        if [ -d "$fleet_snapshot" ]; then
+            paired_backup="$(awk -F'\t' -v db="$fleet_db" '$1 == db {print $3; exit}' "$fleet_snapshot/databases.txt")" || return 1
+        fi
+        DB_SERVICE=fleet-db DB_NAME="$fleet_db" recovery_bind_backup fleet_manager "$paired_backup" || return 1
+    fi
     log_warn "Rolling back to pre-migration snapshots..."
-    mg_compose stop fleet-manager >/dev/null 2>&1 || true
-    mg_compose stop zitadel-login >/dev/null 2>&1 || true
-    mg_compose stop zitadel-api >/dev/null 2>&1 || true
+    mg_compose stop fleet-manager >/dev/null 2>&1 || return 1
+    mg_compose stop zitadel-login >/dev/null 2>&1 || return 1
+    mg_compose stop zitadel-api >/dev/null 2>&1 || return 1
     # An `A && B || true` one-liner would swallow a failed restore (the `|| true`
     # fires on B's non-zero too). Check each restore explicitly and fail loud so
     # the operator knows the DB was NOT returned to its known-good state.
@@ -1704,13 +1740,21 @@ mg_rollback_start_fleet_manager() {
         return 1
     fi
     log_warn "  starting fleet-manager on its pre-migrate image $image_ref"
-    # The migrate build or pull moved this tag to the new image.
-    docker tag "$image_id" "$image_ref" || {
+    case "$image_ref" in
+        *@sha256:*) docker image inspect "$image_ref" >/dev/null 2>&1 ;;
+        *)
+            # The migrate build or pull moved this tag to the new image.
+            docker tag "$image_id" "$image_ref"
+            ;;
+    esac || {
         log_error "  pre-migrate Fleet Manager image $image_id is gone; start it manually"
         return 1
     }
     mg_start_fm_at_image "$image_ref" || return 1
-    mg_health_gate
+    mg_health_gate || return 1
+    if declare -F mg_on_fleet_recovery_success >/dev/null; then
+        mg_on_fleet_recovery_success || return 1
+    fi
 }
 
 # Private adapter: the compose image name is fixed, so the re-tag selects it.

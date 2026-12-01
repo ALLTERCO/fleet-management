@@ -88,32 +88,34 @@
 </template>
 
 <script setup lang="ts">
-import type {FirmwareLibraryItem} from '@api/firmware';
 import {computed, nextTick, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import Spinner from '@/components/core/Spinner.vue';
 import Modal from '@/components/modals/Modal.vue';
 import {formatBytes} from '@/helpers/format';
 
+import type {FirmwareLibraryItemDto} from '@api/firmware.dto';
+
 // Re-export so existing consumers that imported the type from this
 // component keep working; the single source of truth lives under
-// `@api/firmware` (backend's `backend/src/types/api/firmware.ts`).
-export type {FirmwareLibraryItem};
+// `@api/firmware.dto` (backend's `backend/src/types/api/firmware.dto.ts`).
+export type {FirmwareLibraryItemDto};
 
 const props = defineProps<{
     visible: boolean;
-    items: FirmwareLibraryItem[];
+    items: FirmwareLibraryItemDto[];
     loading: boolean;
     selectedCount: number;
-    getCompatibilityLabel: (item: FirmwareLibraryItem) => string;
+    getCompatibilityLabel: (item: FirmwareLibraryItemDto) => string;
 }>();
 
 const emit = defineEmits<{
     close: [];
-    use: [item: FirmwareLibraryItem];
-    edit: [item: FirmwareLibraryItem];
-    delete: [item: FirmwareLibraryItem];
-    rename: [item: FirmwareLibraryItem, newName: string];
+    use: [item: FirmwareLibraryItemDto];
+    edit: [item: FirmwareLibraryItemDto];
+    delete: [item: FirmwareLibraryItemDto];
+    rename: [item: FirmwareLibraryItemDto, newName: string];
 }>();
 
 const search = ref('');
@@ -140,7 +142,7 @@ const filteredItems = computed(() => {
     );
 });
 
-async function startRename(item: FirmwareLibraryItem) {
+async function startRename(item: FirmwareLibraryItemDto) {
     editingId.value = item.id;
     editName.value = item.name || item.originalFileName;
     await nextTick();
@@ -148,7 +150,7 @@ async function startRename(item: FirmwareLibraryItem) {
     editInputRef.value?.select();
 }
 
-function saveRename(item: FirmwareLibraryItem) {
+function saveRename(item: FirmwareLibraryItemDto) {
     const trimmed = editName.value.trim();
     if (trimmed && trimmed !== item.name) {
         emit('rename', item, trimmed);

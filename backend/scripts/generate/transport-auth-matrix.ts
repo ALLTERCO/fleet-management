@@ -31,6 +31,7 @@ export type AuthBucket =
     | 'http-logged-in'
     | 'http-admin'
     | 'http-platform-admin'
+    | 'http-server-health'
     | 'http-observability'
     | 'http-permission'
     | 'http-audit-view'
@@ -81,6 +82,8 @@ function httpBucket(model: string): AuthBucket {
             return 'http-admin';
         case 'requiresPlatformAdmin':
             return 'http-platform-admin';
+        case 'requiresServerHealth':
+            return 'http-server-health';
         case 'requiresPermission':
             return 'http-permission';
         case 'requiresAuditView':

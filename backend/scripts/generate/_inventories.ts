@@ -3,7 +3,9 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
 import {GENERATED_DIR} from './_shared.js';
+
 import type {RpcInventory, RpcMethod} from './backend-rpc-inventory.js';
 
 export interface AuthRow {

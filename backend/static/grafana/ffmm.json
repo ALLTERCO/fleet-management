@@ -56,7 +56,7 @@
               }
             ]
           },
-          "unit": "watt"
+          "unit": "watth"
         },
         "overrides": []
       },
@@ -113,7 +113,7 @@
           }
         }
       ],
-      "title": "Top 5 Devices Currently Running",
+      "title": "Top 5 Devices by Energy in the Last Hour",
       "transformations": [
         {
           "id": "rowsToFields",
@@ -223,7 +223,7 @@
         }
       ],
       "timeFrom": "1M",
-      "title": "Current Month Total Power Usage",
+      "title": "Current Month Total Energy Usage",
       "type": "stat"
     },
     {
@@ -407,7 +407,7 @@
         }
       ],
       "timeFrom": "now/d",
-      "title": "Current Day Power Total",
+      "title": "Current Day Energy Total",
       "type": "stat"
     },
     {
@@ -598,7 +598,7 @@
           }
         }
       ],
-      "title": "Month Power Total",
+      "title": "Month Energy Total",
       "transformations": [
         {
           "id": "partitionByValues",
@@ -671,7 +671,7 @@
               }
             ]
           },
-          "unit": "watt"
+          "unit": "watth"
         },
         "overrides": []
       },
@@ -705,7 +705,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n    s.external_id,\n    $__timeGroupAlias(t1.bucket, '1h'),\n    pw energy_wh\nFROM (\n    WITH main as (\n        SELECT\n            date_trunc('hour', s.bucket) bucket,\n            s.device,\n            SUM(s.sum_val) energy_wh,\n            ROW_NUMBER () OVER (PARTITION BY s.device ORDER BY s.device, date_trunc('hour', s.bucket)) rn\n        FROM device_em.energy_15min s\n        WHERE\n            s.device IN($devices)\n            AND s.tag = 'total_act_energy'\n            AND s.bucket BETWEEN now()::date - interval '24h' AND NOW()\n        GROUP BY\n            s.device,\n            date_trunc('hour', s.bucket)\n        ORDER BY\n            s.device\n    )\n    select\n        t1.*,\n        (t1.energy_wh - CASE WHEN t2.energy_wh IS NULL THEN 0 ELSE t2.energy_wh END) pw\n        FROM main t1\n        LEFT JOIN main t2 ON t2.id = t1.id AND t2.rn = t1.rn - 1\n) t1\nLEFT JOIN device.list s ON s.device = t1.id",
+          "rawSql": "SELECT\n    d.external_id,\n    $__timeGroupAlias(s.bucket, '1h'),\n    SUM(s.sum_val) energy_wh\nFROM device_em.energy_15min s\nLEFT JOIN device.list d ON d.id = s.device\nWHERE\n    s.device IN($devices)\n    AND s.tag = 'total_act_energy'\n    AND s.bucket BETWEEN now()::date - interval '24h' AND NOW()\nGROUP BY d.external_id, s.device, \"time\"\nORDER BY \"time\", s.device",
           "refId": "A",
           "sql": {
             "columns": [
@@ -727,7 +727,7 @@
         }
       ],
       "timeFrom": "now/d",
-      "title": "Hourly Power by Device",
+      "title": "Hourly Energy by Device",
       "transformations": [
         {
           "id": "partitionByValues",
@@ -984,7 +984,7 @@
         }
       ],
       "timeFrom": "7d",
-      "title": "Daily Power Usage ",
+      "title": "Daily Energy Usage",
       "type": "timeseries"
     },
     {
@@ -1042,7 +1042,7 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "watth"
         },
         "overrides": []
       },
@@ -1098,7 +1098,7 @@
         }
       ],
       "timeFrom": "now/w",
-      "title": "Power Spikes This Week",
+      "title": "Energy Spikes This Week",
       "type": "timeseries"
     },
     {

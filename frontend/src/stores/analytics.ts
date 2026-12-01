@@ -1,18 +1,21 @@
-import type {EnergyQueryResponse, EnergyQueryRow} from '@api/energy';
 import {defineStore} from 'pinia';
 import {computed, ref} from 'vue';
+
 import {normaliseDashboardSettings} from '@/helpers/dashboardSettings';
 import {toastRpcError} from '@/helpers/domainErrors';
-import type {PhaseMetrics} from '@/helpers/liveMetrics';
 import {createStaleGuard, type StaleGuard} from '@/stores/staleGuard';
 import {useToastStore} from '@/stores/toast';
+
+import * as ws from '../tools/websocket';
+
+import type {EnergyQueryResponse, EnergyQueryRow} from '@api/energy';
+import type {PhaseMetrics} from '@/helpers/liveMetrics';
 import type {
     DashboardSettings,
     DashboardType,
     DomainDashboard,
     DomainDashboardType
 } from '@/types/dashboard';
-import * as ws from '../tools/websocket';
 
 // Types
 export type ScopeKind = 'group' | 'location' | 'tag' | 'fleet';
@@ -30,7 +33,7 @@ export interface ScopeMetrics {
         returned_energy: MetricData;
         temperature: MetricData;
         humidity: MetricData;
-        luminance: MetricData;
+        illuminance: MetricData;
     };
     phaseMetrics: PhaseMetrics | null;
 }
@@ -60,14 +63,6 @@ export interface ConsumptionData {
     cost?: number;
 }
 
-export interface EnvironmentalData {
-    bucket: string;
-    deviceId: number;
-    avgValue: number;
-    minValue: number;
-    maxValue: number;
-}
-
 // --- energy.query envelope + mapping helpers -----------------------------
 
 // Legacy `granularity` enum → bucket string accepted by energy.query.
@@ -95,17 +90,8 @@ function toConsumption(r: EnergyQueryRow): ConsumptionData {
     };
 }
 
-function toEnvironmental(r: EnergyQueryRow): EnvironmentalData {
-    return {
-        bucket: r.bucket,
-        deviceId: r.device,
-        avgValue: r.value,
-        minValue: r.min ?? r.value,
-        maxValue: r.max ?? r.value
-    };
-}
-
 export {DOMAIN_TYPE_META, DOMAIN_TYPES} from '@/types/dashboard';
+
 export type {DashboardSettings, DomainDashboard, DomainDashboardType};
 
 export interface ScopeCapabilities {
@@ -125,7 +111,6 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     const voltageHistory = ref<ConsumptionData[]>([]);
     const currentHistory = ref<ConsumptionData[]>([]);
     const returnedEnergyHistory = ref<ConsumptionData[]>([]);
-    const environmentalHistory = ref<EnvironmentalData[]>([]);
     const settings = ref<DashboardSettings | null>(null);
     const capabilities = ref<ScopeCapabilities | null>(null);
 
@@ -143,7 +128,7 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     const hasReturnedEnergy = hasCapability('returned_energy');
     const hasTemperature = hasCapability('temperature');
     const hasHumidity = hasCapability('humidity');
-    const hasLuminance = hasCapability('luminance');
+    const hasIlluminance = hasCapability('illuminance');
 
     const tariff = computed(() => settings.value?.tariff ?? 0);
     const currency = computed(() => settings.value?.currency ?? 'EUR');
@@ -152,7 +137,6 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     // a newer one when filters change faster than RPCs settle.
     const scopeMetricsGuard = createStaleGuard();
     const consumptionGuard = createStaleGuard();
-    const environmentalGuard = createStaleGuard();
     const capabilitiesGuard = createStaleGuard();
     const settingsGuard = createStaleGuard();
     const metricHistoryGuards: Record<string, StaleGuard> = {
@@ -268,39 +252,6 @@ export const useAnalyticsStore = defineStore('analytics', () => {
         } catch (err: any) {
             if (metricHistoryGuards[metric].isStale(token)) return null;
             toastRpcError(toast, err, `Failed to load ${metric} history`);
-            return null;
-        } finally {
-            loadingCount.value--;
-        }
-    }
-
-    async function fetchEnvironmentalHistory(
-        groupId: number,
-        from: string,
-        to: string,
-        metric: 'temperature' | 'humidity' | 'luminance'
-    ) {
-        const token = environmentalGuard.bump();
-        loadingCount.value++;
-        try {
-            const result = await ws.sendRPC<EnergyQueryResponse>(
-                'FLEET_MANAGER',
-                'energy.query',
-                {
-                    scope: {groupId},
-                    from,
-                    to,
-                    tags: [metric]
-                }
-            );
-            if (environmentalGuard.isStale(token)) return null;
-            environmentalHistory.value = (result?.items ?? []).map(
-                toEnvironmental
-            );
-            return result;
-        } catch (err: any) {
-            if (environmentalGuard.isStale(token)) return null;
-            toastRpcError(toast, err, 'Failed to load environmental history');
             return null;
         } finally {
             loadingCount.value--;
@@ -435,7 +386,6 @@ export const useAnalyticsStore = defineStore('analytics', () => {
         voltageHistory.value = [];
         currentHistory.value = [];
         returnedEnergyHistory.value = [];
-        environmentalHistory.value = [];
         settings.value = null;
         capabilities.value = null;
     }
@@ -448,7 +398,6 @@ export const useAnalyticsStore = defineStore('analytics', () => {
         voltageHistory,
         currentHistory,
         returnedEnergyHistory,
-        environmentalHistory,
         settings,
         capabilities,
 
@@ -461,7 +410,7 @@ export const useAnalyticsStore = defineStore('analytics', () => {
         hasReturnedEnergy,
         hasTemperature,
         hasHumidity,
-        hasLuminance,
+        hasIlluminance,
         tariff,
         currency,
 
@@ -469,7 +418,6 @@ export const useAnalyticsStore = defineStore('analytics', () => {
         fetchScopeMetrics,
         fetchConsumptionHistory,
         fetchMetricHistory,
-        fetchEnvironmentalHistory,
         fetchScopeCapabilities,
         fetchDashboardSettings,
         updateDashboardSettings,

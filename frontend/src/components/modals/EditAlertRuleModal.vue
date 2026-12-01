@@ -601,14 +601,9 @@
 </template>
 
 <script setup lang="ts">
-import type {
-    AlertRule,
-    AlertRuleKind,
-    AlertRuleKindDescriptor,
-    AlertSeverity
-} from '@api/alert';
 import {computed, ref, useId, watch} from 'vue';
 import {RouterLink} from 'vue-router';
+
 import AlertKindPicker from '@/components/core/AlertKindPicker.vue';
 import AlertSeverityBadge from '@/components/core/AlertSeverityBadge.vue';
 import BluButtonPicker from '@/components/core/BluButtonPicker.vue';
@@ -655,7 +650,15 @@ import {describeRuleConfig} from '@/helpers/ruleSentence';
 import {useAlertsStore} from '@/stores/alerts';
 import {useChannelsStore} from '@/stores/channels';
 import {useEntityStore} from '@/stores/entities';
+
 import Modal from './Modal.vue';
+
+import type {
+    AlertRule,
+    AlertRuleKind,
+    AlertRuleKindDescriptor,
+    AlertSeverity
+} from '@api/alert';
 
 // Two steps. A template answers the trigger, condition, severity and name, so
 // only two decisions are left — which devices, and who to tell. Three steps for

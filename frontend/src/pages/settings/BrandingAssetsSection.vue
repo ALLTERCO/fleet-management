@@ -1,26 +1,32 @@
 <template>
-    <BasicBlock darker title="Branding assets">
-        <div class="br-assets">
+    <section class="br-section flex flex-col">
+        <div class="br-assets grid">
+            <div class="br-asset-fields flex flex-col">
             <div
                 v-for="kind in ASSET_KINDS"
                 :key="kind"
-                class="br-asset"
+                class="br-asset grid"
             >
                 <h4 class="br-asset__title">
                     {{ kind === 'logo' ? 'Logo' : 'Icon' }}
                 </h4>
-                <div class="br-asset__themes">
+                <div class="br-asset__themes grid">
                     <div
                         v-for="theme in ASSET_THEMES"
                         :key="theme"
-                        class="br-asset__theme"
+                        class="br-asset__theme flex flex-col"
                     >
-                        <label class="br-asset__label">{{ theme }}</label>
+                        <span class="br-asset__label">{{ theme }}</span>
+                        <div class="br-asset__preview flex items-center justify-center">
+                            <img v-if="assetUrl(kind, theme) && !broken[assetUrl(kind, theme)]" :src="assetUrl(kind, theme)" :alt="`${theme} ${kind}`" @error="broken[assetUrl(kind, theme)] = true" />
+                            <span v-else class="br-hint">{{ assetUrl(kind, theme) ? 'Preview unavailable' : `No ${kind}` }}</span>
+                        </div>
                         <FileUploadField
-                            accept="image/png,image/svg+xml,image/jpeg,image/webp"
+                            :accept="kind === 'logo' ? 'image/png,image/svg+xml,image/jpeg,image/webp' : 'image/png,image/svg+xml,image/x-icon,image/webp'"
                             :disabled="busy"
-                            :upload-label="`Upload ${theme}`"
-                            :delete-label="`Delete ${kind} ${theme}`"
+                            :upload-label="assetUrl(kind, theme) ? `Replace ${theme} ${kind}` : `Upload ${theme} ${kind}`"
+                            :show-delete="!!assetUrl(kind, theme) && assets?.isDefault !== true"
+                            :delete-label="`Remove ${theme} ${kind}`"
                             @upload="(e) => $emit('upload-asset', {kind, theme, event: e})"
                             @delete="$emit('delete-asset', {kind, theme})"
                         />
@@ -28,49 +34,53 @@
                 </div>
             </div>
 
-            <div class="br-asset">
+            <div class="br-asset grid">
                 <h4 class="br-asset__title">Font</h4>
+                <div class="br-asset__theme flex flex-col">
+                <span class="br-hint">{{ fontName }}</span>
                 <FileUploadField
-                    accept="font/woff2,font/woff,font/ttf,application/x-font-ttf,application/font-woff,application/font-woff2"
+                    accept="font/ttf,application/font-ttf,application/x-font-ttf"
                     :disabled="busy"
-                    upload-label="Upload font"
-                    delete-label="Delete font"
+                    :upload-label="fontUrl ? 'Replace font' : 'Upload TTF font'"
+                    :show-delete="!!fontUrl && assets?.isDefault !== true"
+                    delete-label="Remove font"
                     @upload="(e) => $emit('upload-font', e)"
                     @delete="$emit('delete-font')"
                 />
+                </div>
             </div>
 
-            <div class="br-actions">
-                <button
-                    type="button"
-                    class="br-btn"
+            <FormFeedback :feedback="feedback" />
+            </div>
+            <details class="br-options br-login-preview" :open="widePreview">
+                <summary>Preview saved draft</summary>
+            <div class="br-actions flex flex-wrap">
+                <Button
+                    type="blue-hollow"
+
                     :disabled="busy"
                     @click="$emit('load-preview')"
                 >
                     {{ preview ? 'Refresh preview' : 'Show preview' }}
-                </button>
-                <button
+                </Button>
+                <Button
                     v-if="preview"
-                    type="button"
-                    class="br-btn br-btn--ghost"
+                    type="blue-hollow"
+
                     @click="rawModel = !rawModel"
                 >
                     {{ rawModel ? 'Visual' : 'Raw JSON' }}
-                </button>
-                <!-- Theme toggle — most policies declare separate light/dark
-                     color sets; let admin flip between. Uses aria-pressed
-                     (toggle-button pattern) rather than role=tablist since
-                     there's no tabpanel; the preview stage updates in place. -->
-                <div
+                </Button>
+
+                <fieldset
                     v-if="preview && !rawModel"
                     class="br-preview-themes"
-                    role="group"
                     aria-label="Preview theme"
                 >
-                    <button
+                    <Button
                         v-for="theme in ASSET_THEMES"
                         :key="theme"
-                        type="button"
+                        type="blue-hollow"
                         class="br-preview-themes__btn"
                         :class="{
                             'br-preview-themes__btn--active':
@@ -84,15 +94,12 @@
                             :class="theme === 'light' ? 'fa-sun' : 'fa-moon'"
                         />
                         {{ theme === 'light' ? 'Light' : 'Dark' }}
-                    </button>
-                </div>
-                <!-- Out-of-band link: admin verifies the LIVE policy
-                     (post-Activate) by opening Zitadel's actual login URL
-                     in a new tab. liveLoginUrl is empty when orgId is unset,
-                     so the v-if covers both conditions. -->
+                    </Button>
+                </fieldset>
+
                 <a
                     v-if="preview && liveLoginUrl"
-                    class="br-btn br-btn--ghost"
+                    class="br-policy-link"
                     :href="liveLoginUrl"
                     target="_blank"
                     rel="noopener"
@@ -102,26 +109,13 @@
                 </a>
             </div>
 
-            <!-- High-fidelity preview — mirrors the real login.vue aesthetic
-                 (radial glow, gradient title, glowing CTA, refined fields)
-                 using the draft policy. Theme variant flows through CSS
-                 variables only — previewStyle injects the right colors. -->
+
             <div
                 v-if="preview && !rawModel"
                 class="br-preview-stage"
                 :style="previewStyle"
             >
-                <div class="br-preview-stage__glow" aria-hidden="true" />
                 <div class="br-preview-chrome">
-                    <span
-                        class="br-preview-chrome__dot br-preview-chrome__dot--r"
-                    />
-                    <span
-                        class="br-preview-chrome__dot br-preview-chrome__dot--y"
-                    />
-                    <span
-                        class="br-preview-chrome__dot br-preview-chrome__dot--g"
-                    />
                     <div class="br-preview-chrome__url">
                         <i class="fas fa-lock" />
                         <img
@@ -133,7 +127,7 @@
                             @error="iconBrokenModel = true"
                         />
                         <span>
-                            accounts.{{ orgId || 'example' }}.com / login
+                            ZITADEL sign-in preview
                         </span>
                     </div>
                 </div>
@@ -160,9 +154,7 @@
                     </header>
 
                     <div class="br-preview-mock__form">
-                        <!-- <div> not <label> — there's no real input to
-                             associate; the value is a static span and a
-                             <label> with no form control reads oddly in AT. -->
+
                         <div class="br-preview-mock__field">
                             <span class="br-preview-mock__field-label">
                                 Email
@@ -189,13 +181,13 @@
                         class="br-preview-mock__warn"
                     >
                         <i class="fas fa-circle-info" />
-                        Sample warning text uses warnColor.
+                        Example warning
                     </p>
                     <p
                         v-if="!watermarkHidden"
                         class="br-preview-mock__watermark"
                     >
-                        Powered by Zitadel
+                        Powered by ZITADEL
                     </p>
                 </div>
             </div>
@@ -203,22 +195,30 @@
             <pre v-if="preview && rawModel" class="br-preview">{{
                 previewJson
             }}</pre>
+            </details>
         </div>
-    </BasicBlock>
+    </section>
 </template>
 
 <script setup lang="ts">
-import BasicBlock from '@/components/core/BasicBlock.vue';
-import FileUploadField from '@/components/core/FileUploadField.vue';
+import {useMediaQuery} from '@vueuse/core';
+import {computed, reactive, watch} from 'vue';
 
+import Button from '@/components/core/Button.vue';
+import FileUploadField from '@/components/core/FileUploadField.vue';
+import FormFeedback, {type Feedback} from '@/components/core/FormFeedback.vue';
+
+const widePreview = useMediaQuery('(min-width: 1200px)');
 const ASSET_KINDS = ['logo', 'icon'] as const;
 const ASSET_THEMES = ['light', 'dark'] as const;
 
 export type AssetKind = (typeof ASSET_KINDS)[number];
 export type AssetTheme = (typeof ASSET_THEMES)[number];
 
-defineProps<{
+const props = defineProps<{
     orgId: string;
+    feedback?: Feedback;
+    assets?: Record<string, string | boolean | undefined> | null;
     busy: boolean;
     preview: Record<string, string | boolean | undefined> | null;
     previewJson: string;
@@ -229,6 +229,31 @@ defineProps<{
     watermarkHidden: boolean;
     liveLoginUrl: string;
 }>();
+
+const broken = reactive<Record<string, boolean>>({});
+watch(
+    () => props.assets,
+    () => {
+        for (const key of Object.keys(broken)) delete broken[key];
+    }
+);
+function assetUrl(kind: AssetKind, theme: AssetTheme): string {
+    const value = props.assets?.[`${kind}Url${theme === 'dark' ? 'Dark' : ''}`];
+    return typeof value === 'string' ? value : '';
+}
+const fontUrl = computed(() =>
+    typeof props.assets?.fontUrl === 'string' ? props.assets.fontUrl : ''
+);
+const fontName = computed(() => {
+    if (!fontUrl.value) return 'Default font';
+    const file = fontUrl.value.split(/[?#]/)[0].split('/').pop() ?? '';
+    try {
+        const name = decodeURIComponent(file);
+        return /\.ttf$/i.test(name) ? name : 'Custom font';
+    } catch {
+        return 'Custom font';
+    }
+});
 
 const rawModel = defineModel<boolean>('raw', {required: true});
 const themeModel = defineModel<AssetTheme>('theme', {required: true});

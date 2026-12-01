@@ -1,6 +1,7 @@
 // Generated index for the UI-facing Host SDK.
 
 import * as path from 'node:path';
+
 import {
     factoryNamespaces,
     moduleRpcLiterals,
@@ -9,6 +10,7 @@ import {
 } from './_hostSdkSource.js';
 import {readGeneratedJson} from './_inventories.js';
 import {mdEscape, readFile, relPath} from './_shared.js';
+
 import type {ApiCatalog} from './api-catalog.js';
 
 interface HostSdkModule {

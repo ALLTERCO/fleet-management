@@ -3,6 +3,7 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 export const GRAFANA_GET_CONFIG_PARAMS_SCHEMA: JsonSchema = {

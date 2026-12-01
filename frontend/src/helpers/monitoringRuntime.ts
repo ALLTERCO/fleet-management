@@ -1,5 +1,6 @@
-import type {FlowStatus} from '@/stores/monitoring';
 import {redactMonitoringPayload} from '@/helpers/monitoringRedaction';
+
+import type {FlowStatus} from '@/stores/monitoring';
 
 export type RuntimeStatus = 'ok' | 'not_available' | 'invalid' | 'error';
 
@@ -17,6 +18,7 @@ export interface ContainerRow {
     name: string;
     image: string;
     status: string;
+    health: string | null;
     client: string;
     environment: string;
     ownerKnown: boolean;
@@ -24,7 +26,7 @@ export interface ContainerRow {
 
 export interface ContainerSummary {
     expected: number;
-    running: number;
+    running: number | null;
     missing: number;
     unexpected: number;
     unknownOwner: number;
@@ -83,7 +85,11 @@ export function buildRuntimeContractView(
     return {
         manifest,
         manifestStatus,
-        runtimeStatus: runtimeStatusFrom(manifestStatus, containerSummary),
+        runtimeStatus: runtimeStatusFrom(
+            manifestStatus,
+            containerSummary,
+            containerRows
+        ),
         runtimeIdentity,
         manifestStatusLabel: input.manifestError ? 'error' : manifestStatus,
         manifestChecksumLabel: manifestChecksumLabel(input.manifestPayload),
@@ -159,7 +165,8 @@ function manifestStatusFrom(
 
 function runtimeStatusFrom(
     manifestStatus: RuntimeStatus,
-    containerSummary: ContainerSummary
+    containerSummary: ContainerSummary,
+    containerRows: readonly ContainerRow[]
 ): FlowStatus {
     if (manifestStatus === 'invalid' || manifestStatus === 'error') {
         return 'critical';
@@ -168,6 +175,11 @@ function runtimeStatusFrom(
     if (containerSummary.missing > 0) return 'warning';
     if (containerSummary.unexpected > 0) return 'warning';
     if (containerSummary.unknownOwner > 0) return 'warning';
+    if (containerRows.some((row) => row.health === 'unhealthy')) return 'warning';
+    const observed = containerRows.filter((row) => row.status !== 'unknown');
+    if (observed.some((row) => !isRunningStatus(row.status))) return 'warning';
+    // Nothing bad observed, but an unverified inventory is not proof of health.
+    if (containerSummary.running === null) return 'unknown';
     return 'healthy';
 }
 
@@ -334,9 +346,9 @@ function containerRow(
         status:
             firstString(
                 recordValue(entry, 'status'),
-                recordValue(entry, 'state'),
-                recordValue(entry, 'health')
+                recordValue(entry, 'state')
             ) ?? 'unknown',
+        health: firstString(recordValue(entry, 'health')),
         client,
         environment,
         ownerKnown: client !== 'unknown' && environment !== 'unknown'
@@ -364,9 +376,7 @@ function containerSummaryFrom(
         running:
             numberValue(recordValue(summary, 'running')) ??
             numberValue(recordValue(summary, 'running_count')) ??
-            rows.filter((row) =>
-                ['running', 'healthy', 'passed'].includes(row.status)
-            ).length,
+            observedRunningCount(rows),
         missing:
             numberValue(recordValue(summary, 'missing')) ??
             (Array.isArray(missing) ? missing.length : 0),
@@ -384,6 +394,18 @@ function containerSummaryFrom(
                 ? unknownOwner.length
                 : rows.filter((row) => !row.ownerKnown).length)
     };
+}
+
+// Null when any row lacks an observed status: a partial count would read as stopped containers.
+function observedRunningCount(rows: readonly ContainerRow[]): number | null {
+    if (rows.length === 0 || rows.some((row) => row.status === 'unknown')) {
+        return null;
+    }
+    return rows.filter((row) => isRunningStatus(row.status)).length;
+}
+
+function isRunningStatus(status: string): boolean {
+    return ['running', 'healthy', 'passed'].includes(status);
 }
 
 function deviceUsageRowsFrom(

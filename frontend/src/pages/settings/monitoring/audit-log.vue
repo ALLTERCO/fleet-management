@@ -82,6 +82,15 @@
                                 <i class="fas fa-robot" aria-hidden="true" />
                                 AI key
                             </span>
+                            <span
+                                v-if="row.provider_support"
+                                class="audit-agent-badge"
+                                title="Provider support (platform admin)"
+                                data-testid="audit-support-badge"
+                            >
+                                <i class="fas fa-headset" aria-hidden="true" />
+                                Support
+                            </span>
                         </template>
                         <template #cell-device="{row}">
                             <span :title="deviceLabel(row).allIds?.join('\n')">
@@ -243,6 +252,8 @@
 </template>
 
 <script setup lang="ts">
+import {type ComputedRef, computed, inject, reactive, ref} from 'vue';
+
 import {
     AGENT_KEY_ID_MAX_LENGTH,
     AUDIT_EVENT_LABELS,
@@ -251,7 +262,6 @@ import {
     CORRELATION_ID_MAX_LENGTH
 } from '@api/audit';
 import {SENTINEL_ACTORS} from '@api/auditActors';
-import {type ComputedRef, computed, inject, reactive, ref} from 'vue';
 import Alert from '@/components/core/Alert.vue';
 import Button from '@/components/core/Button.vue';
 import DataList, {type DataColumn} from '@/components/core/DataList.vue';
@@ -275,6 +285,7 @@ import {
 } from '@/stores/auditLog';
 import {useDevicesStore} from '@/stores/devices';
 import {useUsersStore} from '@/stores/users';
+
 import type {RouteTab} from '@/types/page-template';
 
 const monitoringTabs = inject<ComputedRef<RouteTab[]>>('monitoringTabs');

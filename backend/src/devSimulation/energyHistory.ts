@@ -1,4 +1,5 @@
 import {createHash, type Hash} from 'node:crypto';
+
 import {
     DEFAULT_POWER_FACTOR,
     NOMINAL_VOLTAGE_V,
@@ -21,6 +22,7 @@ import {
     unitSeedFromMac
 } from './scenarios';
 import {buildTelemetryPatch, virtualRoles, waterVolumeAtM3} from './telemetry';
+
 import type {ExpandedDeviceProfile, JsonObject} from './types';
 
 const PHASES = ['a', 'b', 'c'] as const;

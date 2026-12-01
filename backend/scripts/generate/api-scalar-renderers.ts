@@ -1,6 +1,7 @@
 // Render helpers + section renderers for api-scalar.
 
 import {CATEGORIES, FEATURED_NAMESPACES} from './api-scalar-data.js';
+
 import type {OpenApiSpec, PageContext} from './api-scalar-types.js';
 
 export function svgIcon(d: string): string {

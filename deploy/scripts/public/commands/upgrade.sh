@@ -1,10 +1,20 @@
 # shellcheck shell=bash
+# shellcheck source=deploy/scripts/common/trace.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../common" && pwd)/trace.sh"
+# shellcheck source=deploy/scripts/common/image-signature.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../common" && pwd)/image-signature.sh"
+# shellcheck source=deploy/scripts/common/recovery.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../common" && pwd)/recovery.sh"
 cmd_upgrade() {
     # Safe upgrade: backup → pull → apply → health → smoke → rollback-on-failure.
     # Flags: --no-backup (dev only), --no-smoke (skip post-update probe),
     # --unsafe (legacy pre-orchestrator behavior, no backup/smoke/rollback),
     # --local (the target image was built on this machine; never pull it).
     local no_backup=0 no_smoke=0 unsafe=0 migrate_first=0 migrate_yes=0 local_image=0
+    local -x public_fleet_image_override=""
+    local verified_digest
+    local -x PUBLIC_RECOVERY_BYPASS=true UPDATE_RECOVERY_REF="" UPDATE_RECOVERY_SCOPE=fleet_manager
+    local -x UPD_PRE_UPDATE_BACKUP_PATH=""
     local migrate_verify_restore="${MIGRATE_VERIFY_RESTORE:-auto}"
     local soak=0
     local pass_args=()
@@ -32,9 +42,8 @@ cmd_upgrade() {
 
     load_deploy_meta
     load_state_env
+    manifest_require_valid || return 1
     public_kdf_salt_preflight || return 1
-    # Before migrate or the swap can recreate Traefik on an older 0600 key.
-    public_tls_key_group_readable || return 1
 
     export ZITADEL_HOSTNAME="${ZITADEL_HOSTNAME:-localhost}"
     export ZITADEL_EXTERNALPORT
@@ -49,7 +58,24 @@ cmd_upgrade() {
             error "--local needs FM_VERSION to name an image on this machine: ${DOCKER_HUB_IMAGE}:${FM_VERSION:-<unset>}"
             return 1
         fi
+        public_fleet_image_override="${DOCKER_HUB_IMAGE}:${FM_VERSION}"
+    elif [ -z "${COSIGN_PUBLIC_KEY:-}" ]; then
+        # shortcut: the signature check is optional until the release key is published; make it required next release.
+        warn "COSIGN_PUBLIC_KEY is not set; upgrading without an image signature check"
+        public_fleet_image_override="${DOCKER_HUB_IMAGE}:${FM_VERSION:-latest}"
+    else
+        verified_digest="$(verify_release_image "${DOCKER_HUB_IMAGE}:${FM_VERSION:-latest}")" || return 1
+        public_fleet_image_override="${DOCKER_HUB_IMAGE}@${verified_digest}"
     fi
+
+    if [ -f "$STATE_DIR/.env" ]; then
+        upd_acquire_lock || return 1
+        export DB_SERVICE=fleet-db DB_NAME="${POSTGRES_DB:-fleet}" DB_USER="${POSTGRES_USER:-postgres}"
+        UPDATE_RECOVERY_REF="$(recovery_capture fleet_manager "$(hc_container_name fleet-manager)")" || return 1
+    fi
+    # Before migrate or the swap can recreate Traefik on an older 0600 key.
+    public_tls_key_group_readable || return 1
+
 
     if [ "$unsafe" = "1" ]; then
         warn "Running --unsafe upgrade: no backup, no rollback"
@@ -78,13 +104,25 @@ cmd_upgrade() {
     # before --migrate-first can replace Fleet Manager.
     local pre_upgrade_image_id from_image history_before
     pre_upgrade_image_id="$(docker inspect -f '{{.Image}}' "$(hc_container_name fleet-manager)" 2>/dev/null || true)"
-    from_image="$(manifest_get_field '.shared_services.fleet_manager.image' 2>/dev/null || true)"
+    from_image="$(docker inspect -f '{{.Config.Image}}' "$(hc_container_name fleet-manager)" 2>/dev/null || true)"
+    if [ -z "$from_image" ]; then
+        from_image="$(manifest_get_field '.shared_services.fleet_manager.image' 2>/dev/null || true)"
+    fi
     history_before="$(public_rollback_history_length)" || return 1
 
     if ! _public_upgrade_guard_migration_drift "$migrate_first" "$migrate_yes" "$migrate_verify_restore"; then
         return 1
     fi
 
+    if [ "$migrate_first" = 1 ]; then
+        UPD_PRE_UPDATE_BACKUP_PATH="$(public_rollback_backup_since "$history_before")" || return 1
+        if [ -n "$UPD_PRE_UPDATE_BACKUP_PATH" ]; then
+            recovery_bind_backup fleet_manager "$UPD_PRE_UPDATE_BACKUP_PATH" || return 1
+        elif [ "$(public_rollback_history_length)" != "$history_before" ]; then
+            error "Migration did not retain a pre-migration recovery backup"
+            return 1
+        fi
+    fi
     _public_upgrade_reconcile_redis_acl || return 1
     # The backend default needs no sync; only an operator list waits for the next up.
     nodered_sync_permissions "$ZITADEL_HOSTNAME" \
@@ -126,31 +164,38 @@ cmd_upgrade() {
         public_kdf_salt_preflight || return 1
         public_resolve_build_identity "$version"
         public_tls_key_group_readable || return 1
+        # Quick mode has no Zitadel, so no login roles to record.
+        if [ "${FM_DEV_MODE:-false}" != "true" ]; then
+            FM_VERSION="$version" record_login_roles_before_switch "$STATE_DIR/zitadel.env" \
+                compose_cmd run --rm --no-deps fleet-manager || return 1
+        fi
         FM_VERSION="$version" compose_cmd up -d "${services[@]}" || return 1
         public_kdf_salt_confirm_container || return 1
         _public_upgrade_switch_routes
     }
     # The image the update starts from; its tag (e.g. latest) can move with the pull.
-    local update_start_image_id
-    update_start_image_id="$(docker inspect -f '{{.Image}}' "$(hc_container_name fleet-manager)" 2>/dev/null || true)"
 
     # shellcheck disable=SC2329  # Called indirectly by common/update.sh.
     upd_revert_version() {
-        local tag="$1"
-        local version
-        version="$(_public_upgrade_revert_version "$tag" "$update_start_image_id")" || return 1
+        recovery_restore fleet_manager "$UPDATE_RECOVERY_REF" || return 1
         public_kdf_salt_preflight || return 1
-        public_resolve_build_identity "$version"
-        FM_VERSION="$version" compose_cmd up -d fleet-manager || return 1
+        recovery_compose fleet_manager "$UPDATE_RECOVERY_REF" up -d --no-deps --force-recreate fleet-manager || return 1
         public_kdf_salt_confirm_container
+    }
+
+    upd_rollback_complete() {
+        local rollback_image backup_path="${UPD_LAST_BACKUP_PATH:-}" image_only=0
+        rollback_image="$(printf '%s' "$UPDATE_RECOVERY_REF" | jq -er '.image')" || return 1
+        _cmd_rollback_record_manifest "$rollback_image" "$backup_path" "$image_only"
     }
 
     if upd_run; then
         # After --migrate-first, the backup migrate took before changing anything.
         local rollback_backup
         rollback_backup="$(public_rollback_backup_since "$history_before")" || return 1
-        public_record_rollback_point "${from_image:-}" "${DOCKER_HUB_IMAGE}:${FM_VERSION:-latest}" \
+        public_record_rollback_point "${from_image:-}" "${public_fleet_image_override:-${DOCKER_HUB_IMAGE}:${FM_VERSION:-latest}}" \
             "${rollback_backup:-${UPD_LAST_BACKUP_PATH:-}}" || return 1
+        recovery_deactivate fleet_manager || return 1
         # The login gets the current Zitadel pin and session cookie secret.
         mg_start_zitadel_login_if_present || {
             error "Zitadel Login UI did not come back healthy; Fleet Manager was upgraded."
@@ -161,6 +206,14 @@ cmd_upgrade() {
             error "TimescaleDB extension update failed; Fleet Manager was upgraded. Fix and rerun upgrade."
             return 1
         }
+        # Same rule as up: quick mode has no Zitadel, so no admin to record.
+        if [ "${FM_DEV_MODE:-false}" != "true" ]; then
+            ensure_install_admin_assignment "$STATE_DIR/zitadel.env" \
+                "$(hc_container_name fleet-manager)" || {
+                error "Could not record the first admin's role; Fleet Manager was upgraded. Fix and rerun upgrade."
+                return 1
+            }
+        fi
         return 0
     fi
     return 1
@@ -220,7 +273,9 @@ _public_upgrade_guard_migration_drift() {
     local migrate_first="$1" migrate_yes="$2" verify_restore="$3"
     local plan behind
     plan="$(mp_build_plan)"
-    behind="$(_public_upgrade_pins_behind "$plan")"
+    # Upgrade recreates its own services and Redis, starts the Zitadel login at the
+    # current pin and updates the TimescaleDB extension after the swap.
+    behind="$(mp_pins_behind "$plan" "$(_public_upgrade_services | tr '\n' ' ')redis zitadel-login")"
     [ -n "$behind" ] || return 0
 
     if [ "$migrate_first" = "1" ]; then
@@ -233,7 +288,7 @@ _public_upgrade_guard_migration_drift() {
         return 0
     fi
 
-    if _public_upgrade_plan_requires_migrate "$plan"; then
+    if mp_plan_requires_migrate "$plan"; then
         warn "This stack has database/Zitadel migration work pending."
         mp_print_plan "$behind"
         error "Refusing plain upgrade because migrate work is required first."
@@ -246,52 +301,6 @@ _public_upgrade_guard_migration_drift() {
     mp_print_plan "$behind"
     warn "Update them, with backups and rollback: ./deploy/deploy-public.sh upgrade --migrate-first --yes"
     return 0
-}
-
-# Plan rows upgrade does not apply itself. It recreates its own services and
-# Redis, starts the Zitadel login at the current pin and updates the
-# TimescaleDB extension after the swap.
-_public_upgrade_pins_behind() {
-    local plan="$1" applied
-    applied=" $(_public_upgrade_services | tr '\n' ' ')redis zitadel-login "
-    printf '%s\n' "$plan" | awk -F'\t' -v applied="$applied" '
-        $1 == "noop" || $1 == "fm_rebuild" || $1 == "ts_extension_update" { next }
-        index(applied, " " $2 " ") { next }
-        NF { print }
-    '
-}
-
-_public_upgrade_plan_requires_migrate() {
-    local plan="$1"
-    printf '%s\n' "$plan" | awk -F'\t' '
-        $1 == "pg_major_dump_restore" || $1 == "zitadel_stage" || $1 == "zitadel_setup" { found = 1 }
-        END { exit found ? 0 : 1 }
-    '
-}
-
-# FM_VERSION that starts exactly the image the update began with. Its own tag
-# when that still names it; otherwise the rollback tag, which upgrade sets to
-# that image unless --migrate-first replaced Fleet Manager first. Never pulls:
-# a pull can move the tag to the image being reverted.
-# Usage: _public_upgrade_revert_version <running image ref> <image id>
-_public_upgrade_revert_version() {
-    local image_ref="$1" image_id="$2" version
-    version="$(_public_fm_version_from_image_ref "$image_ref")" || return 1
-    if [ -z "$image_id" ] || [ "$(_public_image_id "$version")" = "$image_id" ]; then
-        printf '%s' "$version"
-        return 0
-    fi
-    if [ "$(_public_image_id rollback)" = "$image_id" ]; then
-        printf 'rollback'
-        return 0
-    fi
-    error "${DOCKER_HUB_IMAGE}:${version} no longer names the image the update started from ($image_id)"
-    error "Start that image by hand, then run: ./deploy/deploy-public.sh rollback"
-    return 1
-}
-
-_public_image_id() {
-    docker image inspect -f '{{.Id}}' "${DOCKER_HUB_IMAGE:-shellygroup/fleet-management}:$1" 2>/dev/null || true
 }
 
 _public_fm_version_from_image_ref() {
@@ -307,9 +316,10 @@ _public_fm_version_from_image_ref() {
 }
 
 _public_upgrade_reconcile_redis_acl() {
-    generate_passwords
+    with_trace_off generate_passwords
     save_env
-    STATE_DIR="$STATE_DIR" \
+    # Env, not arguments, carries the passwords; trace off keeps them out of --debug output.
+    with_trace_off env STATE_DIR="$STATE_DIR" \
         REDIS_ADMIN_PASSWORD="$REDIS_ADMIN_PASSWORD" \
         REDIS_FM_PASSWORD="$REDIS_FM_PASSWORD" \
         REDIS_ZITADEL_PASSWORD="$REDIS_ZITADEL_PASSWORD" \

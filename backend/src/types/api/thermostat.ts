@@ -4,8 +4,9 @@ import {
     type MetricDescriptor
 } from './_describe';
 import {sensor} from './_metricBuilders';
-import type {JsonSchema} from './_schema';
 import {SHELLY_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 const SHELLY_ID = SHELLY_ID_SCHEMA;
 const COMPONENT_ID: JsonSchema = {
@@ -392,22 +393,6 @@ export const THERMOSTAT_SCHEDULE_UPDATE_RULE_PARAMS_SCHEMA: JsonSchema = {
         {type: 'object', required: ['enable']},
         {type: 'object', required: ['days']}
     ]
-};
-
-export interface ThermostatScheduleRuleIdParams {
-    shellyID: string;
-    id: number;
-    rule_id: number;
-}
-export const THERMOSTAT_SCHEDULE_RULE_ID_PARAMS_SCHEMA: JsonSchema = {
-    type: 'object',
-    required: ['shellyID', 'id', 'rule_id'],
-    additionalProperties: false,
-    properties: {
-        shellyID: SHELLY_ID,
-        id: COMPONENT_ID,
-        rule_id: {type: 'integer', minimum: 0}
-    }
 };
 
 export interface ThermostatDebugSetSensorTemperatureParams {

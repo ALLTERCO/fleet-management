@@ -95,12 +95,11 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref, watch} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import ChannelTypePicker from '@/components/core/ChannelTypePicker.vue';
 import FormField from '@/components/core/FormField.vue';
-import QuietHoursSummary, {
-    type QuietHoursForm
-} from '@/components/core/QuietHoursSummary.vue';
+import QuietHoursSummary from '@/components/core/QuietHoursSummary.vue';
 import SectionCard from '@/components/core/SectionCard.vue';
 import EmailFieldset from '@/components/modals/channelFields/EmailFieldset.vue';
 import PushFcmFieldset from '@/components/modals/channelFields/PushFcmFieldset.vue';
@@ -112,7 +111,8 @@ import WebhookSignedFieldset from '@/components/modals/channelFields/WebhookSign
 import Modal from '@/components/modals/Modal.vue';
 import {
     type ChannelDraft,
-    createBlankChannelDraft
+    createBlankChannelDraft,
+    type QuietHoursForm
 } from '@/helpers/channelDraft';
 import {
     type ChannelType,

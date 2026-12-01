@@ -1,4 +1,5 @@
 import Ajv2020 from 'ajv/dist/2020.js';
+
 import type {JsonSchema} from '../../src/types/api/_schema';
 
 const validator = new Ajv2020({strict: false, validateFormats: false});

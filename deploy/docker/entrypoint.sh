@@ -157,7 +157,6 @@ validate_csv_uints() {
 : "${FM_UI_MAP_EXTRUSION_MIN_ZOOM:?FM_UI_MAP_EXTRUSION_MIN_ZOOM must be set}"
 : "${FM_UI_FLOORPLAN_HEIGHT_PX:?FM_UI_FLOORPLAN_HEIGHT_PX must be set}"
 : "${FM_UI_FLOORPLAN_MOBILE_HEIGHT_PX:?FM_UI_FLOORPLAN_MOBILE_HEIGHT_PX must be set}"
-: "${FM_UI_REPLAY_TRAIL_LENGTH_SEC:?FM_UI_REPLAY_TRAIL_LENGTH_SEC must be set}"
 : "${FM_UI_MAP_OVERVIEW_ZOOM:?FM_UI_MAP_OVERVIEW_ZOOM must be set}"
 : "${FM_UI_MAP_PITCH_EASE_DURATION_MS:?FM_UI_MAP_PITCH_EASE_DURATION_MS must be set}"
 : "${FM_UI_TOPOLOGY_ANIMATION_DURATION_MS:?FM_UI_TOPOLOGY_ANIMATION_DURATION_MS must be set}"
@@ -251,7 +250,6 @@ FM_UI_MAP_3D_PITCH_DEG="$(validate_uint "$FM_UI_MAP_3D_PITCH_DEG" "55")"
 FM_UI_MAP_EXTRUSION_MIN_ZOOM="$(validate_uint "$FM_UI_MAP_EXTRUSION_MIN_ZOOM" "14")"
 FM_UI_FLOORPLAN_HEIGHT_PX="$(validate_uint "$FM_UI_FLOORPLAN_HEIGHT_PX" "480")"
 FM_UI_FLOORPLAN_MOBILE_HEIGHT_PX="$(validate_uint "$FM_UI_FLOORPLAN_MOBILE_HEIGHT_PX" "360")"
-FM_UI_REPLAY_TRAIL_LENGTH_SEC="$(validate_uint "$FM_UI_REPLAY_TRAIL_LENGTH_SEC" "300")"
 FM_UI_MAP_OVERVIEW_ZOOM="$(validate_uint "$FM_UI_MAP_OVERVIEW_ZOOM" "2")"
 FM_UI_MAP_PITCH_EASE_DURATION_MS="$(validate_uint "$FM_UI_MAP_PITCH_EASE_DURATION_MS" "500")"
 FM_UI_TOPOLOGY_ANIMATION_DURATION_MS="$(validate_uint "$FM_UI_TOPOLOGY_ANIMATION_DURATION_MS" "800")"
@@ -355,7 +353,7 @@ mcp_oauth_clients_js() {
 FM_MCP_OAUTH_CLIENTS_JS="$(mcp_oauth_clients_js "${FM_MCP_OAUTH_CLIENT_IDS:-}")"
 
 # The BM admin bundle opens in another tab and must inherit the OIDC user.
-if [ -f "/app/frontend/dist-admin/index.html.tmpl" ] || [ -f "/app/frontend/dist-admin/index.html" ]; then
+if [ -f "/app/frontend/dist-admin/index.html.tmpl" ] || [ -f "/app/frontend/dist-admin/index.html" ] || [ -f "/app/frontend/dist-review/templates.json" ]; then
   FM_CROSS_TAB_AUTH_JS=true
 else
   FM_CROSS_TAB_AUTH_JS=false
@@ -423,7 +421,6 @@ window.__FM_RUNTIME_CONFIG__ = {
     mapExtrusionMinZoom: $FM_UI_MAP_EXTRUSION_MIN_ZOOM,
     floorPlanHeightPx: $FM_UI_FLOORPLAN_HEIGHT_PX,
     floorPlanMobileHeightPx: $FM_UI_FLOORPLAN_MOBILE_HEIGHT_PX,
-    replayTrailLengthSec: $FM_UI_REPLAY_TRAIL_LENGTH_SEC,
     mapOverviewZoom: $FM_UI_MAP_OVERVIEW_ZOOM,
     mapPitchEaseDurationMs: $FM_UI_MAP_PITCH_EASE_DURATION_MS,
     topologyAnimationDurationMs: $FM_UI_TOPOLOGY_ANIMATION_DURATION_MS,
@@ -450,10 +447,15 @@ if [ -n "$OIDC_AUTHORITY" ]; then
   : "${FM_OIDC_SCOPE:?FM_OIDC_SCOPE must be set (see deploy/env/.env.example)}"
   # Zitadel reuses another organisation's session unless the scope names ours.
   OIDC_SCOPE_EFFECTIVE="$FM_OIDC_SCOPE"
+  OIDC_OPERATOR_SCOPE=""
   if [ -n "${FM_CLIENT_ORG_ID:-}" ]; then
     case "$FM_OIDC_SCOPE" in
       *urn:zitadel:iam:org:id:*) ;;
-      *) OIDC_SCOPE_EFFECTIVE="$FM_OIDC_SCOPE urn:zitadel:iam:org:id:$FM_CLIENT_ORG_ID" ;;
+      *) OIDC_SCOPE_EFFECTIVE="$FM_OIDC_SCOPE urn:zitadel:iam:org:id:$FM_CLIENT_ORG_ID"
+         # SaaS platform sign-in belongs on the trusted Zitadel Console origin.
+         if [ "${FM_DEPLOYMENT_MODE:-oss}" = oss ] && [ -n "${FM_PLATFORM_ORG_ID:-}" ] && [ "$FM_PLATFORM_ORG_ID" != "$FM_CLIENT_ORG_ID" ]; then
+           OIDC_OPERATOR_SCOPE="$FM_OIDC_SCOPE urn:zitadel:iam:org:id:$FM_PLATFORM_ORG_ID"
+         fi ;;
     esac
   fi
   # Fleet's MCP sign-in metadata advertises the same scopes; this is their one source.
@@ -468,6 +470,7 @@ if [ -n "$OIDC_AUTHORITY" ]; then
     post_logout_redirect_uri: "${OIDC_POST_LOGOUT_REDIRECT_URI:-${OIDC_REDIRECT_URI%/callback}/}",
     response_type: "code",
     scope: "$OIDC_SCOPE_EFFECTIVE",
+    operator_scope: "$OIDC_OPERATOR_SCOPE",
     filterProtocolClaims: true,
     loadUserInfo: true,
     automaticSilentRenew: true,
@@ -523,6 +526,35 @@ inline_runtime_config() {
   fi
 }
 
+# inject_boot_brand <bundle dir> <html>
+#   A Business Manager bundle paints its client's colors and logo on the
+#   first-paint loading screen. Values are re-checked here: hex colors only, a
+#   root-relative or https logo URL with no quote or bracket characters.
+inject_boot_brand() {
+  brand_dir="$1"
+  brand_out="$2"
+  [ -f "$brand_out" ] && [ -f "$brand_dir/customization.json" ] || return 0
+  grep -q '"kind":"template"' "$brand_dir/ui-identity.json" 2>/dev/null || return 0
+  brand_style="$(node -e '
+const c = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+const t = c.theme || {};
+const hex = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const vars = [];
+for (const [name, value] of [["bg", t.background], ["fg", t.text], ["accent", t.primary]]) {
+  if (typeof value === "string" && hex.test(value)) vars.push(`--boot-${name}:${value}`);
+}
+const logo = c.logoUrl;
+if (typeof logo === "string" && /^(\/(?!\/)|https:\/\/)[A-Za-z0-9._~\/:%?&=+-]*$/.test(logo)) {
+  vars.push(`--boot-logo:url("${logo}")`);
+}
+if (vars.length) process.stdout.write(`<style>:root{${vars.join(";")}}</style>`);
+' "$brand_dir/customization.json" 2>/dev/null)" || return 0
+  [ -n "$brand_style" ] || return 0
+  awk -v style="$brand_style" 'index($0, "</head>") { print "    " style } { print }' \
+    "$brand_out" > "$brand_out.brand" && mv "$brand_out.brand" "$brand_out"
+  echo "[entrypoint] $brand_out carries the client brand on its loading screen"
+}
+
 # Customer-facing template bundle at /
 INDEX_TMPL="/app/frontend/dist/index.html.tmpl"
 INDEX_OUT="/tmp/index.html"
@@ -531,6 +563,7 @@ if [ -f "$INDEX_TMPL" ]; then
 else
   echo "[entrypoint] WARNING: index.html.tmpl not found, skipping inline injection"
 fi
+inject_boot_brand /app/frontend/dist "$INDEX_OUT"
 
 # Operator FM SPA bundle at /admin/ (only present in dual-bundle runtime-bm).
 # The source HTML keeps runtime-config.js rooted at the tenant origin.
@@ -539,5 +572,11 @@ ADMIN_INDEX_OUT="/tmp/index-admin.html"
 if [ -f "$ADMIN_INDEX_TMPL" ]; then
   inline_runtime_config "$ADMIN_INDEX_TMPL" "$ADMIN_INDEX_OUT" "/runtime-config.js"
 fi
+
+for REVIEW_DIR in /app/frontend/dist-review/*; do
+  [ -d "$REVIEW_DIR" ] || continue
+  REVIEW_ID="$(basename "$REVIEW_DIR")"
+  inline_runtime_config "$REVIEW_DIR/index.html.tmpl" "/tmp/index-review-$REVIEW_ID.html" "/runtime-config.js"
+done
 
 exec "$@"

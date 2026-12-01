@@ -3,6 +3,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
 import {BACKEND_ROOT, GENERATED_DIR, relPath} from './_shared.js';
 import {buildGuidesMarkdown} from './api-guides.js';
 import {PAGE_CSS} from './api-scalar-css.js';
@@ -35,6 +36,7 @@ import {
     SECTION_SPLASH_HTML,
     SECTION_TRANSPORT_HTML
 } from './api-scalar-sections.js';
+
 import type {OpenApiSpec, PageContext} from './api-scalar-types.js';
 
 const SPEC_PATH = path.join(GENERATED_DIR, 'api.openapi.json');

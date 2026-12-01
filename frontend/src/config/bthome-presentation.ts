@@ -202,7 +202,7 @@ const DEFAULT_BINARY_STATE_WORDS: BinaryStateWords = {on: 'On', off: 'Off'};
 // Keyed by backend-sent objName; polarity follows the BTHome v2 spec
 // (e.g. battery_status 1 = Low). Exported for the backend parity gate
 // (test/bthomeWordsParity.test.ts) — must stay entry-for-entry equal to
-// backend/src/config/BTHomeData.ts BTHOME_BINARY_STATE_WORDS.
+// backend/src/modules/devices/services/BTHomeData.ts BTHOME_BINARY_STATE_WORDS.
 export const BTHOME_BINARY_STATE_WORDS: Record<string, BinaryStateWords> = {
     generic_boolean: {on: 'Yes', off: 'No'},
     power_status: {on: 'On', off: 'Off'},

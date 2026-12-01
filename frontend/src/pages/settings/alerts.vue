@@ -8,6 +8,7 @@
 
 <script setup lang="ts">
 import {computed, provide} from 'vue';
+
 import type {RouteTab} from '@/types/page-template';
 
 // Navigation for the alerts pages lives in the settings sidebar — the

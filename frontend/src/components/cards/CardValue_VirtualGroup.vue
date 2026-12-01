@@ -20,6 +20,7 @@
                     :can-execute="canExecute"
                     :source="entity.source"
                     :members="members"
+                    :lookup="entityMemberLookup"
                 />
             </div>
         </template>
@@ -31,9 +32,12 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+
 import EntityTemplate_Group from '@/components/entity-templates/EntityTemplate_Group.vue';
+import {entityMemberLookup} from '@/config/entity-registry';
 import {useAuthStore} from '@/stores/auth';
 import {useDevicesStore} from '@/stores/devices';
+
 import type {virtual_group_entity} from '@/types';
 
 const props = withDefaults(

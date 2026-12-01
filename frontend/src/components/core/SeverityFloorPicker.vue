@@ -10,8 +10,10 @@
 </template>
 
 <script setup lang="ts">
-import {ALERT_SEVERITIES, type AlertSeverity} from '@api/alert';
 import {computed} from 'vue';
+
+import {ALERT_SEVERITIES, type AlertSeverity} from '@api/alert';
+
 import Dropdown from './Dropdown.vue';
 
 const INHERIT_LABEL = 'Inherit';

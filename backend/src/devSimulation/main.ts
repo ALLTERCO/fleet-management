@@ -1,6 +1,7 @@
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
-import {tuning} from '../config/tuning';
+
+import {tuning} from '../platform/config/tuning';
 import {
     EnergyHistoryManifestBuilder,
     energyHistoryRows,
@@ -46,6 +47,9 @@ export interface SimulatorCliOptions {
     scenario?: SimulationScenario;
     emHistorySeconds?: number;
     emPushDropShare?: number;
+    emDataDelayMs?: number;
+    emRecordsDelayMs?: number;
+    firstOrdinal?: number;
     namesFile?: string;
     names?: Record<string, string>;
     bluBunched?: boolean;
@@ -209,6 +213,13 @@ export function parseSimulatorCliArgs(
             options.count = parseCount(argument.slice('--count='.length));
             continue;
         }
+        if (argument === '--first-ordinal') {
+            options.firstOrdinal = parsePositiveInteger(
+                '--first-ordinal',
+                optionValue(args, index++)
+            );
+            continue;
+        }
         if (argument === '--device-ids-json') {
             options.deviceIds = parseDeviceIds(optionValue(args, index++));
             continue;
@@ -296,6 +307,16 @@ export function parseSimulatorCliArgs(
             );
             continue;
         }
+        const delay = /^--em-(data|records)-delay-ms(?:=(.*))?$/.exec(argument);
+        if (delay) {
+            const ms = parsePositiveInteger(
+                `--em-${delay[1]}-delay-ms`,
+                delay[2] ?? optionValue(args, index++)
+            );
+            if (delay[1] === 'data') options.emDataDelayMs = ms;
+            else options.emRecordsDelayMs = ms;
+            continue;
+        }
         if (argument === '--names-file') {
             options.namesFile = optionValue(args, index++);
             continue;
@@ -364,6 +385,7 @@ export function simulatorHelp(): string {
         'Options:',
         `  --ws-url <url>       Fleet socket (default: ${DEFAULT_WS_URL})`,
         '  --count <number>     Total devices; profiles repeat round-robin',
+        '  --first-ordinal <n>  First device number per profile, so a second simulator gets other device ids',
         '  --device-ids-json <json>  Require and select this exact ID inventory',
         '  --profile <key>      Select a profile; repeat this flag as needed',
         '  --profiles <keys>    Select comma-separated profiles',
@@ -380,6 +402,9 @@ export function simulatorHelp(): string {
         '  --history-to-ts <unix>  Fixed history end for reproducible output',
         '  --em-history-seconds <n>  On-device meter retention (default: 60 days)',
         '  --em-push-drop-share <0..1>  Share of minute record pushes not sent (default: 0)',
+        // Worst measured on real meters: Pro 3EM EMData.GetData 1.9 s; Pro EM-50 EM1Data.GetRecords 4.9 s.
+        '  --em-data-delay-ms <n>  Delay EM GetData/GetNetEnergies answers (default: 0; worst real 1900, Pro 3EM)',
+        '  --em-records-delay-ms <n>  Delay EM GetRecords answers (default: 0; worst real 4900, Pro EM-50)',
         '  --names-file <path>  JSON object of external id -> display name',
         '  --names-json <json>  The same mapping given inline',
         '  --help               Show this help',
@@ -601,7 +626,8 @@ export async function runSimulatorCli(
     const names = loadDeviceNames(options);
     let profiles = expandDeviceProfiles({
         profiles: options.profiles,
-        count: options.count
+        count: options.count,
+        firstOrdinal: options.firstOrdinal
     });
     if (options.deviceIds) {
         profiles =
@@ -692,6 +718,8 @@ export async function runSimulatorCli(
         ),
         energyHistorySeconds: options.emHistorySeconds,
         recordPushDropShare: options.emPushDropShare,
+        emDataDelayMs: options.emDataDelayMs,
+        emRecordsDelayMs: options.emRecordsDelayMs,
         bluBunched: options.bluBunched
     });
     simulator.start();

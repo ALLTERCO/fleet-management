@@ -5,13 +5,14 @@
 // That is why `preflightPush` exists and why it is named first here — check,
 // then push, then watch `pushStatus`.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type CertificateMethod = Extract<HostMethod, `certificate.${string}`>;
 

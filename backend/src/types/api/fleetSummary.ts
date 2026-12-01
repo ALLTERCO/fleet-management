@@ -1,8 +1,9 @@
 /** fleetSummary.* — org-wide live energy summary for the dash header. */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {ORG_ID_SCHEMA} from './_shared';
+
+import type {JsonSchema} from './_schema';
 
 export const FLEET_SUMMARY_GET_ENERGY_PARAMS: JsonSchema = {
     type: 'object',

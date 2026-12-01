@@ -25,9 +25,11 @@
 
 <script setup lang="ts">
 import {type ComputedRef, computed, inject} from 'vue';
+
 import Notification from '@/components/core/Notification.vue';
 import PageTemplate from '@/components/core/PageTemplate.vue';
 import {useSystemStore} from '@/stores/system';
+
 import type {RouteTab} from '@/types/page-template';
 
 const automationsTabs = inject<RouteTab[] | ComputedRef<RouteTab[]>>(

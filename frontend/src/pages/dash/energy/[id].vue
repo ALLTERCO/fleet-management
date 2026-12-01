@@ -96,13 +96,14 @@
 </template>
 
 <script setup lang="ts">
+import {useNow} from '@vueuse/core';
+import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+import {useRoute} from 'vue-router';
+
 import {
     AC_ACTIVE_POWER_COMPONENTS,
     PHASE_ACTIVE_POWER_FIELDS
 } from '@api/componentPower';
-import type {TariffSpec} from '@api/tariff';
-import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
-import {useRoute} from 'vue-router';
 import BackgroundProgressIndicator from '@/components/core/BackgroundProgressIndicator.vue';
 import FilterModal, {type FilterSection} from '@/components/core/FilterModal.vue';
 import DashboardLoadingSkeleton from '@/components/dashboard/DashboardLoadingSkeleton.vue';
@@ -123,7 +124,6 @@ import {countVoltageEvents, deltaLabel, hourlyProfile, roleKwh} from '@/componen
 import {dashboardAdditionalCharges} from '@/components/dashboard/energy/tariffBill';
 import {effectiveTariffTaxes} from '@/components/dashboard/energy/tariffTaxes';
 import {useDomainDashboardChrome} from '@/composables/useDomainDashboardChrome';
-import {useReportProgress} from '@/composables/useReportProgress';
 import {
     estimateProgress,
     formatRemaining,
@@ -134,6 +134,7 @@ import {validateTimezone} from '@/helpers/channelValidators';
 import {currencySymbol as currencySymbolFor} from '@/helpers/currencies';
 import {fetchDashboardRecordSummary} from '@/helpers/dashboardRecord';
 import {normaliseDashboardSettings} from '@/helpers/dashboardSettings';
+import {presetRange} from '@/helpers/dashboardTime';
 import {getDeviceName} from '@/helpers/device';
 import {
     DEVICE_TYPE_LABELS,
@@ -145,12 +146,7 @@ import {
 import {readEnvNumber} from '@/helpers/env';
 import {tariffLocalTime} from '@/helpers/liveMetrics';
 import {logSettledRejections, resolveOptional} from '@/helpers/promiseUtils';
-import {
-    generateReportFile,
-    partialCoverageMessage,
-    ReportCancelledError,
-    ReportPollAbortedError
-} from '@/helpers/reportGeneration';
+import {reportPhaseLabel} from '@/helpers/reportGeneration';
 import {useDashboardChromeStore} from '@/stores/dashboardChrome';
 import {useDashboardsStore} from '@/stores/dashboards';
 import {useDevicesStore} from '@/stores/devices';
@@ -159,10 +155,14 @@ import {
     useEnergyDashboardStore
 } from '@/stores/energyDashboard';
 import {useGroupsStore} from '@/stores/groups';
+import {useJobsStore} from '@/stores/jobs';
 import {useLocationsStore} from '@/stores/locations';
+import {createStaleGuard} from '@/stores/staleGuard';
 import {useTagsStore} from '@/stores/tags';
 import {useToastStore} from '@/stores/toast';
 import * as ws from '@/tools/websocket';
+
+import type {TariffSpec} from '@api/tariff';
 import type {DashboardSettings} from '@/types/dashboard';
 import type {
     DashColumnDef,
@@ -396,6 +396,16 @@ const assignmentDevices = computed(() =>
         .sort((a, b) => a.name.localeCompare(b.name))
 );
 const allShellyIds = computed(() => Object.keys(deviceStore.devices));
+// Fleet-wide KPI: both sides from approved devices only, ignoring page filters.
+// Null until the first device list arrives, so a partial store never reads as 0%.
+const fleetOnline = computed(() => {
+    if (!deviceStore.initialLoadComplete) return {total: null, online: null};
+    const approved = deviceStore.getDevices();
+    return {
+        total: approved.length,
+        online: approved.filter((d) => d.online).length
+    };
+});
 const hasData = computed(
     () => groupId.value !== null || allShellyIds.value.length > 0
 );
@@ -416,6 +426,13 @@ const dateRange = ref(defaultDateRange());
 const rangeKey = ref('7d');
 // Bumped after each data (re)load so the imperatively drawn charts remount fresh.
 const renderKey = ref(0);
+// The online KPI is drawn once per mount, so redraw when it turns from unknown to known.
+watch(
+    () => deviceStore.initialLoadComplete,
+    (loaded) => {
+        if (loaded) renderKey.value++;
+    }
+);
 // Active dashboard tab — preserved across renderKey remounts (so refresh / lazy
 // loads don't kick the user back to Overview) and drives lazy per-tab fetches.
 const activeTab = ref('overview');
@@ -432,7 +449,12 @@ async function ensureTabData(tab: string): Promise<boolean> {
     }
     if (tab === 'energy' && !loadedTabs.has('energy')) {
         loadedTabs.add('energy');
-        await fetchHourlyBreakdown();
+        await Promise.all([fetchHourlyBreakdown(), fetchGroupTotals('utility')]);
+        return true;
+    }
+    if (tab === 'devices' && !loadedTabs.has('devices')) {
+        loadedTabs.add('devices');
+        await fetchGroupTotals('kind');
         return true;
     }
     return false;
@@ -445,32 +467,10 @@ async function onTabChange(tab: string) {
 
 // Resolve a Voltaine range-preset key → concrete from/to and apply it.
 function onPickRange(p: {key: string; from?: string; to?: string}) {
-    if (p.key === 'custom' && p.from && p.to) {
-        // Date inputs are day-only; span the full to-day (inclusive) to 23:59:59.
-        const from = new Date(`${p.from}T00:00:00.000Z`);
-        const to = new Date(`${p.to}T23:59:59.999Z`);
-        if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) return;
-        rangeKey.value = p.key;
-        dateRange.value = {from: from.toISOString(), to: to.toISOString()};
-        return;
-    }
+    const range = presetRange(p);
+    if (!range) return;
     rangeKey.value = p.key;
-    const to = new Date();
-    const from = new Date(to);
-    if (p.key === '24h') from.setDate(to.getDate() - 1);
-    else if (p.key === '7d') from.setDate(to.getDate() - 7);
-    else if (p.key === '30d') from.setDate(to.getDate() - 30);
-    else if (p.key === '90d') from.setDate(to.getDate() - 90);
-    else if (p.key === 'month') from.setDate(1);
-    else if (p.key === 'last_month') {
-        from.setMonth(from.getMonth() - 1, 1);
-        to.setDate(0);
-    } else if (p.key === 'ytd') from.setMonth(0, 1);
-    else if (p.key === 'last_year') {
-        from.setFullYear(from.getFullYear() - 1, 0, 1);
-        to.setFullYear(to.getFullYear() - 1, 11, 31);
-    }
-    dateRange.value = {from: from.toISOString(), to: to.toISOString()};
+    dateRange.value = range;
 }
 
 const granularity = computed((): 'hour' | 'day' | 'month' => {
@@ -918,7 +918,9 @@ function buildFromPoints(points: any[]) {
     });
 }
 
+const hourlyGuard = createStaleGuard();
 async function fetchHourlyBreakdown() {
+    const token = hourlyGuard.bump();
     const from = dateRange.value.from;
     const to = dateRange.value.to;
     try {
@@ -948,9 +950,10 @@ async function fetchHourlyBreakdown() {
             'energy.query',
             {...commonParams, ...dashboardScopeParams()}
         );
-
+        if (hourlyGuard.isStale(token)) return;
         buildFromPoints(result?.items ?? []);
     } catch {
+        if (hourlyGuard.isStale(token)) return;
         buildFromPoints(
             (store.periodData?.current ?? []).map((p) => ({
                 bucket: p.bucket,
@@ -1312,6 +1315,8 @@ const evDeliveredKwh = ref(0);
 // deviceId → energy role / cost centre, from the logical-meter definitions.
 const meterRoles = ref<Map<number, string>>(new Map());
 const meterCostCenters = ref<Map<number, string>>(new Map());
+// Any meter with an appliance kind; the setup card reads it without loading kind totals.
+const meterHasKinds = ref(false);
 const ROLE_LABELS: Record<string, string> = {
     grid: 'Grid',
     pv: 'Solar',
@@ -1326,15 +1331,16 @@ const ROLE_LABELS: Record<string, string> = {
     usage: 'Usage'
 };
 
-async function fetchLogicalMeters() {
+async function fetchLogicalMeters(token: number) {
     const [r] = await Promise.allSettled([
-        ws.sendRPC<{meters?: {role: string; costCenter?: string | null; points?: {deviceId: number}[]}[]}>(
+        ws.sendRPC<{meters?: {role: string; costCenter?: string | null; kindId?: string | null; points?: {deviceId: number}[]}[]}>(
             'FLEET_MANAGER',
             'energy.listlogicalmeters',
             dashboardScopeParams()
         )
     ]);
     logSettledRejections('Logical meters', {meters: r});
+    if (enrichmentGuard.isStale(token)) return;
     const roles = new Map<number, string>();
     const centers = new Map<number, string>();
     if (r.status === 'fulfilled') {
@@ -1347,6 +1353,7 @@ async function fetchLogicalMeters() {
     }
     meterRoles.value = roles;
     meterCostCenters.value = centers;
+    meterHasKinds.value = r.status === 'fulfilled' && (r.value?.meters ?? []).some((m) => m.kindId);
 }
 
 // A group scope, or no scope (whole fleet / all org meters) when ungrouped. The
@@ -1365,7 +1372,28 @@ function fleetHasBatteryOrEv(): boolean {
     for (const role of meterRoles.value.values()) if (role === 'battery' || role === 'ev_charge') return true;
     return false;
 }
-async function fetchEnergyGroups() {
+// One guard per slice: kind and utility load on different tabs and must not cancel each other.
+const groupTotalsGuards = {kind: createStaleGuard(), utility: createStaleGuard()};
+// Totals by kind or utility for the tab that shows them.
+async function fetchGroupTotals(groupBy: 'kind' | 'utility') {
+    const token = groupTotalsGuards[groupBy].bump();
+    const [r] = await Promise.allSettled([
+        ws.sendRPC<{groups?: {label: string; value: number; unit: string}[]}>('FLEET_MANAGER', 'energy.query', {
+            ...groupByScope(),
+            from: dateRange.value.from,
+            to: dateRange.value.to,
+            tags: ['total_act_energy'],
+            bucket: '1 day',
+            totals: true,
+            groupBy
+        })
+    ]);
+    logSettledRejections(`Energy by ${groupBy}`, {[groupBy]: r});
+    if (groupTotalsGuards[groupBy].isStale(token)) return;
+    energyGroups.value = {...energyGroups.value, [groupBy]: r.status === 'fulfilled' ? (r.value?.groups ?? []) : []};
+}
+
+async function fetchEnergyGroups(token: number) {
     const base = {
         ...groupByScope(),
         from: dateRange.value.from,
@@ -1376,9 +1404,7 @@ async function fetchEnergyGroups() {
     };
     const genDevices = (store.settings?.pvGenerationRefs ?? []).map((r) => r.device).filter(Boolean);
     const runRoles = fleetHasBatteryOrEv();
-    const [kindR, utilR, genR, voltR, roleActR, roleRetR] = await Promise.allSettled([
-        ws.sendRPC<{groups?: {label: string; value: number; unit: string}[]}>('FLEET_MANAGER', 'energy.query', {...base, groupBy: 'kind'}),
-        ws.sendRPC<{groups?: {label: string; value: number; unit: string}[]}>('FLEET_MANAGER', 'energy.query', {...base, groupBy: 'utility'}),
+    const [genR, voltR, roleActR] = await Promise.allSettled([
         genDevices.length
             ? ws.sendRPC<{items?: {value: number}[]}>('FLEET_MANAGER', 'energy.query', {
                   devices: genDevices,
@@ -1402,16 +1428,10 @@ async function fetchEnergyGroups() {
         }),
         runRoles
             ? ws.sendRPC<{groups?: {key: string; value: number}[]}>('FLEET_MANAGER', 'energy.query', {...base, groupBy: 'role'})
-            : Promise.resolve({groups: []}),
-        runRoles
-            ? ws.sendRPC<{groups?: {key: string; value: number}[]}>('FLEET_MANAGER', 'energy.query', {...base, tags: ['total_act_ret_energy'], groupBy: 'role'})
             : Promise.resolve({groups: []})
     ]);
-    logSettledRejections('Energy groups', {kind: kindR, utility: utilR, generation: genR, voltage: voltR, role: roleActR, roleRet: roleRetR});
-    energyGroups.value = {
-        kind: kindR.status === 'fulfilled' ? (kindR.value?.groups ?? []) : [],
-        utility: utilR.status === 'fulfilled' ? (utilR.value?.groups ?? []) : []
-    };
+    logSettledRejections('Energy groups', {generation: genR, voltage: voltR, role: roleActR});
+    if (enrichmentGuard.isStale(token)) return;
     pvGenerationKwh.value =
         genR.status === 'fulfilled' ? (genR.value?.items ?? []).reduce((s, r) => s + (r.value ?? 0), 0) : 0;
     voltageEventCount.value = voltR.status === 'fulfilled' ? countVoltageEvents(voltR.value?.items ?? []) : 0;
@@ -1420,22 +1440,28 @@ async function fetchEnergyGroups() {
     const roleKwhAny = (r: PromiseSettledResult<{groups?: {key: string; value: number}[]}>, roles: string[]) =>
         roles.reduce((sum, role) => sum + roleKwhFromResult(r, role), 0);
     const charged = roleKwhFromResult(roleActR, 'battery');
-    const discharged = roleKwhFromResult(roleRetR, 'battery');
-    battery.value = {has: charged > 0 || discharged > 0, charged, discharged};
+    // Role totals fold only consumed energy (meterGrouping.ts), so an exported-energy role read is always empty.
+    battery.value = {has: charged > 0, charged, discharged: 0};
     evDeliveredKwh.value = roleKwhAny(roleActR, ['ev_charge', 'ev', 'ev_charger']);
 }
 
-// Prior mirror window (same span, ending where this window starts) → deltas.
-const priorPeriod = ref<{consumption: number | null; cost: number | null}>({consumption: null, cost: null});
-// deviceId → prior-window kWh, for the per-meter Δ column.
-const priorByDevice = ref<Map<number, number>>(new Map());
+// deviceId → prior-window kWh (same span, ending where this window starts), for the per-meter Δ column.
+// Always summed from 1-day buckets: a day view's period load already is that read.
+const priorDayRead = ref<Map<number, number>>(new Map());
+const priorByDevice = computed(() => {
+    const period = store.periodData;
+    if (period?.granularity !== 'day') return priorDayRead.value;
+    const byDevice = new Map<number, number>();
+    for (const r of period.previous) byDevice.set(r.deviceId, (byDevice.get(r.deviceId) ?? 0) + r.value);
+    return byDevice;
+});
 
-async function fetchPriorPeriod() {
+async function fetchPriorPeriod(token: number) {
+    if (granularity.value === 'day') return;
     const fromMs = new Date(dateRange.value.from).getTime();
     const span = new Date(dateRange.value.to).getTime() - fromMs;
     if (!(span > 0)) {
-        priorPeriod.value = {consumption: null, cost: null};
-        priorByDevice.value = new Map();
+        priorDayRead.value = new Map();
         return;
     }
     const priorFrom = new Date(fromMs - span).toISOString();
@@ -1453,29 +1479,26 @@ async function fetchPriorPeriod() {
         })
     ]);
     logSettledRejections('Energy prior period', {prior: priorR});
+    if (enrichmentGuard.isStale(token)) return;
     const items = priorR.status === 'fulfilled' ? (priorR.value?.items ?? []) : [];
-    if (!items.length) {
-        priorPeriod.value = {consumption: null, cost: null};
-        priorByDevice.value = new Map();
-        return;
-    }
-    const consumption = items.reduce((s, r) => s + (r.value ?? 0), 0);
     const byDevice = new Map<number, number>();
     for (const r of items) if (typeof r.device === 'number') byDevice.set(r.device, (byDevice.get(r.device) ?? 0) + (r.value ?? 0));
-    priorByDevice.value = byDevice;
-    priorPeriod.value = {consumption, cost: null};
+    priorDayRead.value = byDevice;
 }
+
+// A range change starts a new enrichment; an older one answering later must not write.
+const enrichmentGuard = createStaleGuard();
 
 async function fetchDashboardEnrichment(label: string) {
     const startedAt = performance.now();
+    const token = enrichmentGuard.bump();
     const [groups, prior, meters] = await Promise.allSettled([
-        fetchEnergyGroups(),
-        fetchPriorPeriod(),
-        fetchLogicalMeters()
+        fetchEnergyGroups(token),
+        fetchPriorPeriod(token),
+        fetchLogicalMeters(token)
     ]);
     logSettledRejections(label, {groups, prior, meters});
     debugTiming(label, startedAt);
-    renderKey.value++;
 }
 
 const byKindRows = computed(() => {
@@ -1538,7 +1561,16 @@ const tenantRows = computed(() => {
     return locationData.value.map((g) => ({label: g.name, value: label(g.totalKwh)}));
 });
 
-async function load() {
+// One load at a time: a second caller (device list arriving, retry) shares the running one.
+let loadRun: Promise<void> | null = null;
+function load(): Promise<void> {
+    loadRun ??= runLoad().finally(() => {
+        loadRun = null;
+    });
+    return loadRun;
+}
+
+async function runLoad() {
     error.value = null;
     loadedTabs.clear(); // refresh / retry — invalidate lazy per-tab caches
     const startedAt = performance.now();
@@ -1554,23 +1586,27 @@ async function load() {
     // Independent chart fetches — one failure must not blank the whole page.
     // Power-history + hourly are deferred to the tab that shows them (Power /
     // Energy); only the Overview core loads here.
-    const [period, live] = await Promise.allSettled([
-        store.fetchPeriodData(
-            dashboardApiScope.value,
-            dateRange.value.from,
-            dateRange.value.to,
-            granularity.value
-        ),
-        store.fetchLiveMetrics(dashboardApiScope.value)
-    ]);
-    logSettledRejections('Energy', {period, live});
-    await refreshCanonicalPricing();
-    // If the user is already on a heavy tab (refresh / retry), refetch its data.
-    await ensureTabData(activeTab.value);
-    debugTiming('primary load', startedAt);
-    // Enrichment (groups/prior/meters) bumps renderKey once, after everything is
-    // in — one remount per load instead of two (no empty-then-fill flash).
-    await fetchDashboardEnrichment('Energy enrichment');
+    const primary = async () => {
+        // Pricing needs the period rows only for a device filter; otherwise it starts now.
+        const pricing = funnelActive.value ? null : refreshCanonicalPricing();
+        const [period, live] = await Promise.allSettled([
+            store.fetchPeriodData(
+                dashboardApiScope.value,
+                dateRange.value.from,
+                dateRange.value.to,
+                granularity.value
+            ),
+            store.fetchLiveMetrics(dashboardApiScope.value)
+        ]);
+        logSettledRejections('Energy', {period, live});
+        await (pricing ?? refreshCanonicalPricing());
+        // If the user is already on a heavy tab (refresh / retry), refetch its data.
+        await ensureTabData(activeTab.value);
+        debugTiming('primary load', startedAt);
+    };
+    // Enrichment does not wait for the period data; one remount after both (no empty-then-fill flash).
+    await Promise.all([primary(), fetchDashboardEnrichment('Energy enrichment')]);
+    renderKey.value++;
 }
 
 
@@ -1584,42 +1620,53 @@ const reportSections = ref<string[]>(['demand', 'solar', 'battery', 'ev', 'tenan
 const reportMetrics = ref<string[]>(['consumption']);
 const reportGranularity = ref('day');
 const reportPerDevice = ref(true);
-const reportGenerating = ref(false);
-const reportError = ref<string | null>(null);
-const reportElapsed = ref(0);
-const lastReport = ref<{name: string; url: string; htmlUrl?: string} | null>(null);
-const reportProgress = useReportProgress();
-const reportJobId = ref<string | null>(null);
-let reportTimer: ReturnType<typeof setInterval> | null = null;
-let reportPollAbort: AbortController | null = null;
+// The jobs store owns the run, so a report started here survives leaving the page.
+const jobsStore = useJobsStore();
+const reportJob = computed(() =>
+    jobsStore.activeJobs.find(
+        (job) =>
+            job.kind === 'report' &&
+            job.metadata?.dashboardId === dashboardId.value
+    )
+);
+const reportGenerating = computed(() => reportJob.value !== undefined);
+// Ticks only while this page's report runs; the elapsed label needs nothing else.
+const {now: reportNow, pause: pauseReportNow, resume: resumeReportNow} =
+    useNow({interval: 1000, controls: true, immediate: false});
+watch(
+    reportGenerating,
+    (running) => (running ? resumeReportNow() : pauseReportNow()),
+    {immediate: true}
+);
 
 // Report feedback. Elapsed is shown instead of a predicted finish time: report
 // cost varies with row count and format, so any ETA would swing and mislead.
 const reportProgressPct = computed(() =>
-    progressPct(reportProgress.percent.value ?? 0, reportGenerating.value)
+    progressPct(reportJob.value?.progress?.percent ?? 0, reportGenerating.value)
 );
 const reportProgressDetail = computed(() => {
-    const phase = reportProgress.label.value;
+    const phase = reportPhaseLabel(reportJob.value?.progress);
     return phase || 'Collecting readings for the selected period';
 });
 const reportElapsedLabel = computed(() => {
-    const s = reportElapsed.value;
+    const startedAt = reportJob.value?.startedAt ?? reportNow.value.getTime();
+    const s = Math.max(0, Math.floor((reportNow.value.getTime() - startedAt) / 1000));
     if (s < 60) return `${s}s elapsed`;
     return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s elapsed`;
 });
 const reportProgressItems = computed(() => {
     const items: string[] = [];
-    const rows = reportProgress.rowsWritten.value;
-    const estimated = reportProgress.estimatedRows.value;
-    if (rows !== null) {
+    const rows = reportJob.value?.progress?.rowsWritten;
+    const estimated = reportJob.value?.progress?.estimatedRows;
+    if (rows !== undefined) {
         items.push(
-            estimated !== null && estimated > 0
+            estimated !== undefined && estimated > 0
                 ? `${rows.toLocaleString('en-US')} of about ${estimated.toLocaleString('en-US')} rows written`
                 : `${rows.toLocaleString('en-US')} rows written`
         );
     }
-    const bytes = reportProgress.bytesWritten.value;
-    if (bytes !== null && bytes > 0) {
+    const bytes = reportJob.value?.progress?.bytesWritten;
+    if (bytes !== undefined && bytes > 0) {
         items.push(`${(bytes / 1024 / 1024).toFixed(1)} MB so far`);
     }
     items.push('You can keep using the dashboard while this runs');
@@ -1785,154 +1832,37 @@ async function onGenerateReport(p: {
 }
 
 async function generateReport() {
-    stopReportPoll();
-    const pollAbort = new AbortController();
-    reportPollAbort = pollAbort;
-    const isCurrentReport = () => reportPollAbort === pollAbort;
-    reportGenerating.value = true;
-    reportError.value = null;
-    reportElapsed.value = 0;
-    if (reportTimer) clearInterval(reportTimer);
-    reportTimer = setInterval(() => {
-        reportElapsed.value++;
-    }, 1000);
-    reportProgress.start();
-    reportJobId.value = null;
-    const progressOpts = {
-        signal: pollAbort.signal,
-        onStart: (id: string) => {
-            reportJobId.value = id;
-            reportProgress.setJobId(id);
-        },
-        onProgress: reportProgress.update
-    };
-
-    try {
-        if (reportMode.value === 'full') {
-            // Comprehensive report — energy summary or per-phase dump.
-            const result = await generateReportFile(
-                ws,
-                {
-                    kind: reportKind.value,
-                    format: reportFormat.value,
-                    sections_enabled: reportSections.value,
-                    ...currentEnergyReportParams()
-                },
-                'energy_report',
-                progressOpts
-            );
-
-            showPartialCoverageWarning(result);
-            downloadReport(result, reportFormat.value);
-        } else {
-            // Single metric report
-            const result = await generateReportFile(
-                ws,
-                {
-                    kind: 'interval',
-                    format: reportFormat.value,
-                    ...dashboardScopeParams(),
-                    metrics: reportMetrics.value,
-                    from: dateRange.value.from,
-                    to: dateRange.value.to,
-                    granularity: reportGranularity.value,
-                    per_device: reportPerDevice.value
-                },
-                reportMetrics.value.join('+'),
-                progressOpts
-            );
-
-            downloadReport(result, reportFormat.value);
-        }
-    } catch (err: unknown) {
-        if (
-            isCurrentReport() &&
-            !(err instanceof ReportCancelledError) &&
-            !(err instanceof ReportPollAbortedError)
-        ) {
-            reportError.value =
-                err instanceof Error
-                    ? err.message
-                    : 'Failed to generate report';
-        }
-    } finally {
-        if (!isCurrentReport()) return;
-        if (reportTimer) {
-            clearInterval(reportTimer);
-            reportTimer = null;
-        }
-        reportProgress.stop();
-        reportGenerating.value = false;
-        reportJobId.value = null;
-        reportPollAbort = null;
-    }
-}
-
-function showPartialCoverageWarning(
-    result: Awaited<ReturnType<typeof generateReportFile>>
-): void {
-    const message = partialCoverageMessage(result.coverage);
-    if (!message) return;
-    toast.addToast({type: 'warning', message, persistent: true});
-}
-
-function stopReportPoll(): void {
-    reportPollAbort?.abort();
-    reportPollAbort = null;
-}
-
-
-async function downloadReport(
-    result: any,
-    format: 'html' | 'csv' | 'xlsx' | 'pdf'
-) {
-    if (!result?.file) {
-        reportError.value =
-            'Report generated but no file returned. Check backend logs.';
-        return;
-    }
-    const selectedFile =
-        format === 'html' && result.htmlFile ? result.htmlFile : result.file;
-    const filename = selectedFile.split('/').pop() ?? selectedFile;
-    const extension =
-        format === 'xlsx'
-            ? 'xlsx'
-            : format === 'pdf'
-              ? 'pdf'
-              : format === 'html'
-                ? 'html'
-                : 'csv';
-    const downloadName = `${result.name ?? 'report'}.${extension}`;
-    try {
-        // dev_mode_token: localStorage (cross-tab). Zitadel access_token:
-        // sessionStorage (tab-scoped, post-XSS migration).
-        const token =
-            localStorage.getItem('dev_mode_token') ??
-            sessionStorage.getItem('access_token') ??
-            '';
-        const res = await fetch(`/api/reports/download/${filename}`, {
-            credentials: 'include',
-            headers: token ? {Authorization: `Bearer ${token}`} : {}
-        });
-        if (!res.ok) throw new Error(`Download failed: ${res.status}`);
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = downloadName;
-        link.click();
-        URL.revokeObjectURL(url);
-        const htmlFile = typeof result.htmlFile === 'string'
-            ? result.htmlFile.split('/').pop()
-            : null;
-        lastReport.value = {
-            name: downloadName,
-            url: `/api/reports/download/${filename}`,
-            htmlUrl: htmlFile ? `/api/reports/download/${htmlFile}` : undefined
-        };
-    } catch (err: any) {
-        reportError.value = err?.message ?? 'Failed to download report';
-    }
+    await jobsStore.runReport(
+        reportMode.value === 'full'
+            ? {
+                  // Comprehensive report — energy summary or per-phase dump.
+                  params: {
+                      kind: reportKind.value,
+                      sections_enabled: reportSections.value,
+                      ...currentEnergyReportParams()
+                  },
+                  name: 'energy_report',
+                  label: 'Energy report',
+                  format: reportFormat.value,
+                  metadata: {dashboardId: dashboardId.value}
+              }
+            : {
+                  // Single metric report
+                  params: {
+                      kind: 'interval',
+                      ...dashboardScopeParams(),
+                      metrics: reportMetrics.value,
+                      from: dateRange.value.from,
+                      to: dateRange.value.to,
+                      granularity: reportGranularity.value,
+                      per_device: reportPerDevice.value
+                  },
+                  name: reportMetrics.value.join('+'),
+                  label: 'Energy report',
+                  format: reportFormat.value,
+                  metadata: {dashboardId: dashboardId.value}
+              }
+    );
 }
 
 // ── Watchers ──
@@ -1942,29 +1872,34 @@ async function downloadReport(
 async function reloadForRange() {
     const startedAt = performance.now();
     loadedTabs.clear(); // new window — the deferred tab data is now stale
-    await Promise.allSettled([
-        store.fetchPeriodData(
-            dashboardApiScope.value,
-            dateRange.value.from,
-            dateRange.value.to,
-            granularity.value
-        )
-    ]);
-    await refreshCanonicalPricing();
-    // Refetch the heavy data only for the tab the user is currently viewing.
-    await ensureTabData(activeTab.value);
-    debugTiming('range primary load', startedAt);
-    // One remount, after enrichment — see load().
-    await fetchDashboardEnrichment('Energy range enrichment');
+    const primary = async () => {
+        // As in load(): only a device filter makes pricing wait for the period rows.
+        const pricing = funnelActive.value ? null : refreshCanonicalPricing();
+        await Promise.allSettled([
+            store.fetchPeriodData(
+                dashboardApiScope.value,
+                dateRange.value.from,
+                dateRange.value.to,
+                granularity.value
+            )
+        ]);
+        await (pricing ?? refreshCanonicalPricing());
+        // Refetch the heavy data only for the tab the user is currently viewing.
+        await ensureTabData(activeTab.value);
+        debugTiming('range primary load', startedAt);
+    };
+    // One remount, after both — see load().
+    await Promise.all([primary(), fetchDashboardEnrichment('Energy range enrichment')]);
+    renderKey.value++;
 }
 
 watch(dateRange, () => void reloadForRange(), {deep: true});
 
-// Watch for device store population — handle case where dashboard loads before devices arrive
+// Load once the device list first arrives; a failed load is not retried on every later device change.
 watch(
     allShellyIds,
-    (ids) => {
-        if (ids.length > 0 && !store.periodData) {
+    (ids, previous) => {
+        if (ids.length > 0 && previous.length === 0 && !store.periodData) {
             load();
         }
     },
@@ -2005,20 +1940,19 @@ async function onSetInterval(ms: number): Promise<void> {
 
 onMounted(async () => {
     watchProjection();
+    const mountScope = JSON.stringify(dashboardApiScope.value);
     startSyncStatusPolling();
     await load();
     // The dashboard record may establish a group scope. Refresh immediately
     // instead of showing the initial fleet-wide status until the next poll.
-    void fetchSyncStatus();
+    if (JSON.stringify(dashboardApiScope.value) !== mountScope) void fetchSyncStatus();
     startRefresh();
     // Filter-dimension labels — non-blocking; sections appear once loaded.
     void Promise.allSettled([tagsStore.fetchTags(), locationsStore.fetchLocations()]);
 });
 
 onUnmounted(() => {
-    stopReportPoll();
     if (refreshTimer) clearInterval(refreshTimer);
-    if (reportTimer) clearInterval(reportTimer);
     if (syncStatusTimer) clearInterval(syncStatusTimer);
     chrome.clear();
 });
@@ -2054,14 +1988,14 @@ const energyRangeLabel = computed(() => {
 const voltaineData = computed(() =>
     buildEnergyDashboardData({
         rangeLabel: energyRangeLabel.value,
-        deviceCount: allShellyIds.value.length,
-        onlineCount: deviceListRows.value.filter((r) => r.online).length,
+        deviceCount: fleetOnline.value.total,
+        onlineCount: fleetOnline.value.online,
         currency: currencySymbol.value,
         currencyCode: store.periodPricing?.currency ?? null,
         tariffConfigured: energyTariffConfigured.value,
         tariffMessage: canonicalPricingMessage.value,
         hasGroups: groupsList.value.length > 0,
-        hasKinds: false,
+        hasKinds: meterHasKinds.value,
         hasSolar:
             totalReturned.value > 0 ||
             pvGenerationKwh.value > 0 ||

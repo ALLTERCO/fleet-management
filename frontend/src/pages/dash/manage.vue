@@ -157,6 +157,7 @@
 
 <script setup lang="ts">
 import {computed, inject, onMounted, ref} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import DashboardState from '@/components/dashboard/DashboardState.vue';
 import DashboardTypeIcon from '@/components/dashboard/DashboardTypeIcon.vue';

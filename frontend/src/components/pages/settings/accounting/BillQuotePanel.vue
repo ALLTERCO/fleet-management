@@ -688,6 +688,8 @@
 </template>
 
 <script setup lang="ts">
+import {computed, onMounted, ref, watch} from 'vue';
+
 import {
     BILL_QUOTE_SERIES_BUCKETS,
     type BillQuoteAvoidedImportCost,
@@ -700,7 +702,6 @@ import {
     type EnergyCommodity,
     type EnergyLogicalMeter
 } from '@api/energy';
-import {computed, onMounted, ref, watch} from 'vue';
 import Button from '@/components/core/Button.vue';
 import DataList from '@/components/core/DataList.vue';
 import FormField from '@/components/core/FormField.vue';
@@ -717,6 +718,7 @@ import {
 import {useDevicesStore} from '@/stores/devices';
 import {useLocationsStore} from '@/stores/locations';
 import {listLogicalMeters} from '@/tools/logicalMeters';
+
 import {
     BILL_SCOPE_MODES,
     type BillPeriod,

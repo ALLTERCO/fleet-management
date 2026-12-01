@@ -73,6 +73,20 @@
                         <i class="fas fa-power-off" />
                     </button>
                 </div>
+                <div v-if="settings.num_tracks != null" class="et-presence__row">
+                    <span class="et-presence__label">Objects to track</span>
+                    <input type="number" class="et-presence__num" aria-label="Objects to track" :value="settings.num_tracks" min="1" max="10" step="1"
+                        @change="(e: Event) => setNumTracks((e.target as HTMLInputElement).value)" />
+                </div>
+                <div v-if="settings.sensor?.room_preset != null" class="et-presence__row">
+                    <span class="et-presence__label">Room preset</span>
+                    <select class="et-presence__select" aria-label="Room preset" :value="settings.sensor.room_preset"
+                        @change="(e: Event) => setConfig({sensor: {room_preset: (e.target as HTMLSelectElement).value}})">
+                        <option value="default">Default</option>
+                        <option value="small_room">Small room</option>
+                    </select>
+                </div>
+                <div v-if="presetLocksSensor" class="et-presence__hint">The small-room preset controls transmission power and detection sensitivity. Select Default to edit them.</div>
                 <div v-if="settings.sensor?.flipped != null" class="et-presence__row">
                     <span class="et-presence__label">Flipped mounting (180°)</span>
                     <button class="et-presence__toggle-btn" :class="settings.sensor.flipped && 'et-presence__toggle-btn--on'"
@@ -109,8 +123,9 @@
                 </div>
                 <div v-if="settings.sensor?.power" class="et-presence__row">
                     <span class="et-presence__label">Transmission power</span>
-                    <select class="et-presence__select" :value="settings.sensor.power"
+                    <select class="et-presence__select" :value="settings.sensor.power" :disabled="presetLocksSensor"
                         @change="(e: Event) => setConfig({sensor: {power: (e.target as HTMLSelectElement).value}})">
+                        <option v-if="settings.sensor.power === 'small_room'" value="small_room" disabled>Small room</option>
                         <option value="low">Low (4 dBm)</option>
                         <option value="medium">Medium (8 dBm)</option>
                         <option value="high">High (12 dBm)</option>
@@ -118,12 +133,13 @@
                 </div>
                 <div v-if="settings.sensor?.sensitivity" class="et-presence__row">
                     <span class="et-presence__label">Detection sensitivity</span>
-                    <select class="et-presence__select" :value="settings.sensor.sensitivity"
+                    <select class="et-presence__select" :value="settings.sensor.sensitivity" :disabled="presetLocksSensor"
                         @change="(e: Event) => setConfig({sensor: {sensitivity: (e.target as HTMLSelectElement).value}})">
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>
                         <option value="high">High</option>
-                        <option value="custom">Custom</option>
+                        <option v-if="settings.sensor.sensitivity === 'small_room'" value="small_room" disabled>Small room</option>
+                        <option v-if="settings.sensor.sensitivity === 'custom'" value="custom" disabled>Custom</option>
                     </select>
                 </div>
             </template>
@@ -252,6 +268,7 @@
 
 <script setup lang="ts">
 import {computed, onUnmounted, ref} from 'vue';
+
 import PresenceRadarMap from '@/components/core/PresenceRadarMap.vue';
 import {useDevicesStore} from '@/stores/devices';
 import {
@@ -402,8 +419,23 @@ function setNightTime(index: number, value: string) {
 
 const isEnabled = computed(() => props.settings?.enable !== false);
 
+const presetLocksSensor = computed(() => props.settings?.sensor?.room_preset === 'small_room');
+
+function setNumTracks(value: string) {
+    const count = Number(value);
+    if (!Number.isInteger(count) || count < 1 || count > 10) {
+        configError.value = 'Objects to track must be an integer from 1 to 10.';
+        return;
+    }
+    setConfig({num_tracks: count});
+}
+
 async function setConfig(config: Record<string, any>) {
-    if (!props.shellyID) return;
+    if (!props.shellyID || !props.canExecute) return;
+    if (presetLocksSensor.value && (config.sensor?.power !== undefined || config.sensor?.sensitivity !== undefined)) {
+        configError.value = 'Select the Default room preset before changing power or sensitivity.';
+        return;
+    }
     configError.value = null;
     try {
         await sendRPC('FLEET_MANAGER', 'Presence.SetConfig', {

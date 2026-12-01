@@ -1,4 +1,5 @@
 import {sendRPC} from '@/tools/websocket';
+
 import type {ShellyDeviceExternal} from '@/types';
 
 const FM = 'FLEET_MANAGER';

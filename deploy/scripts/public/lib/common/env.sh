@@ -97,6 +97,11 @@ load_deploy_env_overrides() {
         if grep -Fqx -- "$key" <<<"$FM_OPERATOR_ENV_KEYS"; then
             continue
         fi
+        # A blank line never clears a loaded generated secret; other blanks, such as *_PREVIOUS, still clear.
+        if [ -z "$value" ] && [ -n "${!key:-}" ] \
+            && [[ " ${GENERATED_SECRET_VARS[*]:-} FM_OBS_AUTH_TOKEN " == *" $key "* ]]; then
+            continue
+        fi
         export "$key=$value"
     done < "$env_file"
     FM_ENVIRONMENT_ID="${DEPLOY_ENV:-${FM_ENVIRONMENT_ID:-unknown}}"

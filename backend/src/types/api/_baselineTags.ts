@@ -5,10 +5,9 @@
 // Imports _energyTags only; energy.ts imports this file, so the reverse edge
 // would be a cycle.
 
-import type {ENERGY_TABLE_TAGS_LIST, ENV_TABLE_TAGS_LIST} from './_energyTags';
+import type {ENERGY_TABLE_TAGS_LIST} from './_energyTags';
 
 type EnergyTableTag = (typeof ENERGY_TABLE_TAGS_LIST)[number];
-type EnvTableTag = (typeof ENV_TABLE_TAGS_LIST)[number];
 
 /** Consumption and volume tags, read per (device, channel), summed across phase. */
 export const BASELINE_CHANNEL_ENERGY_TAGS = [
@@ -22,15 +21,15 @@ export const BASELINE_CHANNEL_ENERGY_TAGS = [
 /** The one device-grain tag; it must come from the device power SSOT function. */
 export const BASELINE_POWER_TAG = 'power' as const satisfies EnergyTableTag;
 
-/** Ambient sensor kinds. Chip temperature is excluded at read time by source. */
+/** device_sensor.numeric_15min kinds. Chip temperature is excluded at read time by source. */
 export const BASELINE_SENSOR_KINDS = [
     'temperature',
     'humidity',
     'co2',
-    'luminance',
+    'illuminance',
     'pressure',
     'moisture'
-] as const satisfies readonly EnvTableTag[];
+] as const;
 
 export const BASELINE_TAGS = [
     ...BASELINE_CHANNEL_ENERGY_TAGS,
@@ -74,7 +73,7 @@ export const BASELINE_VALUE_RANGES: Readonly<
     temperature: {min: null, max: null},
     pressure: {min: null, max: null},
     co2: {min: null, max: null},
-    luminance: {min: null, max: null}
+    illuminance: {min: null, max: null}
 };
 
 export function baselineValueOk(tag: BaselineTag, val: number): boolean {

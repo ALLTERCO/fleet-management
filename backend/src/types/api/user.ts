@@ -4,13 +4,14 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
-import type {JsonSchema} from './_schema';
 import {type AssignmentScope, SCOPE_SCHEMA} from './assignment';
 import {AUTHZ_SYSTEM_PERSONA_KEYS} from './authzCatalog';
 import {
     UPLOAD_TICKET_RESPONSE_SCHEMA,
     USERNAME_UPLOAD_TICKET_PARAMS_SCHEMA
 } from './upload';
+
+import type {JsonSchema} from './_schema';
 
 const STR: JsonSchema = {type: 'string'};
 const STR_REQ: JsonSchema = {type: 'string', minLength: 1};
@@ -98,6 +99,8 @@ const GET_ME_RESPONSE: JsonSchema = {
         'isViewer',
         'effectiveShape',
         'uiCapabilities',
+        'canViewServerLogs',
+        'canViewServerHealth',
         'userId',
         'username',
         'displayName',
@@ -114,9 +117,13 @@ const GET_ME_RESPONSE: JsonSchema = {
         canWrite: {type: 'boolean'},
         isAdmin: {type: 'boolean'},
         isPlatformAdmin: {type: 'boolean'},
+        canReadIdentityInstanceSettings: {type: 'boolean'},
+        canManageIdentityInstanceSettings: {type: 'boolean'},
         isViewer: {type: 'boolean'},
         effectiveShape: {type: 'object', additionalProperties: true},
         uiCapabilities: {type: 'object', additionalProperties: true},
+        canViewServerLogs: {type: 'boolean'},
+        canViewServerHealth: {type: 'boolean'},
         userId: NULLABLE_STR,
         username: NULLABLE_STR,
         displayName: NULLABLE_STR,
@@ -544,7 +551,7 @@ export const USER_DESCRIBE: DescribeOutput = new DescribeBuilder('user', {
         response: EFFECTIVE_PERMISSIONS_RESPONSE,
         permission: {note: 'admin or self'},
         description:
-            'Return the resolved effective shape from the new authz resolver — built-in roles + group + direct assignments unioned, with provenance.'
+            "Return the resolved effective shape, with provenance. Rights are the user's direct and group assignments; a Zitadel login role carries none."
     })
     .registerMethod('SimulateV2', {
         safety: {operation: 'read'},
@@ -555,8 +562,7 @@ export const USER_DESCRIBE: DescribeOutput = new DescribeBuilder('user', {
                 userId: STR_REQ,
                 action: STR_REQ,
                 resourceType: STR_REQ,
-                resourceId: {type: ['string', 'integer']},
-                builtInRoles: {type: 'array', items: STR}
+                resourceId: {type: ['string', 'integer']}
             }
         },
         response: SIMULATE_RESPONSE_SCHEMA,
@@ -609,11 +615,9 @@ export const USER_DESCRIBE: DescribeOutput = new DescribeBuilder('user', {
         permission: {note: 'admin-only'},
         description:
             'Provision a Zitadel user with a persona. The persona is ' +
-            'required: it resolves to the project role the user needs to ' +
-            'sign in, and without that grant the user authenticates but is ' +
-            'refused at token issue. The persona is also attached as an FM ' +
-            'assignment, which is what the permission resolver reads, and ' +
-            'any persona may be narrowed with scope.'
+            'required and is attached as an FM assignment, the only source ' +
+            'of rights; any persona may be narrowed with scope. No Zitadel ' +
+            'role is granted.'
     })
     .registerMethod('UpdateZitadelUser', {
         safety: {operation: 'update'},
@@ -708,7 +712,7 @@ export const USER_DESCRIBE: DescribeOutput = new DescribeBuilder('user', {
         response: SERVICE_USER_CREATE_RESPONSE,
         permission: {note: 'admin-only'},
         description:
-            'Create a Zitadel service user. Role is optional; users without a role or FM assignment have no FM access.'
+            'Create a Zitadel service user. Optional role is recorded as an assignment of that persona at whole-organization scope; without an assignment the user has no FM access.'
     })
     .registerMethod('DeleteServiceUser', {
         safety: {operation: 'delete'},

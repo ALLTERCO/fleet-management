@@ -12,6 +12,7 @@
 
 <script setup lang="ts">
 import {nextTick, onUnmounted, ref, toRef, watch} from 'vue';
+
 import {useFocusTrap} from '@/composables/useFocusTrap';
 
 // Generic host for the detail overlay: backdrop, glass panel, focus trap,

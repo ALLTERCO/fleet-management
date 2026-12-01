@@ -119,6 +119,7 @@
 
 <script setup lang="ts">
 import {onMounted, ref} from 'vue';
+
 import Button from '@/components/core/Button.vue';
 import EmptyBlock from '@/components/core/EmptyBlock.vue';
 import Notification from '@/components/core/Notification.vue';
@@ -126,13 +127,14 @@ import Spinner from '@/components/core/Spinner.vue';
 import Switch from '@/components/core/Switch.vue';
 import {useAutomationFlows} from '@/composables/useAutomationFlows';
 import {usePermissions} from '@/composables/usePermissions';
-import type {FlowActivityError} from '@/helpers/automationActivity';
 import {DeviceBoard} from '@/helpers/components';
 import {getDeviceName} from '@/helpers/device';
 import {formatRelative} from '@/helpers/format';
 import {useDevicesStore} from '@/stores/devices';
 import {useRightSideMenuStore} from '@/stores/right-side';
 import {useToastStore} from '@/stores/toast';
+
+import type {FlowActivityError} from '@/helpers/automationActivity';
 
 const emit = defineEmits<{open: [flowId: string | null]}>();
 

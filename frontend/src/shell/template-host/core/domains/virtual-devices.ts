@@ -7,13 +7,14 @@
 // BLU devices live in `bluetooth-devices` — the `virtualdevice.bluetooth.*`
 // half of this namespace is theirs, not this file's.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type VirtualDeviceMethod = Extract<HostMethod, `virtualdevice.${string}`>;
 

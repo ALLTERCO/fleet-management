@@ -6,6 +6,7 @@
  */
 
 import {DescribeBuilder, type DescribeOutput} from './_describe';
+
 import type {JsonSchema} from './_schema';
 
 // --- Types ---------------------------------------------------------------

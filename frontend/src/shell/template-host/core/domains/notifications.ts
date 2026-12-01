@@ -14,13 +14,14 @@
 // not to be woken — was unreachable, so a template could offer one hard-coded
 // recipient and nothing more. Those groups mirror the RPC namespaces exactly.
 
+import {namespaceCaller} from '../namespace-caller';
+
 import type {
     HostMethod,
     HostParams,
     HostResult
 } from '../../generated/contract';
-import {namespaceCaller} from '../namespace-caller';
-import type {FleetRpcAccess} from '../types';
+import type {FleetRpcAccess} from '../rpc-access';
 
 type ChannelMethod = Extract<HostMethod, `channel.${string}`>;
 type NotificationMethod = Extract<HostMethod, `notification.${string}`>;

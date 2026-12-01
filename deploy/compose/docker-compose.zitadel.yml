@@ -47,7 +47,7 @@ services:
   redis:
     # Cache V2 backend — shared by zitadel-api (instance/org/milestone caches)
     # and fleet-manager (sessions, rate limits). DB 0 = FM, DB 10 = Zitadel.
-    image: redis:${REDIS_VERSION:-7.4.11-alpine}
+    image: redis:${REDIS_VERSION:-7.4.12-alpine}
     container_name: fm-redis
     logging:
       driver: json-file
@@ -59,7 +59,7 @@ services:
       fleet.client: "${FM_CLIENT_ID:-shared}"
       fleet.environment: "${FM_ENVIRONMENT_ID:-unknown}"
       fleet.mode: "${FM_TOPOLOGY_MODE:-single-tenant}"
-      fleet.version: "${REDIS_VERSION:-7.4.11-alpine}"
+      fleet.version: "${REDIS_VERSION:-7.4.12-alpine}"
       fleet.commit: "${FM_BUILD_COMMIT:-unknown}"
       fleet.compose_project: "${FM_COMPOSE_PROJECT_NAME:-unknown}"
       fleet.service: "redis"
@@ -77,12 +77,15 @@ services:
       - --aclfile
       - /etc/redis/users.acl
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --user fm-admin --pass $$REDIS_ADMIN_PASSWORD ping | grep -q PONG"]
+      test: ["CMD-SHELL", "redis-cli --user fm-admin ping | grep -q PONG"]
       interval: 10s
       timeout: 3s
       retries: 3
+    # redis-cli reads the password from here, so no command line carries it;
+    # admin shells opened with docker exec keep no history.
     environment:
-      REDIS_ADMIN_PASSWORD: ${REDIS_ADMIN_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_ADMIN_PASSWORD}
+      REDISCLI_HISTFILE: /dev/null
     volumes:
       - redis-data:/data
       - ../state/redis-users.acl:/etc/redis/users.acl
@@ -106,9 +109,11 @@ services:
       - no-new-privileges:true
     # Required so init can write the login-client PAT to the named volume.
     user: "0"
-    command: '${ZITADEL_START_PHASE:-start-from-init --init-projections=true} --masterkey "${ZITADEL_MASTERKEY}" --tlsMode ${ZITADEL_TLS_MODE:-disabled} --config /system-api/system-api-config.yaml'
+    command: '${ZITADEL_START_PHASE:-start-from-init --init-projections=true} --masterkeyFromEnv --tlsMode ${ZITADEL_TLS_MODE:-disabled} --config /system-api/system-api-config.yaml'
     environment:
+      - ZITADEL_MASTERKEY=${ZITADEL_MASTERKEY}
       - GOMEMLIMIT=${ZITADEL_MEM_LIMIT}
+      - ZITADEL_LOG_LEVEL=${ZITADEL_LOG_LEVEL:-info}
       - ZITADEL_EXTERNALPORT=${ZITADEL_EXTERNALPORT}
       - ZITADEL_EXTERNALSECURE=${ZITADEL_EXTERNALSECURE:-false}
       - ZITADEL_TLS_ENABLED=false

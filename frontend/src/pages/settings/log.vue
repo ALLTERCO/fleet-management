@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {useRouter} from 'vue-router';
+
 import Spinner from '@/components/core/Spinner.vue';
 
 const router = useRouter();

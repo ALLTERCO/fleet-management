@@ -1,5 +1,6 @@
-import type {DeviceSource} from '@api/deviceSource';
 import {computed, type MaybeRef, unref} from 'vue';
+
+import type {DeviceSource} from '@api/deviceSource';
 
 export type {DeviceSource};
 
@@ -9,13 +10,6 @@ export type DeviceKind =
     | 'extracted'
     | 'composed'
     | 'connector';
-
-export interface DeviceKindFlags {
-    kind: DeviceKind;
-    isPhysical: boolean;
-    isBluetooth: boolean;
-    isVirtual: boolean;
-}
 
 const VIRTUAL_PREFIX = /^vdev_/;
 const BLUETOOTH_PREFIX = /^blu_/;
